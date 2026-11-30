@@ -3,6 +3,7 @@ import { applyChallengeWin, applySession, audioActive, AUDIO_PAUSE_MINUTES, micA
 import { dayKey } from '../engine/dates';
 import { configureFeedback } from '../services/feedback';
 import { configureSpeech } from '../services/speech';
+import { applyTheme, watchSystemTheme } from '../services/theme';
 import { loadProgress, requestPersistence, saveProgress } from '../services/storage';
 
 export interface Notice {
@@ -64,6 +65,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     configureSpeech({ enabled: audioOn, rate: progress.settings.rate, recorded: progress.settings.recordedVoices });
     configureFeedback({ sfx: progress.settings.sfx, vibrate: progress.settings.vibrate });
   }, [progress.settings, audioOn]);
+
+  const theme = progress.settings.theme;
+  useEffect(() => {
+    applyTheme(theme);
+    return theme === 'auto' ? watchSystemTheme(() => applyTheme('auto')) : undefined;
+  }, [theme]);
 
   useEffect(() => {
     void requestPersistence();

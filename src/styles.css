@@ -25,23 +25,22 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #131416;
-    --card: #1c1e21;
-    --ink: #ece6da;
-    --muted: #9d978b;
-    --line: #2e3034;
-    --line-strong: #44474c;
-    --shu: #e2573f;
-    --shu-bg: #3a1f1a;
-    --ai: #93b2de;
-    --ai-bg: #1d2735;
-    --matcha: #93c46e;
-    --matcha-bg: #1f2b19;
-    --kin: #d9a93a;
-    color-scheme: dark;
-  }
+/* Tema oscuro: lo decide data-theme (Perfil → Tema; «Automático» sigue al sistema). */
+:root[data-theme='dark'] {
+  --paper: #131416;
+  --card: #1c1e21;
+  --ink: #ece6da;
+  --muted: #9d978b;
+  --line: #2e3034;
+  --line-strong: #44474c;
+  --shu: #e2573f;
+  --shu-bg: #3a1f1a;
+  --ai: #93b2de;
+  --ai-bg: #1d2735;
+  --matcha: #93c46e;
+  --matcha-bg: #1f2b19;
+  --kin: #d9a93a;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -886,3 +885,8 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
   .session-body .opts-kana .opt, .session-body .opts-romaji .opt { padding-left: 16px; padding-top: 30px; }
   .session-body .opts-kana .opt::before, .session-body .opts-romaji .opt::before { top: 8px; left: 50%; transform: translateX(-50%); }
 }
+
+/* Selector de tema */
+.theme-options { display: flex; gap: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.theme-opt { border: 0; background: none; border-radius: 8px; padding: 6px 10px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.theme-opt.selected { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }

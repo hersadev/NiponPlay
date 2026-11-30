@@ -3,8 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f5f0e6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#131416" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f0e6" />
+    <script>
+      // Tema antes de pintar nada, para que no se vea un destello claro (ver src/services/theme.ts).
+      (function () {
+        try {
+          var s = (JSON.parse(localStorage.getItem('niponplay:v1') || '{}') || {}).settings || {};
+          var t = s.theme || 'auto';
+          var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#131416' : '#f5f0e6';
+        } catch (e) {}
+      })();
+    </script>
     <meta name="description" content="Aprende japonés conversacional jugando: frases, diálogos, rachas y logros." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -102,6 +102,26 @@ export function Profile() {
 
       <div className="card">
         <h3>Ajustes</h3>
+        <div className="setting">
+          <span>
+            <strong>Tema</strong>
+            <small>Automático sigue el modo claro u oscuro del dispositivo</small>
+          </span>
+          <div className="theme-options" role="radiogroup" aria-label="Tema">
+            {THEMES.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={progress.settings.theme === value}
+                className={`theme-opt ${progress.settings.theme === value ? 'selected' : ''}`}
+                onClick={() => setSetting('theme', value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Toggle label="Mostrar romaji" detail="La lectura en letras latinas bajo el japonés" checked={progress.settings.romaji} onChange={(v) => setSetting('romaji', v)} />
         <Toggle
           label="Mostrar kanji"
@@ -272,6 +292,12 @@ export function Profile() {
     </div>
   );
 }
+
+const THEMES: [Settings['theme'], string][] = [
+  ['auto', 'Auto'],
+  ['light', 'Claro'],
+  ['dark', 'Oscuro'],
+];
 
 const completedCount = (p: Progress) => LESSONS.filter((l) => p.completed[l.id]).length;
 

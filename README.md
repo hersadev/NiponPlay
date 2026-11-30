@@ -34,6 +34,11 @@ La app es una PWA: no pasa por Google Play.
 Tras la primera visita todo queda en caché y funciona sin conexión. Cada vez que se publica una
 versión nueva, la app se actualiza sola al abrirla con conexión.
 
+**Modo oscuro**: en Perfil → Ajustes → Tema se elige **Auto** (sigue el modo del móvil o del
+ordenador, también si cambia con la app abierta), **Claro** u **Oscuro**. El tema se aplica antes de
+pintar la página, así que no hay destello claro al abrir, y la barra de estado del móvil cambia de
+color con él.
+
 > En la red local (`http://192.168.x.x:5174`) se puede probar, pero Chrome no instala la app ni
 > activa el modo sin conexión porque no es HTTPS.
 

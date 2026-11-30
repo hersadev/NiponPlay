@@ -24,6 +24,8 @@ export interface Settings {
   speaking: boolean;
   /** Marca de tiempo hasta la que el micrófono está en pausa («no puedo hablar ahora»). */
   micPausedUntil: number;
+  /** Tema de colores: «auto» sigue al sistema. */
+  theme: 'auto' | 'light' | 'dark';
 }
 
 /** Minutos que dura la pausa de audio. */
@@ -118,6 +120,7 @@ export function initialProgress(): Progress {
       writing: true,
       speaking: true,
       micPausedUntil: 0,
+      theme: 'auto',
     },
   };
 }
