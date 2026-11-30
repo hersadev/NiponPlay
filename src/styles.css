@@ -641,3 +641,18 @@ p { margin: 0 0 10px; line-height: 1.5; }
   width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--paper); color: var(--ink);
   display: grid; place-items: center; font-size: 1.2rem; flex: none;
 }
+
+/* Botones de volver a escuchar, versión compacta (bocadillos y corrección) */
+.speak-small { gap: 6px; align-self: center; }
+.speak-small .speak-btn { width: 34px; height: 34px; font-size: 1rem; }
+.speak-small .speak-slow { font-size: 0.95rem !important; }
+.msg .speak-small { align-self: flex-end; margin-bottom: 4px; }
+.msg.me { align-items: flex-end; }
+.msg.me .speak-small { order: -1; }
+.verdict .speak-small { margin-left: auto; flex-direction: column; }
+.msg .speak-small { flex-direction: column; gap: 4px; }
+.msg .speak-small .speak-btn { width: 30px; height: 30px; font-size: 0.9rem; }
+.tok-word { display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto; }
+.tok-word .jp { grid-column: 1; grid-row: 1; }
+.tok-word .jp-tail { grid-column: 2; grid-row: 1; font-family: var(--serif); font-size: 1.25em; line-height: 1.3; }
+.tok-word .ro { grid-column: 1; grid-row: 2; text-align: center; }

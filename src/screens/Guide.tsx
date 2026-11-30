@@ -38,7 +38,7 @@ export function Guide({ unitId }: { unitId: string }) {
         <ul className="phrase-list">
           {unit.phrases.map((p) => (
             <li key={p.id}>
-              <SpeakButton line={p} />
+              <SpeakButton line={p} withSlow={false} />
               <div>
                 <JpLine line={p} size="sm" />
                 <div className="muted small">{p.es}</div>

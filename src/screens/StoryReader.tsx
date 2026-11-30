@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MutedIcon } from '../components/Exercises';
-import { Segments, Sheet, SpeakerIcon } from '../components/ui';
+import { groupPunct, Segments, Sheet, SpeakerIcon } from '../components/ui';
 import { storyById } from '../data/stories';
 import type { SessionSummary } from '../engine/progress';
 import { shuffle } from '../engine/random';
@@ -283,11 +283,11 @@ function ReplyLine({ story, who, line, romaji, showEs, onWord }: { story: Story;
 function Words({ line, romaji, onWord }: { line: Line; romaji: boolean; onWord?: (t: Token) => void }) {
   return (
     <span className="jpline jpline-lg story-words" lang="ja">
-      {line.tokens.map((t, i) =>
+      {groupPunct(line.tokens).map(({ t, i, tail }) =>
         t.punct ? (
           <span key={i} className="tok tok-punct">
             <span className="jp">{t.jp}</span>
-            {romaji && <span className="ro">{' '}</span>}
+            {romaji && <span className="ro">{'\u00a0'}</span>}
           </span>
         ) : onWord ? (
           <button
@@ -301,11 +301,15 @@ function Words({ line, romaji, onWord }: { line: Line; romaji: boolean; onWord?:
             }}
           >
             <span className="jp">{t.jp}</span>
+            {tail && <span className="jp-tail">{tail}</span>}
             {romaji && <span className="ro">{t.ro}</span>}
           </button>
         ) : (
           <span key={i} className="tok">
-            <span className="jp">{t.jp}</span>
+            <span className="jp">
+              {t.jp}
+              {tail}
+            </span>
             {romaji && <span className="ro">{t.ro}</span>}
           </span>
         ),

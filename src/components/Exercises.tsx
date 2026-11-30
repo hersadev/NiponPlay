@@ -103,6 +103,7 @@ export function PickJapaneseEx({ ex, locked, value, onChange }: ExerciseProps<'p
     <div className="ex">
       <h2 className="ex-title">¿Cómo se dice?</h2>
       <p className="prompt-es">«{ex.es}»</p>
+      <p className="tap-hint">Al tocar una opción, la oirás.</p>
       <JpOptions options={ex.options} answer={ex.answer} value={value} locked={locked} onChange={onChange} />
     </div>
   );
@@ -281,9 +282,10 @@ export function RespondEx({ ex, locked, value, onChange }: ExerciseProps<'respon
             <JpLine line={ex.npc} />
             {(showEs || locked) && <span className="bubble-es">{ex.npc.es}</span>}
           </button>
+          <SpeakButton line={ex.npc} voice="m" small />
         </div>
       </div>
-      <p className="tap-hint">Toca el bocadillo para oírlo y ver la traducción.</p>
+      <p className="tap-hint">Toca el bocadillo para ver la traducción.</p>
       <JpOptions options={ex.options} answer={ex.answer} value={value} locked={locked} onChange={onChange} />
     </div>
   );
@@ -377,6 +379,7 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
               <JpLine line={m.line} />
               {openEs.has(i) && <span className="bubble-es">{m.line.es}</span>}
             </button>
+            <SpeakButton line={m.line} voice={m.who === 'npc' ? conv.partner.voice : 'f'} small />
           </div>
         ))}
         {typing && (

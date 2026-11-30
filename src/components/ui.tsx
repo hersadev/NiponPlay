@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { roText } from '../data/line';
 import { speakLine } from '../services/speech';
 import { useStore } from '../state/store';
-import type { Line, Token } from '../types';
+import type { Line, Token, Voice } from '../types';
 
 /** Línea japonesa con su romaji debajo de cada palabra (si está activado). */
 export function JpLine({
@@ -23,48 +23,71 @@ export function JpLine({
   const showRo = romaji ?? progress.settings.romaji;
   return (
     <span className={`jpline jpline-${size}`} lang="ja">
-      {line.tokens.map((t, i) =>
+      {groupPunct(line.tokens, blank).map(({ t, i, tail }) =>
         i === blank ? (
           <span key={i} className={`tok tok-blank ${blankValue ? 'filled' : ''}`}>
-            <span className="jp">{blankValue ?? '　'}</span>
+            <span className="jp">{blankValue ?? '\u3000'}</span>
             {showRo && <span className="ro">{blankValue ? '' : '?'}</span>}
           </span>
         ) : (
-          <TokenView key={i} t={t} showRo={showRo} />
+          <TokenView key={i} t={t} tail={tail} showRo={showRo} />
         ),
       )}
     </span>
   );
 }
 
-function TokenView({ t, showRo }: { t: Token; showRo: boolean }) {
-  if (t.punct)
-    return (
-      <span className="tok tok-punct">
-        <span className="jp">{t.jp}</span>
-        {showRo && <span className="ro">{' '}</span>}
-      </span>
-    );
+/**
+ * Pega la puntuación (、。！？) a la palabra anterior para que nunca quede sola
+ * al principio de una línea. `blank` es la ficha oculta, que no se toca.
+ */
+export function groupPunct(tokens: Token[], blank?: number) {
+  const groups: { t: Token; i: number; tail: string }[] = [];
+  tokens.forEach((t, i) => {
+    const prev = groups[groups.length - 1];
+    if (t.punct && prev && prev.i !== blank && !prev.t.punct) prev.tail += t.jp;
+    else groups.push({ t, i, tail: '' });
+  });
+  return groups;
+}
+
+function TokenView({ t, tail, showRo }: { t: Token; tail: string; showRo: boolean }) {
   return (
-    <span className="tok">
-      <span className="jp">{t.jp}</span>
-      {showRo && <span className="ro">{t.ro}</span>}
+    <span className={`tok ${t.punct ? 'tok-punct' : ''}`}>
+      <span className="jp">
+        {t.jp}
+        {tail}
+      </span>
+      {showRo && <span className="ro">{t.punct ? '\u00a0' : t.ro}</span>}
     </span>
   );
 }
 
 export const romajiOf = roText;
 
-export function SpeakButton({ line, big, autoplay }: { line: Line; big?: boolean; autoplay?: boolean }) {
+/** Botones para escuchar (y volver a escuchar) una línea, a velocidad normal y despacio. */
+export function SpeakButton({
+  line,
+  big,
+  small,
+  voice = 'f',
+  withSlow = true,
+}: {
+  line: Line;
+  big?: boolean;
+  small?: boolean;
+  voice?: Voice;
+  withSlow?: boolean;
+}) {
   const { audioOn } = useStore();
   if (!audioOn) return null;
   return (
-    <span className={`speak ${big ? 'speak-big' : ''}`}>
-      <button type="button" className="speak-btn" aria-label="Escuchar" onClick={() => speakLine(line)} data-autoplay={autoplay ? '1' : undefined}>
+    <span className={`speak ${big ? 'speak-big' : ''} ${small ? 'speak-small' : ''}`} onClick={(e) => e.stopPropagation()}>
+      <button type="button" className="speak-btn" aria-label="Escuchar otra vez" title="Escuchar otra vez" onClick={() => void speakLine(line, { voice })}>
         <SpeakerIcon />
       </button>
-      {big && (
-        <button type="button" className="speak-btn speak-slow" aria-label="Escuchar despacio" onClick={() => speakLine(line, { slow: true })}>
+      {withSlow && (
+        <button type="button" className="speak-btn speak-slow" aria-label="Escuchar despacio" title="Escuchar despacio" onClick={() => void speakLine(line, { voice, slow: true })}>
           🐢
         </button>
       )}

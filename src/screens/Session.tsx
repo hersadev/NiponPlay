@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExerciseView, MutedIcon } from '../components/Exercises';
-import { JpLine, Segments, Sheet, SpeakerIcon } from '../components/ui';
+import { JpLine, Segments, Sheet, SpeakButton, SpeakerIcon } from '../components/ui';
 import { isCorrect, solutionOf, withoutAudio } from '../engine/lessonBuilder';
 import { AUDIO_PAUSE_MINUTES, type PhraseStat, type SessionResult, type SessionSummary } from '../engine/progress';
 import { sfx } from '../services/feedback';
 import { useStore } from '../state/store';
-import { SELF_GRADED, type Exercise } from '../types';
+import { SELF_GRADED, type Exercise, type Line } from '../types';
 import { Complete } from './Complete';
 
 interface Item {
@@ -124,6 +124,13 @@ export function Session({
   if (!item) return null;
 
   const solution = status === 'wrong' ? solutionOf(item.ex) : null;
+  /** La frase en japonés del ejercicio, para escucharla después de comprobar. */
+  const heard: Line | null =
+    item.ex.type === 'pickMeaning' || item.ex.type === 'build' || item.ex.type === 'fill'
+      ? item.ex.line
+      : item.ex.type === 'pickJapanese' || item.ex.type === 'listen' || item.ex.type === 'respond'
+        ? item.ex.options[item.ex.answer]
+        : null;
   const meaning =
     status === 'correct' && (item.ex.type === 'build' || item.ex.type === 'fill' || item.ex.type === 'listen' || item.ex.type === 'pickMeaning') && 'line' in item.ex
       ? item.ex.line.es
@@ -177,10 +184,11 @@ export function Session({
         {status === 'correct' && (
           <div className="verdict verdict-ok">
             <span className="mark" lang="ja">◯</span>
-            <div>
+            <div className="grow">
               <strong>{praise}</strong>
               {meaning && <span>{meaning}</span>}
             </div>
+            {heard && <SpeakButton line={heard} small />}
           </div>
         )}
         {status === 'wrong' && (
@@ -198,6 +206,7 @@ export function Session({
               ) : null}
               <small>Volverá a salir antes de terminar.</small>
             </div>
+            {heard && <SpeakButton line={heard} small />}
           </div>
         )}
         <button

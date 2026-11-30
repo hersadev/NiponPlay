@@ -44,7 +44,7 @@ export function Practice() {
               <ul className="phrase-list">
                 {hardest.map(({ id }) => (
                   <li key={id}>
-                    <SpeakButton line={PHRASES[id]} />
+                    <SpeakButton line={PHRASES[id]} withSlow={false} />
                     <div>
                       <JpLine line={PHRASES[id]} size="sm" />
                       <div className="muted small">{PHRASES[id].es}</div>
@@ -87,7 +87,7 @@ export function Practice() {
                 <ul className="phrase-list">
                   {ids.map((id) => (
                     <li key={id}>
-                      <SpeakButton line={PHRASES[id]} />
+                      <SpeakButton line={PHRASES[id]} withSlow={false} />
                       <div>
                         <JpLine line={PHRASES[id]} size="sm" />
                         <div className="muted small">{PHRASES[id].es}</div>
