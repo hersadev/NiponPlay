@@ -671,3 +671,146 @@ p { margin: 0 0 10px; line-height: 1.5; }
 }
 .challenge-bar [lang='ja'] { border: 1.5px solid var(--ai); border-radius: 4px; padding: 0 4px; }
 .topbar-item.topbar-rank { border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 6px; font-size: 0.9rem; }
+
+/* =====================================================================
+ * Pantallas anchas. El móvil queda igual; a partir de 600 px la columna
+ * crece y a partir de 900 px la app pasa a barra lateral + contenido.
+ * ===================================================================== */
+.desktop-only { display: none !important; }
+.kbd-hint { margin: 8px 0 0; text-align: center; font-size: 0.78rem; color: var(--muted); }
+kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 5px; border: 1px solid var(--line-strong); border-bottom-width: 2px;
+  border-radius: 4px; font-family: var(--sans); font-size: 0.75rem; line-height: 1.5; text-align: center; background: var(--card);
+}
+
+@media (min-width: 600px) {
+  #root { max-width: 720px; }
+  .bottomnav { max-width: 720px; }
+  .sheet { max-width: 720px; }
+  .stamp-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (min-width: 900px) {
+  .desktop-only { display: revert !important; }
+  .side-widgets.desktop-only { display: flex !important; }
+  #root { max-width: 1280px; }
+
+  /* --- Estructura: barra lateral a la izquierda --- */
+  .shell {
+    display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto 1fr;
+    grid-template-areas: 'nav top' 'nav main'; min-height: 100dvh;
+  }
+  .topbar { grid-area: top; padding: 14px 32px; }
+  .topbar .brand { visibility: hidden; }
+  .shell-main { grid-area: main; padding-bottom: 40px; }
+  .bottomnav {
+    grid-area: nav; position: sticky; top: 0; left: auto; transform: none; height: 100dvh; max-width: none;
+    display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; border-top: 0; border-right: 1px solid var(--line);
+  }
+  .nav-brand { display: flex !important; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; padding: 4px 10px 22px; }
+  .nav-brand img { width: 34px; height: 34px; }
+  .tab { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 11px 14px; border-radius: 10px; }
+  .tab-kanji { font-size: 1.4rem; width: 1.5em; text-align: center; }
+  .tab-label { font-size: 0.98rem; }
+  .tab:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .tab.active { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+  .tab.active::before { top: 50%; left: 0; transform: translateY(-50%); width: 3px; height: 22px; border-radius: 0 3px 3px 0; }
+
+  .page { max-width: 1080px; margin: 0 auto; padding: 28px 32px 40px; }
+
+  /* --- Ruta: dos columnas y líneas de metro en horizontal --- */
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; padding: 24px 32px 40px; max-width: 1180px; margin: 0 auto; }
+  .home-side { grid-column: 2; grid-row: 1; position: sticky; top: 78px; display: flex; flex-direction: column; }
+  .home-main { grid-column: 1; grid-row: 1; }
+  .side-widgets { flex-direction: column; }
+  .side-widgets .card { margin-bottom: 14px; }
+  .side-title { display: flex; justify-content: space-between; align-items: center; }
+  .side-title h3 { margin: 0; }
+  .side-widgets .week { margin-bottom: 0; }
+  .side-widgets .week-dot { width: 30px; height: 30px; font-size: 0.85rem; }
+  .side-widgets .omamori-slot { width: 50px; height: 60px; }
+  .side-story { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; }
+  .side-story-cover { font-size: 2rem; }
+  .side-story small, .side-story strong { display: block; }
+
+  .line { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 20px; margin-bottom: 20px; }
+  .line-progress { margin: 4px 0 0 56px; }
+  .stations { display: flex; gap: 10px; margin-top: 14px; }
+  .station { flex: 1; min-width: 0; padding: 34px 0 0; }
+  .station::before { left: 0; right: 0; top: 12px; bottom: auto; width: auto; height: 6px; }
+  .station:first-child::before { top: 12px; left: 50%; }
+  .station:last-child::before { bottom: auto; right: 50%; }
+  .station + .station::before { left: -10px; }
+  .station-current::before { background: linear-gradient(90deg, var(--unit) 50%, var(--line-strong) 50%); }
+  .station-dot { left: 50%; top: 15px; transform: translate(-50%, -50%); }
+  .station-conv .station-dot { left: 50%; }
+  .station-row { height: 100%; padding: 0; }
+  .station-body { flex-direction: column; align-items: flex-start; gap: 6px; height: 100%; min-height: 118px; padding: 12px; }
+  .station-current .station-body { padding: 11px; }
+  .station-body .grow { flex: 1; }
+  .station-body strong { font-size: 0.95rem; }
+  .station-go, .station-best { align-self: stretch; text-align: center; }
+  .station-lock { align-self: flex-end; }
+  .station-body:not(:disabled):hover { border-color: var(--unit); }
+
+  /* --- Lecciones e historias: contenido centrado y pie en una fila --- */
+  .session { max-width: 760px; margin: 0 auto; }
+  .session-body { padding: 24px 28px 32px; }
+  .session-foot {
+    display: grid; grid-template-columns: minmax(0, 1fr) 220px; grid-template-areas: 'verdict btn' 'hint hint';
+    align-items: center; column-gap: 16px; padding: 16px 28px 18px;
+  }
+  .session-foot .verdict { grid-area: verdict; margin: 0; }
+  .session-foot > .btn { grid-area: btn; margin: 0; }
+  .session-foot .kbd-hint { grid-area: hint; }
+  .ex-title { font-size: 1.5rem; }
+  .opts:not(.opts-row) { display: grid; grid-template-columns: 1fr 1fr; }
+  .ex-conv .opts, .conv-choices { display: flex; }
+
+  /* Número de atajo en cada opción */
+  .session-body .opts, .story-body .opts, .conv-choices { counter-reset: opt; }
+  .session-body .opts .opt, .story-body .opts .opt, .conv-choices .opt { padding-left: 46px; }
+  .session-body .opts .opt::before, .story-body .opts .opt::before, .conv-choices .opt::before {
+    counter-increment: opt; content: counter(opt); position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    min-width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-bottom-width: 2px;
+    border-radius: 5px; font-family: var(--sans); font-size: 0.75rem; font-weight: 700; color: var(--muted); background: var(--paper);
+  }
+  .session-body .opts .opt-particle { padding-left: 16px; padding-top: 30px; }
+  .session-body .opts .opt-particle::before { top: 8px; left: 50%; transform: translateX(-50%); }
+  .tile { min-width: 58px; min-height: 58px; }
+  .bank { counter-reset: tile; }
+  .bank .tile { position: relative; }
+  .bank .tile::after {
+    counter-increment: tile; content: counter(tile); position: absolute; top: -8px; right: -6px; font-size: 0.65rem; font-weight: 700;
+    min-width: 16px; height: 16px; display: grid; place-items: center; border-radius: 4px; background: var(--paper); border: 1px solid var(--line-strong); color: var(--muted);
+  }
+  .bank .tile-used::after { visibility: hidden; }
+  .word-pop { bottom: 110px; }
+
+  /* --- Cuadrículas --- */
+  .books { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .stamp-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 26px 14px; }
+  .practice-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+  .practice-cols > .hero-card { grid-row: span 2; }
+  .phrase-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 18px; align-items: start; }
+  .profile-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+  .guide { max-width: 1000px; }
+  .guide-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
+  .page-head h1 { font-size: 1.9rem; }
+
+  /* --- Diálogos centrados en vez de hojas inferiores --- */
+  .sheet-backdrop { align-items: center; }
+  .sheet { max-width: 460px; border-radius: 18px; padding: 26px 24px; }
+
+  /* --- Bienvenida y fin de lección como tarjeta centrada --- */
+  .onboarding, .complete { max-width: 640px; margin: 0 auto; }
+  .onb-body { padding-top: 48px; }
+}
+
+@media (hover: hover) {
+  .opt:not(:disabled):hover, .goal-opt:hover, .book:not(:disabled):hover, .conv-item:hover { border-color: var(--line-strong); }
+  .btn-ink:not(:disabled):hover { filter: brightness(1.15); }
+}
+@media (min-width: 900px) {
+  .session-foot .verdict .speak-small { flex-direction: row; align-self: center; }
+}

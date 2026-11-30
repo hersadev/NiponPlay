@@ -1,17 +1,20 @@
 import { VOICE_SAMPLE } from '../data/utterances';
-import { clipsAvailable, speakText, speechSupported, useJapaneseVoice } from '../services/speech';
+import { clipsAvailable, hasSystemVoice, speakText, speechSupported, useJapaneseVoice } from '../services/speech';
+import { useStore } from '../state/store';
 
-/** Prueba de la voz japonesa; si no hubiera audios incluidos, explica cómo activar la del móvil. */
+/** Prueba de la voz japonesa y, si el móvil no tiene, cómo instalarla. */
 export function VoiceCheck() {
-  const hasVoice = useJapaneseVoice();
-  const clips = clipsAvailable();
+  const { progress } = useStore();
+  useJapaneseVoice(); // se vuelve a pintar cuando el sistema carga sus voces
+  const recorded = progress.settings.recordedVoices && clipsAvailable();
+  const system = hasSystemVoice();
   if (!speechSupported()) {
-    return <p className="voice-status bad">Este navegador no puede reproducir la voz japonesa. Prueba con Chrome.</p>;
+    return <p className="voice-status bad">Este navegador no puede leer en voz alta. Prueba con Chrome.</p>;
   }
   return (
     <div className="voice-check">
-      <p className={`voice-status ${hasVoice ? 'ok' : 'warn'}`}>
-        {clips ? 'Voces japonesas naturales incluidas' : hasVoice ? 'Voz japonesa del sistema disponible' : 'No encuentro una voz japonesa instalada'}
+      <p className={`voice-status ${recorded || system ? 'ok' : 'warn'}`}>
+        {recorded ? 'Usando las voces grabadas' : system ? 'Voz japonesa del móvil disponible' : 'No encuentro una voz japonesa en el móvil'}
       </p>
       <div className="row">
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => speakText(VOICE_SAMPLE, { force: true })}>
@@ -21,14 +24,15 @@ export function VoiceCheck() {
           Más despacio
         </button>
       </div>
-      {!clips && !hasVoice && (
-        <details className="voice-help">
-          <summary>Cómo activar la voz en Android</summary>
+      {!recorded && !system && (
+        <details className="voice-help" open>
+          <summary>Cómo activar la voz japonesa en Android</summary>
           <ol>
             <li>Abre <b>Ajustes → Sistema → Idiomas → Salida de texto a voz</b>.</li>
             <li>Elige <b>Servicios de voz de Google</b> y toca el engranaje.</li>
             <li>Entra en <b>Instalar datos de voz</b> y descarga <b>Japonés (日本語)</b>.</li>
           </ol>
+          {clipsAvailable() && <p className="muted small">También puedes activar «Voces grabadas» en los ajustes.</p>}
         </details>
       )}
     </div>

@@ -5,6 +5,7 @@ import { storyById } from '../data/stories';
 import type { SessionSummary } from '../engine/progress';
 import { shuffle } from '../engine/random';
 import { sfx } from '../services/feedback';
+import { digitOf, useKeys } from '../services/keyboard';
 import { preload, speakLine, speakToken, stop } from '../services/speech';
 import { useStore } from '../state/store';
 import type { Line, Story, Token } from '../types';
@@ -103,6 +104,26 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
       }),
     );
   };
+
+  // Atajos: 1–9 eligen en la pregunta o decisión actual, Enter sigue, T traducción, Esc sale.
+  useKeys((e) => {
+    if (summary) return;
+    if (confirmExit) {
+      if (e.key === 'Escape') setConfirmExit(false);
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      next();
+      return;
+    }
+    if (e.key === 'Escape') return setConfirmExit(true);
+    if (e.key === 't' || e.key === 'T') return setShowEs((v) => !v);
+    const n = digitOf(e);
+    if (n < 0) return;
+    if (step.kind === 'question' && n < order[pos].length) answer(pos, order[pos][n]);
+    if (step.kind === 'choice' && n < step.options.length) choose(pos, n);
+  });
 
   if (summary)
     return <Complete summary={summary} kind="story" title={story.title} seconds={Math.round((Date.now() - startedAt.current) / 1000)} onContinue={onExit} />;

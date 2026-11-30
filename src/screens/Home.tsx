@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sheet } from '../components/ui';
+import { StreakWeek } from '../components/StreakWeek';
+import { Sheet, StreakBadge } from '../components/ui';
+import { learnedPhrases } from '../data';
+import { STORIES } from '../data/stories';
+import { challengeStatus } from '../engine/progress';
+import { MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
+import { OmamoriSlots } from './Challenge';
+import { challengeNote } from '../components/omamoriText';
 import { LESSON_UNIT, LESSONS, UNITS } from '../data';
 import { dayKey } from '../engine/dates';
 import type { Lesson } from '../types';
@@ -39,6 +46,7 @@ export function Home() {
 
   return (
     <div className="home">
+      <aside className="home-side">
       {notice && (
         <button type="button" className="notice" onClick={dismissNotice}>
           <span>{notice.emoji}</span>
@@ -93,6 +101,10 @@ export function Home() {
         </div>
       )}
 
+      <SideWidgets />
+      </aside>
+
+      <div className="home-main">
       {UNITS.map((unit, ui) => {
         const doneCount = unit.lessons.filter((l) => progress.completed[l.id]).length;
         return (
@@ -149,6 +161,7 @@ export function Home() {
           </section>
         );
       })}
+      </div>
 
       {open && (
         <Sheet onClose={() => setOpen(null)}>
@@ -173,6 +186,52 @@ export function Home() {
             Repetir lección
           </button>
         </Sheet>
+      )}
+    </div>
+  );
+}
+
+/** Paneles extra de la columna lateral (solo en pantallas anchas). */
+function SideWidgets() {
+  const { progress } = useStore();
+  const today = dayKey();
+  const streak = visibleStreak(progress.streak, today);
+  const challenge = challengeStatus(progress, learnedPhrases(progress.completed).length);
+  const nextStory = STORIES.find((s) => progress.completed[s.unlockAfter] && !progress.completed[s.id]);
+  return (
+    <div className="side-widgets desktop-only">
+      <section className="card">
+        <div className="side-title">
+          <h3>Racha</h3>
+          <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
+        </div>
+        <StreakWeek />
+      </section>
+      <section className="card">
+        <div className="side-title">
+          <h3>Omamori</h3>
+          <span className="muted small">
+            {progress.streak.freezes}/{MAX_FREEZES}
+          </span>
+        </div>
+        <OmamoriSlots count={progress.streak.freezes} />
+        {challenge === 'available' ? (
+          <button type="button" className="btn btn-secondary btn-block btn-sm" onClick={() => navigate('/desafio')}>
+            Desafío: 10 seguidas sin fallar
+          </button>
+        ) : (
+          <p className="muted small center">{challengeNote(challenge, progress)}</p>
+        )}
+      </section>
+      {nextStory && (
+        <button type="button" className="card side-story" onClick={() => navigate(`/historia/${nextStory.id}`)}>
+          <span className="side-story-cover">{nextStory.cover}</span>
+          <span className="grow">
+            <small className="muted">Historia nueva</small>
+            <strong>{nextStory.title}</strong>
+          </span>
+          <span className="next-go">Leer →</span>
+        </button>
       )}
     </div>
   );

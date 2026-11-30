@@ -4,6 +4,7 @@ import { JpLine, Segments, Sheet, SpeakButton, SpeakerIcon } from '../components
 import { isCorrect, solutionOf, withoutAudio } from '../engine/lessonBuilder';
 import { AUDIO_PAUSE_MINUTES, type PhraseStat, type SessionResult, type SessionSummary } from '../engine/progress';
 import { sfx } from '../services/feedback';
+import { digitOf, pressNth, useKeys } from '../services/keyboard';
 import { useStore } from '../state/store';
 import { SELF_GRADED, type Exercise, type Line } from '../types';
 import { Complete } from './Complete';
@@ -136,6 +137,30 @@ export function Session({
     setToast(`Audio en pausa durante ${AUDIO_PAUSE_MINUTES} minutos. Las escuchas pasan a ser de lectura.`);
   };
 
+  // Atajos: 1–9 eligen opción (o ficha), Enter comprueba/continúa, Retroceso quita la última ficha, Esc sale.
+  useKeys((e) => {
+    if (summary || !item) return;
+    if (confirmExit) {
+      if (e.key === 'Escape') setConfirmExit(false);
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.querySelector<HTMLButtonElement>('.session-foot .btn:not(:disabled)')?.click();
+      return;
+    }
+    if (e.key === 'Escape') return setConfirmExit(true);
+    if (status !== 'answering') return;
+    if (e.key === 'Backspace') {
+      const tiles = document.querySelectorAll<HTMLButtonElement>('.answer-area .tile');
+      tiles[tiles.length - 1]?.click();
+      return;
+    }
+    const n = digitOf(e);
+    if (n < 0) return;
+    if (!pressNth('.session-body .opts .opt, .session-body .conv-choices .opt', n)) pressNth('.session-body .bank .tile', n);
+  });
+
   if (summary) return <Complete summary={summary} kind={kind} title={title} seconds={Math.round((Date.now() - startedAt.current) / 1000)} onContinue={onExit} />;
   if (!item) return null;
 
@@ -238,6 +263,9 @@ export function Session({
         >
           {challenge && status === 'wrong' ? 'Ver resultado' : status !== 'answering' || self ? 'Continuar' : 'Comprobar'}
         </button>
+        <p className="kbd-hint desktop-only">
+          <kbd>1</kbd>–<kbd>4</kbd> elegir · <kbd>Enter</kbd> {status === 'answering' && !self ? 'comprobar' : 'continuar'} · <kbd>Esc</kbd> salir
+        </p>
       </footer>
 
       {confirmExit && (

@@ -1,10 +1,11 @@
 /**
  * Voz japonesa.
  *
- * 1. Audios grabados de antemano con voces naturales (public/audio, ver scripts/audio.ts).
- *    Se descargan con fetch —para que el service worker los guarde enteros— y se
- *    reproducen a la velocidad elegida sin cambiar el tono.
- * 2. Si una frase no tiene audio, se usa la síntesis de voz del sistema (Web Speech API).
+ * - Por defecto, la síntesis de voz del propio móvil (Web Speech API).
+ * - Opcional (ajuste «Voces grabadas»): audios generados de antemano con VOICEVOX
+ *   (public/audio, ver scripts/audio.ts). Se descargan con fetch —para que el service
+ *   worker los guarde enteros— y se reproducen a la velocidad elegida sin cambiar el tono.
+ *   Si a una frase le faltase el audio, se usa la voz del sistema.
  */
 import { useEffect, useState } from 'react';
 import manifest from '../data/audio-manifest.json';
@@ -19,11 +20,14 @@ export const allClipUrls = () => [...new Set(Object.values(CLIPS))].map(clipUrl)
 
 // ---------- Ajustes ----------
 let enabled = true;
-/** Velocidad normal (1 = natural). La lenta es un 65 % de esta. */
+/** Usar los audios grabados en lugar de la voz del sistema. */
+let recorded = false;
+/** Velocidad normal (1 = natural). La lenta es bastante más pausada. */
 let speed = 1;
-export function configureSpeech(opts: { enabled: boolean; rate: number }) {
+export function configureSpeech(opts: { enabled: boolean; rate: number; recorded: boolean }) {
   enabled = opts.enabled;
   speed = opts.rate;
+  recorded = opts.recorded;
   if (!enabled) stop();
 }
 
@@ -48,6 +52,7 @@ function blobUrl(file: string): Promise<string> {
 
 /** Descarga un audio por adelantado para que suene sin espera. */
 export function preload(line: Line, voice: Voice = 'f') {
+  if (!recorded) return;
   const file = CLIPS[audioKey(voice, jpText(line))];
   if (file) void blobUrl(file).catch(() => {});
 }
@@ -98,7 +103,13 @@ const listeners = new Set<() => void>();
 function pickVoice() {
   if (!supported) return;
   const ja = window.speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('ja'));
-  systemVoice = ja.find((v) => /google/i.test(v.name)) ?? ja.find((v) => v.localService) ?? ja[0] ?? null;
+  // Google (Android/Chrome), luego las voces japonesas estándar del sistema, luego cualquiera.
+  systemVoice =
+    ja.find((v) => /google/i.test(v.name)) ??
+    ja.find((v) => /kyoko|otoya|o-ren|hattori|haruka|ayumi|ichiro|nanami|keita/i.test(v.name)) ??
+    ja.find((v) => v.localService) ??
+    ja[0] ??
+    null;
   listeners.forEach((l) => l());
 }
 if (supported) {
@@ -114,7 +125,7 @@ function speakWithSystem(text: string, slow: boolean): Promise<void> {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'ja-JP';
   if (systemVoice) u.voice = systemVoice;
-  u.rate = (slow ? 0.55 : 0.9) * speed;
+  u.rate = slow ? Math.min(0.6, 0.5 * speed) : 0.9 * speed;
   return new Promise((resolve) => {
     u.onend = () => {
       if (id === playId) resolve();
@@ -124,8 +135,9 @@ function speakWithSystem(text: string, slow: boolean): Promise<void> {
   });
 }
 
-export const speechSupported = () => supported || clipsAvailable();
-export const hasJapaneseVoice = () => clipsAvailable() || systemVoice !== null;
+export const speechSupported = () => supported || (recorded && clipsAvailable());
+export const hasSystemVoice = () => systemVoice !== null;
+export const hasJapaneseVoice = () => (recorded && clipsAvailable()) || systemVoice !== null;
 
 export function useJapaneseVoice(): boolean {
   const [ok, setOk] = useState(hasJapaneseVoice());
@@ -151,7 +163,7 @@ export interface SpeakOptions {
 /** Pronuncia un texto. La promesa se cumple al terminar (no si se interrumpe o el audio está en pausa). */
 export function speakText(text: string, opts: SpeakOptions = {}): Promise<void> {
   if (!enabled && !opts.force) return new Promise(() => {});
-  const clip = playClip(text, opts.voice ?? 'f', !!opts.slow);
+  const clip = recorded ? playClip(text, opts.voice ?? 'f', !!opts.slow) : null;
   if (clip) return clip;
   stop();
   return speakWithSystem(text, !!opts.slow);

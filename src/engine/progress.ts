@@ -1,6 +1,7 @@
+import { UNITS } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
-import { dayKey } from './dates';
-import { addFreeze, emptyStreak, MAX_FREEZES, reconcile, registerActivity, type StreakState } from './streak';
+import { addDays, dayKey, diffDays } from './dates';
+import { addFreeze, emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
 import { levelOf, XP } from './xp';
 
 export interface Settings {
@@ -11,6 +12,8 @@ export interface Settings {
   vibrate: boolean;
   /** Marca de tiempo hasta la que el audio está en pausa («no puedo escuchar ahora»). */
   audioPausedUntil: number;
+  /** Usar las voces grabadas (VOICEVOX) en lugar de la voz del móvil. */
+  recordedVoices: boolean;
 }
 
 /** Minutos que dura la pausa de audio. */
@@ -44,6 +47,8 @@ export interface Progress {
   achievements: Record<string, string>;
   /** Día (YYYY-MM-DD) en que se falló el desafío del omamori: no se puede repetir hasta el día siguiente. */
   challengeFailedOn: string | null;
+  /** Día en que se ganó el último omamori con el desafío (hay que esperar CHALLENGE_COOLDOWN_DAYS). */
+  challengeWonOn: string | null;
   counters: {
     lessons: number;
     perfect: number;
@@ -57,6 +62,11 @@ export interface Progress {
   };
   settings: Settings;
 }
+
+/** Líneas completas que hacen falta para poder conseguir omamori (A y B). */
+export const LINES_FOR_OMAMORI = 2;
+export const linesCompleted = (completed: Record<string, unknown>) => UNITS.filter((u) => u.lessons.every((l) => completed[l.id])).length;
+export const canEarnOmamori = (p: Pick<Progress, 'completed'>) => linesCompleted(p.completed) >= LINES_FOR_OMAMORI;
 
 export const GOALS = [
   { xp: 10, label: 'Paseo', detail: '1 lección al día' },
@@ -77,8 +87,9 @@ export function initialProgress(): Progress {
     stats: {},
     achievements: {},
     challengeFailedOn: null,
+    challengeWonOn: null,
     counters: { lessons: 0, perfect: 0, practice: 0, goalDays: 0, early: 0, night: 0, stories: 0, challenges: 0 },
-    settings: { romaji: true, voice: true, rate: 1, sfx: true, vibrate: true, audioPausedUntil: 0 },
+    settings: { romaji: true, voice: true, rate: 1, sfx: true, vibrate: true, audioPausedUntil: 0, recordedVoices: false },
   };
 }
 
@@ -132,7 +143,6 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
   const todayXp = prevToday + xp;
   const goalReachedNow = prevToday < p.dailyGoal && todayXp >= p.dailyGoal;
 
-  const activity = registerActivity(p.streak, today);
 
   const stats = { ...p.stats };
   for (const [id, s] of Object.entries(r.phrases)) {
@@ -148,6 +158,9 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
       ? { ...old, times: old.times + 1, best: Math.max(old.best, accuracy), lastAt: at }
       : { times: 1, best: accuracy, firstAt: at, lastAt: at };
   }
+
+  // El omamori de cada 7 días solo se gana con las líneas A y B completas.
+  const activity = registerActivity(p.streak, today, canEarnOmamori({ completed }));
 
   const hour = r.finishedAt.getHours();
   const next: Progress = {
@@ -200,10 +213,11 @@ export function unlockAchievements(p: Progress, at: Date): { progress: Progress;
 
 /** Desafío del omamori superado: un amuleto más (hasta el máximo). */
 export function applyChallengeWin(p: Progress, at = new Date()): { progress: Progress; newAchievements: string[]; earned: boolean } {
-  const earned = p.streak.freezes < MAX_FREEZES;
+  const earned = canEarnOmamori(p) && p.streak.freezes === 0 && !challengeAvailableFrom(p, at);
   const next: Progress = {
     ...p,
-    streak: addFreeze(p.streak),
+    challengeWonOn: earned ? dayKey(at) : p.challengeWonOn,
+    streak: earned ? addFreeze(p.streak) : p.streak,
     counters: { ...p.counters, challenges: p.counters.challenges + (earned ? 1 : 0) },
   };
   const unlocked = unlockAchievements(next, at);
@@ -217,11 +231,29 @@ export function reconcileOnOpen(p: Progress, now = new Date()): { progress: Prog
   return { progress: { ...p, streak: r.streak }, usedFreezes: r.usedFreezes, lost: r.lost };
 }
 
-export type ChallengeStatus = 'available' | 'full' | 'failedToday' | 'needsLessons';
+/** Días que hay que esperar entre dos omamori ganados con el desafío. */
+export const CHALLENGE_COOLDOWN_DAYS = 4;
+
+/**
+ * - locked: faltan las líneas A y B.
+ * - hasOmamori: el desafío solo se puede hacer sin ningún omamori activo.
+ * - cooldown: se ganó uno con el desafío hace menos de 4 días.
+ * - failedToday: se falló hoy; se puede volver a intentar mañana.
+ */
+export type ChallengeStatus = 'available' | 'locked' | 'hasOmamori' | 'cooldown' | 'failedToday' | 'needsLessons';
+
+/** Día a partir del cual se puede volver a ganar un omamori con el desafío (o null si ya se puede). */
+export function challengeAvailableFrom(p: Progress, now = new Date()): string | null {
+  if (!p.challengeWonOn) return null;
+  const from = addDays(p.challengeWonOn, CHALLENGE_COOLDOWN_DAYS);
+  return diffDays(dayKey(now), from) > 0 ? from : null;
+}
 
 /** Si se puede intentar hoy el desafío del omamori, y si no, por qué. */
 export function challengeStatus(p: Progress, learnedPhrases: number, now = new Date()): ChallengeStatus {
-  if (p.streak.freezes >= MAX_FREEZES) return 'full';
+  if (!canEarnOmamori(p)) return 'locked';
+  if (p.streak.freezes > 0) return 'hasOmamori';
+  if (challengeAvailableFrom(p, now)) return 'cooldown';
   if (learnedPhrases < 3) return 'needsLessons';
   if (p.challengeFailedOn === dayKey(now)) return 'failedToday';
   return 'available';

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Hanko, OmamoriIcon } from '../components/ui';
 import { achievementById } from '../data/achievements';
 import { buildChallenge, CHALLENGE_LENGTH } from '../engine/lessonBuilder';
-import { audioActive } from '../engine/progress';
+import { audioActive, CHALLENGE_COOLDOWN_DAYS } from '../engine/progress';
 import { MAX_FREEZES } from '../engine/streak';
 import { hasJapaneseVoice } from '../services/speech';
 import { useStore } from '../state/store';
@@ -17,13 +17,12 @@ interface Result {
 /** Desafío del omamori: 10 preguntas seguidas sin fallar para ganar un amuleto. */
 export function Challenge({ onExit }: { onExit: () => void }) {
   const { progress, winChallenge, failChallenge } = useStore();
-  const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const exercises = useMemo(
     () => buildChallenge(progress.completed, progress.stats, { audio: audioActive(progress.settings) && hasJapaneseVoice() }),
-    // Un juego de preguntas nuevo en cada intento.
+    // Se genera una vez al entrar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [attempt],
+    [],
   );
 
   if (result) {
@@ -36,7 +35,8 @@ export function Challenge({ onExit }: { onExit: () => void }) {
               <Hanko text="守" size={110} tone="ai" animate />
               <h1>¡Omamori conseguido!</h1>
               <p className="muted">
-                {CHALLENGE_LENGTH} de {CHALLENGE_LENGTH} sin fallar. Ahora tienes {freezes} de {MAX_FREEZES}.
+                {CHALLENGE_LENGTH} de {CHALLENGE_LENGTH} sin fallar. Protegerá tu racha el próximo día que no puedas practicar. El siguiente desafío estará
+                disponible cuando no te quede ningún omamori y hayan pasado {CHALLENGE_COOLDOWN_DAYS} días.
               </p>
               <OmamoriSlots count={freezes} />
               {result.achievements.map((id) => {
@@ -61,18 +61,6 @@ export function Challenge({ onExit }: { onExit: () => void }) {
           )}
         </div>
         <footer className="complete-foot">
-          {result.won && freezes < MAX_FREEZES && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-block"
-              onClick={() => {
-                setResult(null);
-                setAttempt((n) => n + 1);
-              }}
-            >
-              Ir a por otro
-            </button>
-          )}
           <button type="button" className="btn btn-ink btn-block" onClick={onExit}>
             Volver
           </button>
@@ -83,7 +71,6 @@ export function Challenge({ onExit }: { onExit: () => void }) {
 
   return (
     <Session
-      key={attempt}
       exercises={exercises}
       kind="practice"
       color="var(--ai)"

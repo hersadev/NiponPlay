@@ -26,7 +26,7 @@ export function Practice() {
       </div>
 
       {tab === 'repaso' && (
-        <>
+        <div className="practice-cols">
           <div className="card hero-card">
             <span className="page-kanji big" lang="ja">復習</span>
             <h2>Repaso inteligente</h2>
@@ -71,14 +71,15 @@ export function Practice() {
               ))}
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {tab === 'frases' &&
         (learned.length === 0 ? (
           <p className="muted center pad">Aún no has aprendido ninguna frase.</p>
         ) : (
-          UNITS.map((u) => {
+          <div className="phrase-cards">
+          {UNITS.map((u) => {
             const ids = learned.filter((id) => id.startsWith(u.id + '-'));
             if (!ids.length) return null;
             return (
@@ -97,7 +98,8 @@ export function Practice() {
                 </ul>
               </div>
             );
-          })
+          })}
+          </div>
         ))}
     </div>
   );

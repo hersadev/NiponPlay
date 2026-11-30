@@ -13,7 +13,7 @@ export interface StreakState {
 
 export const MAX_FREEZES = 3;
 /** Cada cuántos días de racha se gana un protector. */
-export const FREEZE_EVERY = 7;
+export const FREEZE_EVERY = 18;
 
 export const emptyStreak = (): StreakState => ({ current: 0, best: 0, lastDay: null, freezes: 0, frozenDays: [] });
 
@@ -60,14 +60,17 @@ export interface ActivityResult {
 /** Suma un omamori (desafío superado), sin pasar del máximo. */
 export const addFreeze = (s: StreakState): StreakState => ({ ...s, freezes: Math.min(MAX_FREEZES, s.freezes + 1) });
 
-/** Registra que hoy se ha completado una lección. */
-export function registerActivity(s: StreakState, today: string): ActivityResult {
+/**
+ * Registra que hoy se ha completado una lección. `canEarnFreeze` permite ganar
+ * el omamori de cada 7 días (solo tras completar las primeras líneas).
+ */
+export function registerActivity(s: StreakState, today: string, canEarnFreeze = true): ActivityResult {
   const r = reconcile(s, today).streak;
   if (r.lastDay === today) return { streak: r, extended: false, earnedFreeze: false };
 
   const continues = r.current > 0 && r.lastDay !== null && diffDays(r.lastDay, today) === 1;
   const current = continues ? r.current + 1 : 1;
-  const earnedFreeze = current % FREEZE_EVERY === 0 && r.freezes < MAX_FREEZES;
+  const earnedFreeze = canEarnFreeze && current % FREEZE_EVERY === 0 && r.freezes < MAX_FREEZES;
   return {
     streak: {
       ...r,

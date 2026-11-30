@@ -45,21 +45,28 @@ Cada push a `main` ejecuta `verify` y `build` y publica `dist/` en GitHub Pages
 
 ## Voz
 
-Las frases suenan con **voces japonesas naturales generadas con [VOICEVOX](https://voicevox.hiroshiba.jp/)**
-y guardadas como MP3 en `public/audio/` (~500 audios, unos pocos MB):
+Por defecto las frases se leen con la **voz japonesa del propio móvil** (Web Speech API; en Android,
+los *Servicios de voz de Google*). Si no suena en japonés:
+
+**Ajustes → Sistema → Idiomas → Salida de texto a voz → Servicios de voz de Google ⚙️ →
+Instalar datos de voz → Japonés**.
+
+- El botón 🐢 lee la frase más despacio y en el perfil se ajusta la velocidad normal.
+- Sin voz japonesa la app funciona igual, pero sin los ejercicios de escucha.
+
+### Voces grabadas (opcional)
+
+En **Perfil → Ajustes → Voces grabadas** se puede cambiar a voces generadas con
+[VOICEVOX](https://voicevox.hiroshiba.jp/) y guardadas como MP3 en `public/audio/` (~500 audios,
+unos 5 MB). Con ellas el 🐢 baja la velocidad al 65 % sin cambiar el tono, y desde el perfil se
+pueden descargar todas para usar la app sin conexión.
 
 | Voz | Quién la usa |
 |---|---|
 | VOICEVOX:冥鳴ひまり | Frases de las lecciones, tus respuestas, personajes femeninos |
 | VOICEVOX:玄野武宏 | Personajes masculinos y la narración de las historias |
 
-Las dos permiten uso comercial y no comercial **con el crédito visible**, que está en Perfil → Créditos.
-
-- El botón 🐢 reproduce el audio al 65 % de velocidad **sin cambiar el tono**. En el perfil se ajusta
-  la velocidad normal (×0,7 a ×1,2).
-- Los audios se guardan en caché al escucharlos. Desde el perfil se pueden **descargar todos** para
-  usar la app sin conexión.
-- Si faltase algún audio, se usa la voz del sistema como reserva.
+Ambas permiten uso comercial y no comercial **con el crédito visible**, que está en Perfil → Créditos.
 
 ### Regenerar los audios
 
@@ -134,9 +141,12 @@ Un fallo vuelve al final de la lección hasta acertarlo.
   de 10級 (*jukkyū*) a 1級 y después 初段 (*shodan*), 二段…
 - **Objetivo diario** configurable: 10, 20, 30 o 50 puntos.
 - **Racha (連)**: días seguidos con al menos una lección; cada día practicado queda sellado con 済.
-  Un **omamori** (amuleto, máx. 3) se gasta solo si un día no practicas. Se gana cada 7 días de racha
-  o con el **desafío**: al tocar el omamori de la cabecera, 10 preguntas seguidas sobre frases ya
-  aprendidas; si aciertas todas, ganas uno. Si fallas una, no se puede repetir hasta el día siguiente.
+  Un **omamori** (amuleto, máx. 3) se gasta solo si un día no practicas. **Se desbloquean al completar
+  las líneas A y B**. Desde entonces:
+  - Se gana uno **cada 18 días** de racha.
+  - Con el **desafío** (tocando el omamori de la cabecera): 10 preguntas seguidas sobre frases ya
+    aprendidas; si aciertas todas, ganas uno. Solo se puede hacer **cuando no te queda ningún omamori**,
+    como mucho se gana **uno cada 4 días**, y si fallas no se puede repetir hasta el día siguiente.
 - **Cuaderno de sellos**: 17 sellos, desde la primera lección hasta completar todas las líneas.
 - **Final de lección**: un billete (乗車券) con puntos, precisión y tiempo, sellado con 合格 o 満点.
 - **Repaso inteligente**: prioriza las frases con más fallos y las menos vistas.

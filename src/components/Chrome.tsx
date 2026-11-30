@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { learnedPhrases } from '../data';
 import { dayKey } from '../engine/dates';
 import { CHALLENGE_LENGTH } from '../engine/lessonBuilder';
-import { challengeStatus } from '../engine/progress';
+import { CHALLENGE_COOLDOWN_DAYS, challengeStatus } from '../engine/progress';
+import { challengeNote } from './omamoriText';
 import { FREEZE_EVERY, MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { levelOf, rankOf } from '../engine/xp';
 import { OmamoriSlots } from '../screens/Challenge';
@@ -50,7 +51,8 @@ function OmamoriSheet({ onClose }: { onClose: () => void }) {
       <h3>Protectores de racha</h3>
       <OmamoriSlots count={progress.streak.freezes} />
       <p className="muted">
-        Si un día no practicas, se gasta un omamori solo y tu racha sigue viva. Puedes tener hasta {MAX_FREEZES}. También ganas uno cada {FREEZE_EVERY} días seguidos.
+        Si un día no practicas, se gasta un omamori solo y tu racha sigue viva. Puedes tener hasta {MAX_FREEZES}. Tras completar las líneas A y B, ganas uno
+        cada {FREEZE_EVERY} días seguidos, y cuando no te queda ninguno puedes conseguirlo con el desafío (como mucho uno cada {CHALLENGE_COOLDOWN_DAYS} días).
       </p>
       {status === 'available' && (
         <>
@@ -69,9 +71,7 @@ function OmamoriSheet({ onClose }: { onClose: () => void }) {
           </button>
         </>
       )}
-      {status === 'full' && <p className="note-line">Tienes el máximo de omamori. Gasta alguno para poder ganar más.</p>}
-      {status === 'failedToday' && <p className="note-line">Hoy ya fallaste el desafío. Vuelve mañana para intentarlo otra vez.</p>}
-      {status === 'needsLessons' && <p className="note-line">Completa tu primera lección para desbloquear el desafío.</p>}
+      {status !== 'available' && <p className="note-line">{challengeNote(status, progress)}</p>}
       <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>
         Cerrar
       </button>
@@ -90,6 +90,10 @@ const TABS = [
 export function BottomNav({ current }: { current: string }) {
   return (
     <nav className="bottomnav">
+      <div className="nav-brand desktop-only">
+        <img src="icons/icon-192.png" alt="" />
+        <span>NiponPlay</span>
+      </div>
       {TABS.map((t) => (
         <button
           key={t.path}

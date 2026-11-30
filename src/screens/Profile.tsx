@@ -48,6 +48,8 @@ export function Profile() {
 
   return (
     <div className="page">
+      <div className="profile-cols">
+      <div className="profile-col">
       <div className="card profile-head">
         <span className="rank-seal" lang="ja">{rank.jp}</span>
         <div className="grow">
@@ -73,11 +75,14 @@ export function Profile() {
         <h3>Esta semana</h3>
         <StreakWeek />
         <p className="muted small">
-          Cada 7 días seguidos ganas un <b>omamori</b>, un amuleto japonés de la suerte, y también puedes ganarlo con el desafío de 10
-          preguntas seguidas (toca el omamori de arriba). Si un día no practicas, se gasta solo y la racha sigue viva. Máximo 3.
+          Un <b>omamori</b> es un amuleto japonés de la suerte: si un día no practicas, se gasta solo y la racha sigue viva (máximo 3).
+          Se desbloquean al completar las líneas A y B; desde entonces ganas uno cada 18 días seguidos. Si no te queda ninguno, también
+          puedes conseguirlo con el desafío de 10 preguntas seguidas (toca el omamori de arriba), como mucho uno cada 4 días.
         </p>
       </div>
 
+      </div>
+      <div className="profile-col">
       <div className="card">
         <h3>Objetivo diario</h3>
         <div className="goal-options">
@@ -112,6 +117,14 @@ export function Profile() {
             <input type="range" min={0.7} max={1.2} step={0.05} value={progress.settings.rate} onChange={(e) => setSetting('rate', Number(e.target.value))} />
           </label>
         )}
+        {progress.settings.voice && (
+          <Toggle
+            label="Voces grabadas"
+            detail="Usa voces generadas con VOICEVOX en lugar de la voz del móvil"
+            checked={progress.settings.recordedVoices}
+            onChange={(v) => setSetting('recordedVoices', v)}
+          />
+        )}
         <Toggle label="Efectos de sonido" checked={progress.settings.sfx} onChange={(v) => setSetting('sfx', v)} />
         <Toggle label="Vibrar al fallar" checked={progress.settings.vibrate} onChange={(v) => setSetting('vibrate', v)} />
         {progress.settings.voice && <VoiceCheck />}
@@ -124,7 +137,7 @@ export function Profile() {
         ) : (
           <p className="muted small">{isStandalone() ? '✓ NiponPlay está instalada en este dispositivo.' : 'Para instalarla, abre el menú ⋮ de Chrome y elige «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p>
         )}
-        {download && download.done < download.total ? (
+        {!progress.settings.recordedVoices ? null : download && download.done < download.total ? (
           <div className="sheet-progress">
             <ProgressBar value={download.done / download.total} />
             <small>
@@ -166,8 +179,11 @@ export function Profile() {
       <div className="card credits">
         <h3>Créditos</h3>
         <p className="small">
-          Voces: <span lang="ja">VOICEVOX:冥鳴ひまり</span> · <span lang="ja">VOICEVOX:玄野武宏</span>
+          Voces grabadas (opcionales): <span lang="ja">VOICEVOX:冥鳴ひまり</span> · <span lang="ja">VOICEVOX:玄野武宏</span>
         </p>
+      </div>
+
+      </div>
       </div>
 
       <p className="muted small center">NiponPlay · v{__APP_VERSION__}</p>

@@ -55,7 +55,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [progress.settings.audioPausedUntil]);
 
   useEffect(() => {
-    configureSpeech({ enabled: audioOn, rate: progress.settings.rate });
+    configureSpeech({ enabled: audioOn, rate: progress.settings.rate, recorded: progress.settings.recordedVoices });
     configureFeedback({ sfx: progress.settings.sfx, vibrate: progress.settings.vibrate });
   }, [progress.settings, audioOn]);
 

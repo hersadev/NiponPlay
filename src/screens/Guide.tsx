@@ -19,6 +19,7 @@ export function Guide({ unitId }: { unitId: string }) {
         </div>
       </header>
 
+      <div className="guide-cards">
       {unit.guide.map((g) => (
         <div key={g.title} className="card">
           <h3>{g.title}</h3>
@@ -32,6 +33,7 @@ export function Guide({ unitId }: { unitId: string }) {
           ))}
         </div>
       ))}
+      </div>
 
       <div className="card">
         <h3>Frases de la unidad</h3>

@@ -11,12 +11,12 @@ import { ACHIEVEMENTS } from '../src/data/achievements';
 import { jpText, wordTokens } from '../src/data/line';
 import { addDays } from '../src/engine/dates';
 import { buildChallenge, buildLesson, buildPractice, CHALLENGE_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
-import { applyChallengeWin, challengeStatus } from '../src/engine/progress';
-import { MAX_FREEZES } from '../src/engine/streak';
+import { applyChallengeWin, CHALLENGE_COOLDOWN_DAYS, challengeStatus } from '../src/engine/progress';
+import { FREEZE_EVERY, MAX_FREEZES } from '../src/engine/streak';
 import { SELF_GRADED } from '../src/types';
 import { applySession, initialProgress, type Progress } from '../src/engine/progress';
 import { seeded } from '../src/engine/random';
-import { registerActivity, reconcile, emptyStreak } from '../src/engine/streak';
+import { registerActivity, reconcile, emptyStreak, type StreakState } from '../src/engine/streak';
 import type { Exercise, LineRef } from '../src/types';
 import { STORIES } from '../src/data/stories';
 import { collectUtterances } from '../src/data/utterances';
@@ -209,35 +209,65 @@ check(buildChallenge({}, {}, { audio: false }).length === 0, 'el desafío sin le
 
 // ---------- 3. Rachas ----------
 console.log('• Rachas');
+const D0 = '2026-01-01';
+const dayN = (n: number) => addDays(D0, n);
 let s = emptyStreak();
-s = registerActivity(s, '2026-01-01').streak;
+s = registerActivity(s, dayN(0)).streak;
 check(s.current === 1, 'primer día: racha 1');
-check(!registerActivity(s, '2026-01-01').extended, 'segunda lección del mismo día no suma');
-s = registerActivity(s, '2026-01-02').streak;
+check(!registerActivity(s, dayN(0)).extended, 'segunda lección del mismo día no suma');
+s = registerActivity(s, dayN(1)).streak;
 check(s.current === 2, 'día siguiente: racha 2');
-check(reconcile(s, '2026-01-04').lost === 2, 'saltar un día sin protector pierde la racha');
-check(registerActivity(s, '2026-01-04').streak.current === 1, 'tras perderla, vuelve a 1');
-for (let d = 3; d <= 7; d++) s = registerActivity(s, `2026-01-0${d}`).streak;
-check(s.current === 7 && s.freezes === 1, `7 días: racha 7 y un protector (hay ${s.current}/${s.freezes})`);
-const frozen = reconcile(s, '2026-01-09');
-check(frozen.usedFreezes === 1 && frozen.streak.current === 7 && frozen.streak.freezes === 0, 'un día saltado gasta el protector');
-check(registerActivity(s, '2026-01-09').streak.current === 8, 'el protector mantiene la racha al volver');
-check(reconcile(s, '2026-01-10').lost === 7, 'dos días saltados con un protector pierden la racha');
-check(registerActivity(s, '2026-03-01').streak.best === 7, 'la mejor racha se conserva');
+check(reconcile(s, dayN(3)).lost === 2, 'saltar un día sin omamori pierde la racha');
+check(registerActivity(s, dayN(3)).streak.current === 1, 'tras perderla, vuelve a 1');
+for (let d = 2; d < FREEZE_EVERY; d++) s = registerActivity(s, dayN(d)).streak;
+check(FREEZE_EVERY === 18, 'el omamori por racha debe darse cada 18 días');
+check(s.current === 18 && s.freezes === 1, `18 días: racha 18 y un omamori (hay ${s.current}/${s.freezes})`);
+const last = dayN(FREEZE_EVERY - 1);
+const frozen = reconcile(s, addDays(last, 2));
+check(frozen.usedFreezes === 1 && frozen.streak.current === 18 && frozen.streak.freezes === 0, 'un día saltado gasta el omamori');
+check(registerActivity(s, addDays(last, 2)).streak.current === 19, 'el omamori mantiene la racha al volver');
+check(reconcile(s, addDays(last, 3)).lost === 18, 'dos días saltados con un omamori pierden la racha');
+check(registerActivity(s, addDays(last, 60)).streak.best === 18, 'la mejor racha se conserva');
+{
+  let z = emptyStreak();
+  for (let d = 0; d < FREEZE_EVERY; d++) z = registerActivity(z, dayN(d), false).streak;
+  check(z.current === 18 && z.freezes === 0, 'sin las líneas A y B la racha de 18 días no da omamori');
+}
 
-// Omamori por desafío: tope y bloqueo diario
+// Omamori por desafío: líneas A y B, solo sin omamori activos, uno cada 4 días, fallo bloquea el día
 {
   let pr: Progress = { ...initialProgress(), onboarded: true };
   const at = new Date(2026, 0, 10, 12);
-  check(challengeStatus(pr, 0, at) === 'needsLessons', 'sin frases aprendidas el desafío no está disponible');
-  check(challengeStatus(pr, 5, at) === 'available', 'con frases aprendidas el desafío está disponible');
-  for (let k = 0; k < 5; k++) pr = applyChallengeWin(pr, at).progress;
-  check(pr.streak.freezes === MAX_FREEZES && MAX_FREEZES === 3, `el desafío no respeta el máximo de 3 (hay ${pr.streak.freezes})`);
-  check(pr.counters.challenges === 3 && pr.achievements['guardian'], 'el sello del guardián no se desbloquea');
-  check(challengeStatus(pr, 5, at) === 'full', 'con 3 omamori el desafío no debería estar disponible');
-  const failed: Progress = { ...pr, streak: { ...pr.streak, freezes: 1 }, challengeFailedOn: '2026-01-10' };
-  check(challengeStatus(failed, 5, at) === 'failedToday', 'tras fallar no se puede repetir el mismo día');
-  check(challengeStatus(failed, 5, new Date(2026, 0, 11, 9)) === 'available', 'al día siguiente se puede volver a intentar');
+  const rec = { times: 1, best: 1, firstAt: '', lastAt: '' };
+  check(challengeStatus(pr, 5, at) === 'locked', 'sin las líneas A y B el desafío debe estar bloqueado');
+  check(!applyChallengeWin(pr, at).earned, 'sin las líneas A y B no se puede ganar un omamori');
+  pr = { ...pr, completed: Object.fromEntries(UNITS[0].lessons.map((l) => [l.id, rec])) };
+  check(challengeStatus(pr, 5, at) === 'locked', 'con solo la línea A el desafío sigue bloqueado');
+  pr = { ...pr, completed: Object.fromEntries([...UNITS[0].lessons, ...UNITS[1].lessons].map((l) => [l.id, rec])) };
+  check(challengeStatus(pr, 5, at) === 'available', 'con las líneas A y B el desafío está disponible');
+
+  const won = applyChallengeWin(pr, at);
+  check(won.earned && won.progress.streak.freezes === 1, 'superar el desafío da un omamori');
+  check(won.progress.counters.challenges === 1 && won.progress.achievements['guardian'], 'el sello del guardián no se desbloquea');
+  pr = won.progress;
+  check(challengeStatus(pr, 5, at) === 'hasOmamori', 'con un omamori activo no se puede hacer el desafío');
+  check(!applyChallengeWin(pr, at).earned, 'con un omamori activo no se gana otro con el desafío');
+
+  // Se gasta el omamori: aun así hay que esperar 4 días desde que se ganó
+  pr = { ...pr, streak: { ...pr.streak, freezes: 0 } };
+  check(CHALLENGE_COOLDOWN_DAYS === 4, 'la espera del desafío debe ser de 4 días');
+  for (let d = 0; d < 4; d++) check(challengeStatus(pr, 5, new Date(2026, 0, 10 + d, 9)) === 'cooldown', `día +${d}: el desafío debe seguir en espera`);
+  check(challengeStatus(pr, 5, new Date(2026, 0, 14, 9)) === 'available', 'a los 4 días vuelve a estar disponible');
+  check(!applyChallengeWin(pr, new Date(2026, 0, 12, 9)).earned, 'durante la espera no se gana un omamori');
+
+  const failed: Progress = { ...pr, challengeFailedOn: '2026-01-14' };
+  check(challengeStatus(failed, 5, new Date(2026, 0, 14, 20)) === 'failedToday', 'tras fallar no se puede repetir el mismo día');
+  check(challengeStatus(failed, 5, new Date(2026, 0, 15, 9)) === 'available', 'al día siguiente se puede volver a intentar');
+
+  // Con la racha se puede llegar a 3, nunca más
+  let st: StreakState = { ...emptyStreak(), freezes: MAX_FREEZES, current: 35, best: 35, lastDay: '2026-02-01' };
+  st = registerActivity(st, '2026-02-02').streak; // día 36: múltiplo de 18
+  check(st.freezes === MAX_FREEZES && MAX_FREEZES === 3, 'la racha no puede pasar de 3 omamori');
 }
 
 // ---------- 4. Recorrido completo ----------
