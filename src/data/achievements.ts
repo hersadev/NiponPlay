@@ -1,0 +1,50 @@
+import type { Progress } from '../engine/progress';
+import { LESSONS, UNITS } from './index';
+
+export interface Achievement {
+  id: string;
+  emoji: string;
+  title: string;
+  description: string;
+  /** Avance hacia el logro: [actual, objetivo]. */
+  progress: (p: Progress) => [number, number];
+  done: (p: Progress) => boolean;
+}
+
+function goal(id: string, emoji: string, title: string, description: string, value: (p: Progress) => number, target: number): Achievement {
+  return {
+    id,
+    emoji,
+    title,
+    description,
+    progress: (p) => [Math.min(value(p), target), target],
+    done: (p) => value(p) >= target,
+  };
+}
+
+const conversationsDone = (p: Progress) => LESSONS.filter((l) => l.kind === 'conversation' && p.completed[l.id]).length;
+const unitDone = (p: Progress, unitId: string) =>
+  UNITS.find((u) => u.id === unitId)!.lessons.every((l) => p.completed[l.id]) ? 1 : 0;
+const unitsDone = (p: Progress) => UNITS.filter((u) => u.lessons.every((l) => p.completed[l.id])).length;
+
+export const ACHIEVEMENTS: Achievement[] = [
+  goal('primeros-pasos', '🌱', 'Primeros pasos', 'Completa tu primera lección.', (p) => p.counters.lessons, 1),
+  goal('primera-charla', '💬', 'Primera charla', 'Completa tu primera conversación.', conversationsDone, 1),
+  goal('racha-3', '🔥', 'Encendido', 'Consigue una racha de 3 días.', (p) => p.streak.best, 3),
+  goal('racha-7', '🏮', 'Una semana entera', 'Consigue una racha de 7 días.', (p) => p.streak.best, 7),
+  goal('racha-30', '🗻', 'Monte Fuji', 'Consigue una racha de 30 días.', (p) => p.streak.best, 30),
+  goal('sin-fallos', '🎯', 'Sin fallos', 'Termina una lección sin ningún error.', (p) => p.counters.perfect, 1),
+  goal('ninja', '🥷', 'Precisión ninja', 'Termina 10 lecciones sin errores.', (p) => p.counters.perfect, 10),
+  goal('xp-100', '⭐', 'Cien puntos', 'Gana 100 XP.', (p) => p.xp, 100),
+  goal('xp-500', '🌟', 'Quinientos', 'Gana 500 XP.', (p) => p.xp, 500),
+  goal('sakura', '🌸', 'Flor de cerezo', 'Gana 1500 XP.', (p) => p.xp, 1500),
+  goal('educado', '🙇', 'Muy educado/a', 'Completa la unidad de saludos.', (p) => unitDone(p, 'u1'), 1),
+  goal('charlatan', '🗣️', 'Gran conversador/a', 'Completa 5 conversaciones distintas.', conversationsDone, 5),
+  goal('repaso', '🔁', 'Repaso constante', 'Haz 5 sesiones de práctica.', (p) => p.counters.practice, 5),
+  goal('disciplina', '✅', 'Disciplina', 'Cumple tu objetivo diario 7 días.', (p) => p.counters.goalDays, 7),
+  goal('madrugador', '🌅', 'Madrugador/a', 'Completa una lección entre las 5 y las 8 de la mañana.', (p) => p.counters.early, 1),
+  goal('buho', '🦉', 'Búho nocturno', 'Completa una lección después de las 23:00.', (p) => p.counters.night, 1),
+  goal('japon', '🎌', 'Listo/a para Japón', 'Completa todas las unidades.', unitsDone, UNITS.length),
+];
+
+export const achievementById = (id: string) => ACHIEVEMENTS.find((a) => a.id === id);

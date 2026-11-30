@@ -1,0 +1,76 @@
+import { useMemo } from 'react';
+import { BottomNav, TopBar } from './components/Chrome';
+import { LESSON_UNIT, lessonById, lessonIndex, LESSONS } from './data';
+import { buildLesson, buildPractice } from './engine/lessonBuilder';
+import { hasJapaneseVoice } from './services/speech';
+import { goBack, navigate, useRoute } from './state/router';
+import { useStore } from './state/store';
+import { Achievements } from './screens/Achievements';
+import { Guide } from './screens/Guide';
+import { Home } from './screens/Home';
+import { Onboarding } from './screens/Onboarding';
+import { Practice } from './screens/Practice';
+import { Profile } from './screens/Profile';
+import { Session } from './screens/Session';
+
+export function App() {
+  const { progress } = useStore();
+  const [section = '', param] = useRoute();
+
+  if (!progress.onboarded) return <Onboarding />;
+
+  if (section === 'leccion' && param) return <LessonRoute id={param} />;
+  if (section === 'practica' && param === 'sesion') return <PracticeRoute />;
+  if (section === 'guia' && param) return <Guide unitId={param} />;
+
+  const tab = ['practica', 'logros', 'perfil'].includes(section) ? section : '';
+  return (
+    <div className="shell">
+      <TopBar />
+      <main className="shell-main">
+        {tab === '' && <Home />}
+        {tab === 'practica' && <Practice />}
+        {tab === 'logros' && <Achievements />}
+        {tab === 'perfil' && <Profile />}
+      </main>
+      <BottomNav current={tab} />
+    </div>
+  );
+}
+
+function LessonRoute({ id }: { id: string }) {
+  const { progress } = useStore();
+  const lesson = lessonById(id);
+  const idx = lessonIndex(id);
+  const firstPending = LESSONS.findIndex((l) => !progress.completed[l.id]);
+  const unlocked = lesson && (progress.completed[id] || idx === firstPending);
+  // Se genera una vez por visita: si cambiara el progreso a mitad, la lección no se rehace.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const exercises = useMemo(() => (lesson ? buildLesson(lesson, { audio: progress.settings.voice && hasJapaneseVoice() }) : []), [id]);
+
+  if (!lesson || !unlocked) {
+    navigate('/', { replace: true });
+    return null;
+  }
+  return (
+    <Session
+      key={id}
+      exercises={exercises}
+      kind={lesson.kind}
+      lessonId={id}
+      color={LESSON_UNIT[id].color}
+      onExit={() => goBack('/')}
+    />
+  );
+}
+
+function PracticeRoute() {
+  const { progress } = useStore();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const exercises = useMemo(() => buildPractice(progress.completed, progress.stats, { audio: progress.settings.voice && hasJapaneseVoice() }), []);
+  if (!exercises.length) {
+    navigate('/practica', { replace: true });
+    return null;
+  }
+  return <Session exercises={exercises} kind="practice" onExit={() => goBack('/practica')} />;
+}

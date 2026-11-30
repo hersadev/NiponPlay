@@ -1,0 +1,48 @@
+import type { Lesson, Line, LineRef, Phrase, Unit } from '../types';
+import { u1 } from './units/u1';
+import { u2 } from './units/u2';
+import { u3 } from './units/u3';
+import { u4 } from './units/u4';
+import { u5 } from './units/u5';
+import { u6 } from './units/u6';
+import { u7 } from './units/u7';
+
+export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7];
+
+export const PHRASES: Record<string, Phrase> = {};
+export const PHRASE_UNIT: Record<string, string> = {};
+for (const unit of UNITS)
+  for (const p of unit.phrases) {
+    PHRASES[p.id] = p;
+    PHRASE_UNIT[p.id] = unit.id;
+  }
+
+/** Todas las lecciones en el orden del camino. */
+export const LESSONS: Lesson[] = UNITS.flatMap((u) => u.lessons);
+export const LESSON_UNIT: Record<string, Unit> = {};
+for (const unit of UNITS) for (const l of unit.lessons) LESSON_UNIT[l.id] = unit;
+
+export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
+export const lessonIndex = (id: string) => LESSONS.findIndex((l) => l.id === id);
+
+export function resolve(ref: LineRef): Line {
+  if (typeof ref !== 'string') return ref;
+  const p = PHRASES[ref];
+  if (!p) throw new Error(`Frase desconocida: ${ref}`);
+  return p;
+}
+
+/** Ids de frases presentadas en las lecciones anteriores a `lessonId`. */
+export function phrasesBefore(lessonId: string): string[] {
+  const out: string[] = [];
+  for (const l of LESSONS) {
+    if (l.id === lessonId) break;
+    out.push(...(l.phrases ?? []));
+  }
+  return out;
+}
+
+/** Ids de frases presentadas en las lecciones completadas. */
+export function learnedPhrases(completed: Record<string, unknown>): string[] {
+  return LESSONS.filter((l) => completed[l.id]).flatMap((l) => l.phrases ?? []);
+}

@@ -1,0 +1,52 @@
+import { JpLine, SpeakButton } from '../components/ui';
+import { UNITS } from '../data';
+import { goBack } from '../state/router';
+import { useStore } from '../state/store';
+
+export function Guide({ unitId }: { unitId: string }) {
+  const { progress } = useStore();
+  const unit = UNITS.find((u) => u.id === unitId);
+  if (!unit) return null;
+  return (
+    <div className="page guide" style={{ ['--unit' as string]: unit.color }}>
+      <header className="guide-top">
+        <button type="button" className="icon-btn" aria-label="Volver" onClick={() => goBack('/')}>
+          ←
+        </button>
+        <div>
+          <div className="unit-kicker">Guía</div>
+          <h1>{unit.title}</h1>
+        </div>
+      </header>
+
+      {unit.guide.map((g) => (
+        <div key={g.title} className="card">
+          <h3>{g.title}</h3>
+          <p>{g.body}</p>
+          {g.examples?.map((e) => (
+            <div key={e.jp} className="example">
+              <div lang="ja" className="example-jp">{e.jp}</div>
+              {progress.settings.romaji && <div className="example-ro">{e.ro}</div>}
+              <div className="muted small">{e.es}</div>
+            </div>
+          ))}
+        </div>
+      ))}
+
+      <div className="card">
+        <h3>Frases de la unidad</h3>
+        <ul className="phrase-list">
+          {unit.phrases.map((p) => (
+            <li key={p.id}>
+              <SpeakButton line={p} />
+              <div>
+                <JpLine line={p} size="sm" />
+                <div className="muted small">{p.es}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,203 @@
+/**
+ * Valida el contenido y la lógica sin abrir la app:
+ *   - ids, traducciones únicas y referencias entre frases y lecciones
+ *   - genera cada lección con muchas semillas y comprueba que cada ejercicio tiene solución única
+ *   - casos de racha (protectores, días saltados)
+ *   - simula un recorrido completo, día a día, comprobando XP y logros
+ * Uso: npm run verify
+ */
+import { LESSONS, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
+import { ACHIEVEMENTS } from '../src/data/achievements';
+import { jpText, wordTokens } from '../src/data/line';
+import { addDays } from '../src/engine/dates';
+import { buildLesson, buildPractice, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
+import { applySession, initialProgress, type Progress } from '../src/engine/progress';
+import { seeded } from '../src/engine/random';
+import { registerActivity, reconcile, emptyStreak } from '../src/engine/streak';
+import type { Exercise, LineRef } from '../src/types';
+
+let errors = 0;
+let checks = 0;
+function check(cond: unknown, msg: string) {
+  checks++;
+  if (!cond) {
+    errors++;
+    console.error('  ✗ ' + msg);
+  }
+}
+
+// ---------- 1. Contenido ----------
+console.log('• Contenido');
+const ids = new Set<string>();
+const es = new Map<string, string>();
+const jp = new Map<string, string>();
+for (const unit of UNITS) {
+  for (const p of unit.phrases) {
+    check(!ids.has(p.id), `id repetido: ${p.id}`);
+    ids.add(p.id);
+    check(p.id.startsWith(unit.id + '-'), `${p.id} debería empezar por ${unit.id}-`);
+    check(!es.has(p.es), `traducción repetida «${p.es}» en ${p.id} y ${es.get(p.es)}`);
+    es.set(p.es, p.id);
+    const j = jpText(p);
+    check(!jp.has(j), `japonés repetido «${j}» en ${p.id} y ${jp.get(j)}`);
+    jp.set(j, p.id);
+    for (const t of p.tokens) check(/^[a-z]+$/.test(t.ro) || t.punct, `romaji raro «${t.ro}» en ${p.id}`);
+  }
+}
+
+const introducedIn = new Map<string, string>();
+for (const l of LESSONS) for (const id of l.phrases ?? []) {
+  check(PHRASES[id], `${l.id} presenta una frase que no existe: ${id}`);
+  check(!introducedIn.has(id), `${id} se presenta dos veces (${introducedIn.get(id)} y ${l.id})`);
+  introducedIn.set(id, l.id);
+}
+for (const id of ids) check(introducedIn.has(id), `la frase ${id} no se presenta en ninguna lección`);
+
+function checkRef(ref: LineRef, known: Set<string>, where: string) {
+  if (typeof ref !== 'string') return;
+  check(PHRASES[ref], `${where}: frase inexistente ${ref}`);
+  check(known.has(ref), `${where}: usa ${ref} antes de haberla enseñado`);
+}
+
+for (const l of LESSONS) {
+  const known = new Set([...phrasesBefore(l.id), ...(l.phrases ?? [])]);
+  if (l.kind === 'learn') {
+    check((l.phrases ?? []).length >= 2, `${l.id}: una lección necesita al menos 2 frases`);
+    for (const [i, r] of (l.respond ?? []).entries()) {
+      const where = `${l.id} respond#${i}`;
+      [r.npc, r.answer, ...r.wrong].forEach((x) => checkRef(x, known, where));
+      const opts = [r.answer, ...r.wrong].map((x) => jpText(resolve(x)));
+      check(new Set(opts).size === opts.length, `${where}: opciones repetidas`);
+      check(r.wrong.length >= 1, `${where}: necesita al menos una opción incorrecta`);
+    }
+  } else {
+    const c = l.conversation!;
+    check(c.turns.some((t) => 'me' in t), `${l.id}: la conversación no tiene turnos del alumno`);
+    for (const [i, t] of c.turns.entries()) {
+      const where = `${l.id} turno ${i}`;
+      if ('npc' in t) checkRef(t.npc, known, where);
+      else {
+        [t.me.answer, ...t.me.wrong].forEach((x) => checkRef(x, known, where));
+        const opts = [t.me.answer, ...t.me.wrong].map((x) => jpText(resolve(x)));
+        check(new Set(opts).size === opts.length, `${where}: opciones repetidas`);
+      }
+    }
+  }
+}
+for (const u of UNITS) {
+  check(u.lessons.at(-1)?.kind === 'conversation', `${u.id}: debería terminar con una conversación`);
+  check(u.guide.length >= 2, `${u.id}: la guía está vacía`);
+}
+
+// ---------- 2. Generación de lecciones ----------
+console.log('• Generación de ejercicios');
+function correctValue(ex: Exercise): unknown {
+  switch (ex.type) {
+    case 'pickMeaning': return ex.answer;
+    case 'pickJapanese': case 'listen': case 'respond': return ex.answer;
+    case 'fill': return ex.line.tokens[ex.blank].jp;
+    case 'build': return wordTokens(ex.line);
+    default: return undefined;
+  }
+}
+
+function checkExercise(ex: Exercise, where: string) {
+  check(isCorrect(ex, correctValue(ex)), `${where} ${ex.type}: la solución no se acepta`);
+  switch (ex.type) {
+    case 'pickMeaning':
+      check(new Set(ex.options).size === ex.options.length && ex.options.length >= 3, `${where} pickMeaning: opciones repetidas o escasas`);
+      check(ex.options.filter((o) => o !== ex.answer).every((o) => !isCorrect(ex, o)), `${where}: otra opción también es correcta`);
+      break;
+    case 'pickJapanese':
+    case 'listen':
+    case 'respond': {
+      const texts = ex.options.map(jpText);
+      check(new Set(texts).size === texts.length, `${where} ${ex.type}: opciones repetidas`);
+      check(ex.answer >= 0 && ex.answer < ex.options.length, `${where} ${ex.type}: índice de respuesta inválido`);
+      break;
+    }
+    case 'fill':
+      check(ex.line.tokens[ex.blank].jp in PARTICLES, `${where} fill: el hueco no es una partícula`);
+      check(new Set(ex.options).size === ex.options.length, `${where} fill: opciones repetidas`);
+      break;
+    case 'build': {
+      const need = wordTokens(ex.line).map((t) => t.jp);
+      const have = ex.tiles.map((t) => t.jp);
+      check(need.every((t) => have.includes(t)), `${where} build: faltan fichas`);
+      check(have.length > need.length, `${where} build: no hay fichas de distracción`);
+      break;
+    }
+    case 'match':
+      check(ex.pairs.length >= 3, `${where} match: pocas parejas`);
+      check(new Set(ex.pairs.map((p) => p.es)).size === ex.pairs.length, `${where} match: parejas ambiguas`);
+      break;
+  }
+}
+
+let generated = 0;
+for (const l of LESSONS) {
+  for (let seed = 1; seed <= 40; seed++) {
+    const exs = buildLesson(l, { audio: seed % 2 === 0, rng: seeded(seed) });
+    check(exs.length > 0, `${l.id}: lección vacía`);
+    if (l.kind === 'learn') check(exs.length >= 8 && exs.length <= 24, `${l.id}: ${exs.length} ejercicios (esperado 8–24)`);
+    exs.forEach((ex, i) => checkExercise(ex, `${l.id}#${i}`));
+    generated += exs.length;
+  }
+}
+const allDone = Object.fromEntries(LESSONS.map((l) => [l.id, true]));
+for (let seed = 1; seed <= 40; seed++) {
+  const exs = buildPractice(allDone, {}, { audio: true, rng: seeded(seed) });
+  check(exs.length >= 8, `práctica: solo ${exs.length} ejercicios`);
+  exs.forEach((ex, i) => checkExercise(ex, `práctica#${i}`));
+  generated += exs.length;
+}
+check(buildPractice({}, {}, { audio: false }).length === 0, 'la práctica sin lecciones debería estar vacía');
+
+// ---------- 3. Rachas ----------
+console.log('• Rachas');
+let s = emptyStreak();
+s = registerActivity(s, '2026-01-01').streak;
+check(s.current === 1, 'primer día: racha 1');
+check(!registerActivity(s, '2026-01-01').extended, 'segunda lección del mismo día no suma');
+s = registerActivity(s, '2026-01-02').streak;
+check(s.current === 2, 'día siguiente: racha 2');
+check(reconcile(s, '2026-01-04').lost === 2, 'saltar un día sin protector pierde la racha');
+check(registerActivity(s, '2026-01-04').streak.current === 1, 'tras perderla, vuelve a 1');
+for (let d = 3; d <= 7; d++) s = registerActivity(s, `2026-01-0${d}`).streak;
+check(s.current === 7 && s.freezes === 1, `7 días: racha 7 y un protector (hay ${s.current}/${s.freezes})`);
+const frozen = reconcile(s, '2026-01-09');
+check(frozen.usedFreezes === 1 && frozen.streak.current === 7 && frozen.streak.freezes === 0, 'un día saltado gasta el protector');
+check(registerActivity(s, '2026-01-09').streak.current === 8, 'el protector mantiene la racha al volver');
+check(reconcile(s, '2026-01-10').lost === 7, 'dos días saltados con un protector pierden la racha');
+check(registerActivity(s, '2026-03-01').streak.best === 7, 'la mejor racha se conserva');
+
+// ---------- 4. Recorrido completo ----------
+console.log('• Recorrido completo');
+let p: Progress = { ...initialProgress(), onboarded: true };
+let day = '2026-02-01';
+for (const [i, l] of LESSONS.entries()) {
+  if (i > 0 && i % 2 === 0) day = addDays(day, 1);
+  const [y, m, d] = day.split('-').map(Number);
+  const r = applySession(p, {
+    kind: l.kind,
+    lessonId: l.id,
+    graded: 10,
+    mistakes: i % 3 === 0 ? 0 : 1,
+    phrases: Object.fromEntries((l.phrases ?? []).map((id) => [id, { seen: 2, wrong: 0 }])),
+    finishedAt: new Date(y, m - 1, d, 18),
+  });
+  check(r.summary.xp > 0, `${l.id}: no da XP`);
+  p = r.progress;
+}
+check(Object.keys(p.completed).length === LESSONS.length, 'no se completaron todas las lecciones');
+check(p.streak.current === p.streak.best && p.streak.current > 7, `racha final inesperada: ${p.streak.current}`);
+for (const id of ['primeros-pasos', 'primera-charla', 'racha-7', 'educado', 'charlatan', 'japon', 'xp-100'])
+  check(p.achievements[id], `el logro ${id} no se desbloqueó en el recorrido`);
+check(ACHIEVEMENTS.every((a) => a.progress(p)[1] > 0), 'algún logro no tiene objetivo');
+
+console.log(`\n${UNITS.length} unidades · ${LESSONS.length} lecciones · ${Object.keys(PHRASES).length} frases · ${generated} ejercicios generados · ${checks} comprobaciones`);
+if (errors) {
+  console.error(`✗ ${errors} errores`);
+  process.exit(1);
+}
+console.log('✓ Todo correcto');
