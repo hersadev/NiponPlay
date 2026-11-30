@@ -88,6 +88,12 @@ export type Exercise =
   | { type: 'listen'; line: Line; options: Line[]; answer: number; phraseId?: string }
   | { type: 'build'; es: string; line: Line; tiles: Token[]; phraseId?: string }
   | { type: 'fill'; line: Line; blank: number; options: string[]; phraseId?: string }
+  /** Dictado: se oye la frase (sin traducción) y se ordenan las fichas. */
+  | { type: 'dictation'; line: Line; tiles: Token[]; phraseId?: string }
+  /** ¿Verdadero o falso?: ¿la frase significa lo que dice la tarjeta? */
+  | { type: 'trueFalse'; line: Line; es: string; answer: boolean; phraseId?: string }
+  /** Completa la palabra: falta una palabra con contenido (no una partícula). */
+  | { type: 'word'; line: Line; blank: number; options: Token[]; phraseId?: string }
   | { type: 'match'; pairs: { jp: Line; es: string }[] }
   | { type: 'respond'; npc: Line; context?: string; options: Line[]; answer: number; phraseId?: string }
   | { type: 'conversation'; conversation: ResolvedConversation };

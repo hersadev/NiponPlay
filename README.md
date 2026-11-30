@@ -84,12 +84,12 @@ pronuncia de otra forma. `npm run verify` falla si falta algún audio.
 
 En los ejercicios de escucha hay un botón **«No puedo escuchar ahora»**, y en la cabecera de cada
 lección un altavoz que hace lo mismo. Pausa el audio durante 60 minutos y convierte las escuchas
-pendientes en ejercicios de lectura con las mismas opciones, así no se pierde progreso. El audio
+y dictados pendientes en ejercicios de lectura con las mismas opciones, así no se pierde progreso. El audio
 vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 ## Cómo se aprende
 
-7 unidades orientadas a situaciones, cada una con 4 lecciones y una **conversación** final:
+11 unidades orientadas a situaciones, cada una con 4 lecciones y una **conversación** final:
 
 | Unidad | Situación |
 |---|---|
@@ -100,12 +100,16 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 | みちを きく | Preguntar el camino, entender indicaciones |
 | すきな もの | Gustos, aficiones, invitar |
 | じかんと やくそく | La hora, quedar con alguien |
+| オタクの せかい | Manga, anime, compras en Akihabara, fotos a cosplayers |
+| ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
+| あやまる | Disculparse según la situación y responder a una disculpa |
+| けしき | Describir paisajes, estaciones y el tiempo |
 
 Cada unidad tiene una **guía** con la gramática justa (partículas, negación, invitaciones…).
 
 ### Historias
 
-Al terminar cada línea se desbloquea una **historia** corta (7 en total): se lee y se escucha línea
+Al terminar cada línea se desbloquea una **historia** corta (11 en total): se lee y se escucha línea
 a línea, con voces distintas para cada personaje.
 
 - **Cada palabra se puede tocar** para oírla y ver su lectura y significado.
@@ -126,6 +130,9 @@ notación `kana|romaji|significado` (con `_` como espacio): `おにぎり|onigir
 | `listen` | Elegir lo que se ha oído (solo con voz japonesa) |
 | `build` | Ordenar fichas para formar la frase, con fichas de distracción |
 | `fill` | Completar el hueco con la partícula correcta |
+| `dictation` | Dictado: oír la frase sin traducción y ordenar las fichas (solo con voz japonesa) |
+| `trueFalse` | ¿Verdadero o falso?: decidir si una traducción corresponde a la frase |
+| `word` | Completar la palabra que falta (no una partícula), eligiendo entre tres |
 | `match` | Unir parejas japonés–español |
 | `respond` | Alguien te dice algo en una situación concreta: elige qué contestar |
 | `conversation` | Diálogo de varios turnos con un personaje |

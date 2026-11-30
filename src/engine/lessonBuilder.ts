@@ -94,6 +94,60 @@ function fill(p: Phrase, rng: Rng): Exercise | null {
   return { type: 'fill', line: p, blank: i, options: shuffle([t.jp, ...wrong], rng), phraseId: p.id };
 }
 
+function dictation(p: Phrase, preferred: Phrase[], rng: Rng): Exercise {
+  const b = build(p, preferred, rng) as Extract<Exercise, { type: 'build' }>;
+  return { type: 'dictation', line: p, tiles: b.tiles, phraseId: p.id };
+}
+
+/** Verdadero o falso: la mitad de las veces la traducción es la de otra frase. */
+function trueFalse(p: Phrase, preferred: Phrase[], rng: Rng): Exercise {
+  const other = rng() < 0.5 ? pickOthers(p, preferred, 1, rng)[0] : undefined;
+  return { type: 'trueFalse', line: p, es: other ? other.es : p.es, answer: !other, phraseId: p.id };
+}
+
+/** Palabras que no merece la pena esconder: aparecen en casi todas las frases. */
+const STOP_WORDS = new Set(['です', 'ます', 'でした', 'ございます', 'ください', 'おねがいします', 'します', 'います', 'じゃ', 'ありません', 'さん', 'よ', 'の', 'と', 'へ', 'まで', 'あ', 'な']);
+
+/** Palabras que significan casi lo mismo: nunca se ofrecen como distractor la una de la otra. */
+const SYNONYMS = [
+  ['なん', 'なに'],
+  ['どこ', 'どちら'],
+  ['すこし', 'ちょっと'],
+  ['すみません', 'ごめんなさい'],
+  ['すき', 'だいすき'],
+  ['いい', 'だいじょうぶ'],
+  ['すごい', 'すばらしい', 'きれい'],
+  ['これ', 'それ', 'あれ'],
+  ['この', 'その', 'あの'],
+];
+
+let texts: Set<string> | null = null;
+const phraseTexts = () => (texts ??= new Set(Object.values(PHRASES).map(jpText)));
+
+const isContentWord = (t: Token) => !t.punct && !isParticle(t) && !STOP_WORDS.has(t.jp);
+
+function word(p: Phrase, preferred: Phrase[], rng: Rng): Exercise | null {
+  if (wordTokens(p).length < 2) return null;
+  const candidates = p.tokens.map((t, i) => ({ t, i })).filter(({ t }) => isContentWord(t));
+  if (!candidates.length) return null;
+  const { t, i } = sample(candidates, 1, rng)[0];
+  const inLine = new Set(p.tokens.map((x) => x.jp));
+  const banned = new Set(SYNONYMS.filter((g) => g.includes(t.jp)).flat());
+  const seen = new Set<string>();
+  const pool: Token[] = [];
+  for (const other of distractorPool(p, preferred).slice(0, 14))
+    for (const x of wordTokens(other)) {
+      if (!isContentWord(x) || inLine.has(x.jp) || banned.has(x.jp) || x.ro === t.ro || seen.has(x.jp)) continue;
+      // Si con esta palabra sale otra frase del curso, también sería correcta.
+      if (phraseTexts().has(p.tokens.map((y, k) => (k === i ? x.jp : y.jp)).join(''))) continue;
+      seen.add(x.jp);
+      pool.push(x);
+    }
+  if (pool.length < 2) return null;
+  const options = shuffle([t, ...sample(pool, 2, rng)].map(({ jp, ro }) => ({ jp, ro })), rng);
+  return { type: 'word', line: p, blank: i, options, phraseId: p.id };
+}
+
 function match(items: Phrase[], rng: Rng): Exercise {
   const unique: Phrase[] = [];
   for (const p of items) if (!unique.some((u) => u.es === p.es || jpText(u) === jpText(p))) unique.push(p);
@@ -134,8 +188,10 @@ function practiceExercise(p: Phrase, preferred: Phrase[], opts: BuildOptions, rn
     (x) => (wordTokens(x).length >= 2 ? build(x, preferred, rng) : null),
     (x) => (wordTokens(x).length >= 2 ? build(x, preferred, rng) : null),
     (x) => fill(x, rng),
+    (x) => trueFalse(x, preferred, rng),
+    (x) => word(x, preferred, rng),
   ];
-  if (opts.audio) kinds.push((x) => listen(x, preferred, rng));
+  if (opts.audio) kinds.push((x) => listen(x, preferred, rng), (x) => (wordTokens(x).length >= 2 ? dictation(x, preferred, rng) : null));
   for (const k of shuffle(kinds, rng)) {
     const ex = k(p);
     if (ex) return ex;
@@ -162,7 +218,20 @@ export function buildLesson(lesson: Lesson, opts: BuildOptions): Exercise[] {
   // 2) Práctica variada de lo nuevo y repaso de algo anterior.
   const practice: Exercise[] = [];
   for (const p of fresh) practice.push(wordTokens(p).length >= 2 ? build(p, preferred, rng) : pickJapanese(p, preferred, rng));
-  if (opts.audio) for (const p of sample(fresh, 2, rng)) practice.push(listen(p, preferred, rng));
+  if (opts.audio) {
+    // Una escucha y un dictado (si la frase tiene varias palabras).
+    const [a, b] = sample(fresh, 2, rng);
+    practice.push(listen(a, preferred, rng));
+    if (b) practice.push(wordTokens(b).length >= 2 ? dictation(b, preferred, rng) : listen(b, preferred, rng));
+  }
+  practice.push(trueFalse(sample(fresh, 1, rng)[0], preferred, rng));
+  for (const p of shuffle(fresh, rng)) {
+    const ex = word(p, preferred, rng);
+    if (ex) {
+      practice.push(ex);
+      break;
+    }
+  }
   let fills = 0;
   for (const p of shuffle(fresh, rng)) {
     if (fills >= 2) break;
@@ -245,6 +314,7 @@ export const buildLessonById = (id: string, opts: BuildOptions) => {
 
 /** Convierte un ejercicio de escucha en uno de lectura con las mismas opciones. */
 export function withoutAudio(ex: Exercise): Exercise {
+  if (ex.type === 'dictation') return { type: 'build', es: ex.line.es, line: ex.line, tiles: ex.tiles, phraseId: ex.phraseId };
   if (ex.type !== 'listen') return ex;
   return { type: 'pickJapanese', es: ex.line.es, options: ex.options, answer: ex.answer, phraseId: ex.phraseId };
 }
@@ -259,8 +329,12 @@ export function isCorrect(ex: Exercise, value: unknown): boolean {
     case 'respond':
       return value === ex.answer;
     case 'fill':
+    case 'word':
       return value === ex.line.tokens[ex.blank].jp;
-    case 'build': {
+    case 'trueFalse':
+      return value === ex.answer;
+    case 'build':
+    case 'dictation': {
       const chosen = (value as Token[] | undefined) ?? [];
       return chosen.map((t) => t.jp).join('') === wordTokens(ex.line).map((t) => t.jp).join('');
     }
@@ -280,6 +354,9 @@ export function solutionOf(ex: Exercise): Line | string | null {
       return ex.options[ex.answer];
     case 'fill':
     case 'build':
+    case 'dictation':
+    case 'word':
+    case 'trueFalse':
       return ex.line;
     default:
       return null;

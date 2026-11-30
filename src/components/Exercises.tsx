@@ -132,8 +132,10 @@ export function ListenEx({ ex, locked, value, onChange, onSkipAudio }: ExerciseP
   );
 }
 
-export function BuildEx({ ex, locked, value, onChange }: ExerciseProps<'build'>) {
+export function BuildEx({ ex, locked, value, onChange, onSkipAudio }: ExerciseProps<'build' | 'dictation'>) {
   const { progress } = useStore();
+  const dictation = ex.type === 'dictation';
+  useAutoSpeak(dictation ? ex.line : null);
   const tiles = ex.tiles;
   // Guardamos índices de fichas para admitir dos fichas con el mismo texto.
   const chosenIdx = useRef<number[]>([]);
@@ -169,8 +171,25 @@ export function BuildEx({ ex, locked, value, onChange }: ExerciseProps<'build'>)
 
   return (
     <div className="ex">
-      <h2 className="ex-title">Traduce esta frase</h2>
-      <p className="prompt-es">«{ex.es}»</p>
+      {dictation ? (
+        <>
+          <h2 className="ex-title">Dictado: ordena lo que oyes</h2>
+          <div className="listen-buttons listen-buttons-sm">
+            <button type="button" className="listen-btn" onClick={() => speakLine(ex.line)} aria-label="Escuchar">
+              <SpeakerIcon />
+            </button>
+            <button type="button" className="listen-btn listen-slow" onClick={() => speakLine(ex.line, { slow: true })} aria-label="Escuchar despacio">
+              🐢
+            </button>
+          </div>
+          {locked && <p className="prompt-es center">«{ex.line.es}»</p>}
+        </>
+      ) : (
+        <>
+          <h2 className="ex-title">Traduce esta frase</h2>
+          <p className="prompt-es">«{ex.es}»</p>
+        </>
+      )}
       <div className={`answer-area ${locked ? 'locked' : ''}`}>
         {chosenIdx.current.map((i, pos) => (
           <button key={`${i}-${pos}`} type="button" className="tile" onClick={() => remove(pos)}>
@@ -187,6 +206,71 @@ export function BuildEx({ ex, locked, value, onChange }: ExerciseProps<'build'>)
             </button>
           );
         })}
+      </div>
+      {dictation && !locked && onSkipAudio && (
+        <button type="button" className="skip-audio" onClick={onSkipAudio}>
+          <MutedIcon /> No puedo escuchar ahora
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function TrueFalseEx({ ex, locked, value, onChange }: ExerciseProps<'trueFalse'>) {
+  useAutoSpeak(ex.line);
+  const choices: [boolean, string][] = [
+    [true, '◯ Sí, significa eso'],
+    [false, '✕ No, es otra cosa'],
+  ];
+  return (
+    <div className="ex">
+      <h2 className="ex-title">¿Verdadero o falso?</h2>
+      <div className="prompt-line">
+        <SpeakButton line={ex.line} />
+        <JpLine line={ex.line} size="lg" />
+      </div>
+      <div className="tf-card">
+        <span className="tf-eq" aria-hidden="true">＝</span>
+        <span>«{ex.es}»</span>
+      </div>
+      <div className="opts">
+        {choices.map(([v, label]) => (
+          <button key={label} type="button" className={optionClass(String(v), value === null || value === undefined ? value : String(value), String(ex.answer), locked)} disabled={locked} onClick={() => { sfx.tap(); onChange(v); }}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function WordEx({ ex, locked, value, onChange }: ExerciseProps<'word'>) {
+  const { progress } = useStore();
+  const answer = ex.line.tokens[ex.blank].jp;
+  return (
+    <div className="ex">
+      <h2 className="ex-title">Completa la palabra que falta</h2>
+      <p className="prompt-es">«{ex.line.es}»</p>
+      <div className="prompt-line center">
+        <JpLine line={ex.line} size="lg" blank={ex.blank} blankValue={(value as string) ?? null} />
+      </div>
+      <div className="opts opts-row opts-wrap">
+        {ex.options.map((o) => (
+          <button
+            key={o.jp}
+            type="button"
+            className={optionClass(o.jp, value, answer, locked) + ' opt-word'}
+            disabled={locked}
+            onClick={() => {
+              sfx.tap();
+              speakToken(o);
+              onChange(o.jp);
+            }}
+          >
+            <span className="jp" lang="ja">{o.jp}</span>
+            {progress.settings.romaji && <span className="ro">{o.ro}</span>}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -415,7 +499,10 @@ export function ExerciseView(props: ExerciseProps) {
     case 'pickMeaning': return <PickMeaningEx {...(props as ExerciseProps<'pickMeaning'>)} />;
     case 'pickJapanese': return <PickJapaneseEx {...(props as ExerciseProps<'pickJapanese'>)} />;
     case 'listen': return <ListenEx {...(props as ExerciseProps<'listen'>)} />;
-    case 'build': return <BuildEx {...(props as ExerciseProps<'build'>)} />;
+    case 'build':
+    case 'dictation': return <BuildEx {...(props as ExerciseProps<'build' | 'dictation'>)} />;
+    case 'trueFalse': return <TrueFalseEx {...(props as ExerciseProps<'trueFalse'>)} />;
+    case 'word': return <WordEx {...(props as ExerciseProps<'word'>)} />;
     case 'fill': return <FillEx {...(props as ExerciseProps<'fill'>)} />;
     case 'match': return <MatchEx {...(props as ExerciseProps<'match'>)} />;
     case 'respond': return <RespondEx {...(props as ExerciseProps<'respond'>)} />;

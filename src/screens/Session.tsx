@@ -167,14 +167,13 @@ export function Session({
   const solution = status === 'wrong' ? solutionOf(item.ex) : null;
   /** La frase en japonés del ejercicio, para escucharla después de comprobar. */
   const heard: Line | null =
-    item.ex.type === 'pickMeaning' || item.ex.type === 'build' || item.ex.type === 'fill'
+    'line' in item.ex
       ? item.ex.line
-      : item.ex.type === 'pickJapanese' || item.ex.type === 'listen' || item.ex.type === 'respond'
+      : item.ex.type === 'pickJapanese' || item.ex.type === 'respond'
         ? item.ex.options[item.ex.answer]
         : null;
   const meaning =
-    status === 'correct' && (item.ex.type === 'build' || item.ex.type === 'fill' || item.ex.type === 'listen' || item.ex.type === 'pickMeaning') && 'line' in item.ex
-      ? item.ex.line.es
+    status === 'correct' && 'line' in item.ex ? item.ex.line.es
       : null;
 
   return (
@@ -241,7 +240,7 @@ export function Session({
           <div className="verdict verdict-bad">
             <span className="mark" lang="ja">✕</span>
             <div>
-              <strong>Se dice así:</strong>
+              <strong>{item.ex.type === 'trueFalse' ? (item.ex.answer ? 'Sí, significa eso:' : 'No, en realidad significa:') : 'Se dice así:'}</strong>
               {typeof solution === 'string' ? (
                 <span>{solution}</span>
               ) : solution ? (

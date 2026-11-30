@@ -137,8 +137,9 @@ function correctValue(ex: Exercise): unknown {
   switch (ex.type) {
     case 'pickMeaning': return ex.answer;
     case 'pickJapanese': case 'listen': case 'respond': return ex.answer;
-    case 'fill': return ex.line.tokens[ex.blank].jp;
-    case 'build': return wordTokens(ex.line);
+    case 'fill': case 'word': return ex.line.tokens[ex.blank].jp;
+    case 'build': case 'dictation': return wordTokens(ex.line);
+    case 'trueFalse': return ex.answer;
     default: return undefined;
   }
 }
@@ -162,6 +163,25 @@ function checkExercise(ex: Exercise, where: string) {
       check(ex.line.tokens[ex.blank].jp in PARTICLES, `${where} fill: el hueco no es una partícula`);
       check(new Set(ex.options).size === ex.options.length, `${where} fill: opciones repetidas`);
       break;
+    case 'word': {
+      const answer = ex.line.tokens[ex.blank].jp;
+      const opts = ex.options.map((o) => o.jp);
+      check(new Set(opts).size === opts.length && opts.length === 3, `${where} word: opciones repetidas o escasas`);
+      check(opts.includes(answer) && !(answer in PARTICLES), `${where} word: falta la respuesta o es una partícula`);
+      check(opts.filter((o) => o !== answer).every((o) => !isCorrect(ex, o)), `${where} word: otra opción también es correcta`);
+      // Ningún distractor puede formar otra frase del curso.
+      for (const o of opts.filter((x) => x !== answer)) {
+        const alt = ex.line.tokens.map((t, i) => (i === ex.blank ? o : t.jp)).join('');
+        check(!Object.values(PHRASES).some((p) => jpText(p) === alt), `${where} word: «${alt}» también es una frase del curso`);
+      }
+      break;
+    }
+    case 'trueFalse':
+      check(ex.answer === (ex.es === ex.line.es), `${where} trueFalse: la respuesta no cuadra con la tarjeta`);
+      check(!isCorrect(ex, !ex.answer), `${where} trueFalse: las dos respuestas valen`);
+      check(ex.answer || !Object.values(PHRASES).some((p) => p.es === ex.es && jpText(p) === jpText(ex.line)), `${where} trueFalse: traducción falsa que en realidad es válida`);
+      break;
+    case 'dictation':
     case 'build': {
       const need = wordTokens(ex.line).map((t) => t.jp);
       const have = ex.tiles.map((t) => t.jp);
