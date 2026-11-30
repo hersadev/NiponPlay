@@ -1,16 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StreakWeek } from '../components/StreakWeek';
 import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from '../components/ui';
 import { VoiceCheck } from '../components/VoiceCheck';
 import { LESSONS, learnedPhrases } from '../data';
 import { dayKey } from '../engine/dates';
-import { GOALS, initialProgress, type Settings } from '../engine/progress';
+import { GOALS, initialProgress, reconcileOnOpen, type Progress, type Settings } from '../engine/progress';
 import { practicedToday } from '../engine/streak';
 import { MAX_FREEZES, visibleStreak } from '../engine/streak';
 import { levelOf, levelProgress, rankOf } from '../engine/xp';
 import { isStandalone, useInstallPrompt } from '../services/install';
 import { exportProgress, importProgress } from '../services/storage';
-import { allClipUrls } from '../services/speech';
+import { cachedClips, downloadClips } from '../services/audioCache';
 import { useStore } from '../state/store';
 
 export function Profile() {
@@ -20,30 +20,33 @@ export function Profile() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** Copia leída y puesta al día, a la espera de que se confirme. */
+  const [pendingImport, setPendingImport] = useState<ReturnType<typeof reconcileOnOpen> | null>(null);
   const [download, setDownload] = useState<{ done: number; total: number } | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  /** Audios que hay de verdad en la caché (null mientras se mira o si no hay caché). */
+  const [offline, setOffline] = useState<{ saved: number; total: number } | null>(null);
+  const recorded = progress.settings.recordedVoices;
 
-  /** Descarga todos los audios: el service worker los guarda para usarlos sin conexión. */
+  useEffect(() => {
+    if (recorded) void cachedClips().then(setOffline);
+  }, [recorded]);
+
+  /** Descarga los audios que falten para usarlos sin conexión. */
   const downloadAudio = async () => {
-    const urls = allClipUrls();
-    let done = 0;
-    setDownload({ done, total: urls.length });
-    const queue = [...urls];
-    const worker = async () => {
-      for (let u = queue.shift(); u; u = queue.shift()) {
-        await fetch(u).catch(() => {});
-        setDownload({ done: ++done, total: urls.length });
-      }
-    };
-    await Promise.all(Array.from({ length: 6 }, worker));
-    localStorage.setItem('niponplay:audio-offline', '1');
+    setDownloadError(null);
+    const { failed } = await downloadClips((done, total) => setDownload({ done, total }));
+    setDownload(null);
+    setOffline(await cachedClips());
+    if (failed) setDownloadError(`No se pudieron descargar ${failed} audio${failed > 1 ? 's' : ''}. Comprueba la conexión y vuelve a intentarlo.`);
   };
-  const audioOffline = localStorage.getItem('niponplay:audio-offline') === '1';
+  const audioOffline = !!offline && offline.saved === offline.total;
 
   const level = levelOf(progress.xp);
   const rank = rankOf(level);
   const nextRank = rankOf(level + 1);
   const [inLevel, levelSize] = levelProgress(progress.xp);
-  const done = LESSONS.filter((l) => progress.completed[l.id]).length;
+  const done = completedCount(progress);
   const setSetting = <K extends keyof Settings>(k: K, v: Settings[K]) => update((p) => ({ ...p, settings: { ...p.settings, [k]: v } }));
 
   return (
@@ -137,18 +140,23 @@ export function Profile() {
         ) : (
           <p className="muted small">{isStandalone() ? '✓ NiponPlay está instalada en este dispositivo.' : 'Para instalarla, abre el menú ⋮ de Chrome y elige «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p>
         )}
-        {!progress.settings.recordedVoices ? null : download && download.done < download.total ? (
+        {!recorded ? null : download ? (
           <div className="sheet-progress">
-            <ProgressBar value={download.done / download.total} />
+            <ProgressBar value={download.total ? download.done / download.total : 0} />
             <small>
               {download.done}/{download.total}
             </small>
           </div>
-        ) : (
+        ) : audioOffline ? (
+          <p className="muted small">✓ Audios descargados: funcionan sin conexión.</p>
+        ) : offline ? (
           <button type="button" className="btn btn-secondary btn-block" onClick={downloadAudio}>
-            {download || audioOffline ? 'Audios descargados ✓ · volver a descargar' : 'Descargar audios para usar sin conexión'}
+            {offline.saved > 0
+              ? `Descargar los ${offline.total - offline.saved} audios que faltan`
+              : 'Descargar audios para usar sin conexión'}
           </button>
-        )}
+        ) : null}
+        {recorded && downloadError && <p className="small danger-text">{downloadError}</p>}
         <p className="muted small">Tu progreso se guarda solo en este dispositivo. Haz una copia si vas a cambiar de móvil.</p>
         <div className="row">
           <button type="button" className="btn btn-secondary grow" onClick={() => exportProgress(progress)}>Exportar copia</button>
@@ -163,10 +171,9 @@ export function Profile() {
             const f = e.target.files?.[0];
             e.target.value = '';
             if (!f) return;
+            setMessage(null);
             try {
-              const p = await importProgress(f);
-              update(() => p);
-              setMessage('✓ Progreso importado.');
+              setPendingImport(reconcileOnOpen(await importProgress(f)));
             } catch (err) {
               setMessage((err as Error).message);
             }
@@ -188,6 +195,39 @@ export function Profile() {
 
       <p className="muted small center">NiponPlay · v{__APP_VERSION__}</p>
 
+      {pendingImport && (
+        <Sheet onClose={() => setPendingImport(null)}>
+          <h3>¿Sustituir tu progreso por esta copia?</h3>
+          <dl className="stat-list">
+            <div><dt>Puntos</dt><dd>{pendingImport.progress.xp} <small className="muted">(ahora {progress.xp})</small></dd></div>
+            <div><dt>Lecciones</dt><dd>{completedCount(pendingImport.progress)}/{LESSONS.length} <small className="muted">(ahora {done})</small></dd></div>
+            <div><dt>Racha</dt><dd>{pendingImport.progress.streak.current} {pendingImport.progress.streak.current === 1 ? 'día' : 'días'}</dd></div>
+            <div><dt>Omamori</dt><dd><OmamoriIcon /> {pendingImport.progress.streak.freezes}/{MAX_FREEZES}</dd></div>
+          </dl>
+          {pendingImport.lost > 0 && (
+            <p className="note-line">La racha de {pendingImport.lost} días de la copia se cortó porque han pasado días sin practicar.</p>
+          )}
+          {pendingImport.usedFreezes > 0 && (
+            <p className="note-line">
+              Se {pendingImport.usedFreezes > 1 ? 'han gastado' : 'ha gastado'} {pendingImport.usedFreezes} omamori para cubrir los días sin practicar desde la copia.
+            </p>
+          )}
+          <p className="muted">Tu progreso actual en este dispositivo se perderá.</p>
+          <button type="button" className="btn btn-ink btn-block" onClick={() => setPendingImport(null)}>Cancelar</button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-block danger-text"
+            onClick={() => {
+              update(() => pendingImport.progress);
+              setPendingImport(null);
+              setMessage('✓ Progreso importado.');
+            }}
+          >
+            Sí, importar
+          </button>
+        </Sheet>
+      )}
+
       {confirmReset && (
         <Sheet onClose={() => setConfirmReset(false)}>
           <h3>¿Borrar todo el progreso?</h3>
@@ -208,6 +248,8 @@ export function Profile() {
     </div>
   );
 }
+
+const completedCount = (p: Progress) => LESSONS.filter((l) => p.completed[l.id]).length;
 
 function Toggle({ label, detail, checked, onChange }: { label: string; detail?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (

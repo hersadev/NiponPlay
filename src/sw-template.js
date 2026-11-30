@@ -1,5 +1,7 @@
 /* Service worker de NiponPlay: precache del app shell y modo offline. */
 const CACHE = 'niponplay-__VERSION__';
+/** Audios grabados: caché propia que no se borra al actualizar (ver src/services/audioCache.ts). */
+const AUDIO_CACHE = 'niponplay-audio';
 const PRECACHE = __PRECACHE__;
 
 self.addEventListener('install', (event) => {
@@ -12,14 +14,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   // Navegación: red primero (para recibir versiones nuevas), caché si no hay conexión.
   if (request.mode === 'navigate') {
@@ -27,7 +30,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Recursos: caché primero, y lo nuevo se guarda para la próxima vez.
+  // Recursos: caché primero, y lo nuevo se guarda para la próxima vez
+  // (los audios en su caché propia, para que sobrevivan a las actualizaciones).
+  const target = /\/audio\/[^/]+\.mp3$/.test(url.pathname) ? AUDIO_CACHE : CACHE;
   event.respondWith(
     caches.match(request).then(
       (hit) =>
@@ -35,7 +40,7 @@ self.addEventListener('fetch', (event) => {
         fetch(request).then((res) => {
           if (res.status === 200) {
             const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
+            caches.open(target).then((cache) => cache.put(request, copy));
           }
           return res;
         }),

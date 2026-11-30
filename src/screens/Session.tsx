@@ -26,15 +26,12 @@ export function Session({
   title,
   onExit,
   onChallengeEnd,
-  onChallengeMiss,
 }: {
   /**
    * Modo desafío: al primer fallo se termina (no se repite al final) y no se
    * cuenta como lección. Recibe si se ha superado y cuántas se acertaron seguidas.
    */
   onChallengeEnd?: (won: boolean, streak: number) => void;
-  /** Se llama en cuanto se falla una pregunta del desafío (antes de ver el resultado). */
-  onChallengeMiss?: () => void;
   title?: string;
   exercises: Exercise[];
   kind: SessionResult['kind'];
@@ -124,8 +121,7 @@ export function Session({
     } else {
       sfx.wrong();
       setStatus('wrong');
-      if (challenge) onChallengeMiss?.();
-      else setQueue((q) => [...q, { ex: item.ex, origin: item.origin, retry: true }]);
+      if (!challenge) setQueue((q) => [...q, { ex: item.ex, origin: item.origin, retry: true }]);
     }
   };
 
@@ -269,13 +265,17 @@ export function Session({
 
       {confirmExit && (
         <Sheet onClose={() => setConfirmExit(false)}>
-          <h3>¿Bajarte en esta estación?</h3>
-          <p className="muted">Si sales ahora, perderás el progreso de esta lección.</p>
+          <h3>{challenge ? '¿Abandonar el desafío?' : '¿Bajarte en esta estación?'}</h3>
+          <p className="muted">
+            {challenge
+              ? 'Si sales ahora, contará como fallado y no podrás volver a intentarlo hasta mañana.'
+              : 'Si sales ahora, perderás el progreso de esta lección.'}
+          </p>
           <button type="button" className="btn btn-ink btn-block" onClick={() => setConfirmExit(false)}>
-            Seguir con la lección
+            {challenge ? 'Seguir con el desafío' : 'Seguir con la lección'}
           </button>
           <button type="button" className="btn btn-ghost btn-block danger-text" onClick={onExit}>
-            Salir
+            {challenge ? 'Abandonar' : 'Salir'}
           </button>
         </Sheet>
       )}

@@ -21,6 +21,7 @@ import type { Exercise, LineRef } from '../src/types';
 import { STORIES } from '../src/data/stories';
 import { collectUtterances } from '../src/data/utterances';
 import { existsSync, readFileSync } from 'node:fs';
+import { importProgress } from '../src/services/storage';
 
 let errors = 0;
 let checks = 0;
@@ -316,6 +317,25 @@ check(p.streak.current === p.streak.best && p.streak.current > 7, `racha final i
 for (const id of ['primeros-pasos', 'primera-charla', 'racha-7', 'educado', 'charlatan', 'japon', 'xp-100'])
   check(p.achievements[id], `el logro ${id} no se desbloqueó en el recorrido`);
 check(ACHIEVEMENTS.every((a) => a.progress(p)[1] > 0), 'algún logro no tiene objetivo');
+
+// ---------- 5. Copias de seguridad ----------
+console.log('• Copias');
+const backup = (data: unknown) => new File([typeof data === 'string' ? data : JSON.stringify(data)], 'copia.json');
+const accepts = (data: unknown) => importProgress(backup(data)).then(() => true, () => false);
+const restored = await importProgress(backup({ ...p, settings: { ...p.settings, audioPausedUntil: Date.now() + 60_000 } }));
+check(restored.xp === p.xp && Object.keys(restored.completed).length === Object.keys(p.completed).length, 'una copia válida no se importa entera');
+check(restored.settings.audioPausedUntil === 0, 'la pausa de audio no debe venir de la copia');
+check(await accepts({ version: 1, xp: 0 }), 'una copia mínima (versión antigua) debe aceptarse');
+for (const [bad, why] of [
+  ['no es json', 'texto que no es JSON'],
+  [[], 'un array'],
+  [{ ...p, version: 2 }, 'otra versión'],
+  [{ ...p, xp: -5 }, 'puntos negativos'],
+  [{ ...p, completed: { 'u1-l1': { times: 'mucho' } } }, 'una lección mal formada'],
+  [{ ...p, streak: { ...p.streak, lastDay: 'ayer' } }, 'una fecha de racha inválida'],
+  [{ ...p, stats: [] }, 'estadísticas que no son un objeto'],
+] as const)
+  check(!(await accepts(bad)), `se acepta una copia con ${why}`);
 
 console.log(`\n${UNITS.length} unidades · ${LESSONS.length} lecciones · ${Object.keys(PHRASES).length} frases · ${STORIES.length} historias · ${Object.keys(manifest).length} audios · ${generated} ejercicios generados · ${checks} comprobaciones`);
 if (errors) {

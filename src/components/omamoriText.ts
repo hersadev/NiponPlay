@@ -19,7 +19,7 @@ export function challengeNote(status: ChallengeStatus, p: Progress): string | nu
       return `Solo se puede ganar un omamori con el desafío cada ${CHALLENGE_COOLDOWN_DAYS} días. Vuelve el ${from ? longDate(from) : 'próximo día'}.`;
     }
     case 'failedToday':
-      return 'Hoy ya fallaste el desafío. Vuelve mañana para intentarlo otra vez.';
+      return 'Hoy ya has usado tu intento del desafío. Vuelve mañana para intentarlo otra vez.';
     case 'needsLessons':
       return 'Completa tu primera lección para desbloquear el desafío.';
   }

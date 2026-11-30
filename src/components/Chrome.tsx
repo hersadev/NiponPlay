@@ -57,7 +57,7 @@ function OmamoriSheet({ onClose }: { onClose: () => void }) {
       {status === 'available' && (
         <>
           <p className="small">
-            <b>Desafío:</b> acierta {CHALLENGE_LENGTH} preguntas seguidas sin fallar y gana un omamori. Si fallas, tendrás que esperar a mañana.
+            <b>Desafío:</b> acierta {CHALLENGE_LENGTH} preguntas seguidas sin fallar y gana un omamori. Tienes un intento al día: si fallas o lo abandonas a medias, tendrás que esperar a mañana.
           </p>
           <button
             type="button"

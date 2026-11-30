@@ -45,7 +45,10 @@ export interface Progress {
   streak: StreakState;
   stats: Record<string, PhraseStat>;
   achievements: Record<string, string>;
-  /** Día (YYYY-MM-DD) en que se falló el desafío del omamori: no se puede repetir hasta el día siguiente. */
+  /**
+   * Día (YYYY-MM-DD) en que se gastó el intento del desafío del omamori: se marca al empezarlo,
+   * así que fallar o abandonar impide repetirlo hasta el día siguiente.
+   */
   challengeFailedOn: string | null;
   /** Día en que se ganó el último omamori con el desafío (hay que esperar CHALLENGE_COOLDOWN_DAYS). */
   challengeWonOn: string | null;
@@ -238,7 +241,7 @@ export const CHALLENGE_COOLDOWN_DAYS = 4;
  * - locked: faltan las líneas A y B.
  * - hasOmamori: el desafío solo se puede hacer sin ningún omamori activo.
  * - cooldown: se ganó uno con el desafío hace menos de 4 días.
- * - failedToday: se falló hoy; se puede volver a intentar mañana.
+ * - failedToday: ya se intentó hoy (fallado o abandonado); se puede volver a intentar mañana.
  */
 export type ChallengeStatus = 'available' | 'locked' | 'hasOmamori' | 'cooldown' | 'failedToday' | 'needsLessons';
 

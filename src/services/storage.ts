@@ -38,8 +38,32 @@ export function exportProgress(p: Progress) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const isCount = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const isDay = (v: unknown) => v === null || v === undefined || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
+const optional = (v: unknown, check: (v: unknown) => boolean) => v === undefined || check(v);
+
+/** Comprueba la forma de una copia antes de sustituir el progreso con ella. */
+function isBackup(d: unknown): boolean {
+  if (!isObject(d) || d.version !== 1 || !isCount(d.xp)) return false;
+  if (!optional(d.dailyGoal, isCount) || !optional(d.onboarded, (v) => typeof v === 'boolean')) return false;
+  if (!optional(d.completed, (c) => isObject(c) && Object.values(c).every((r) => isObject(r) && isCount(r.times) && isCount(r.best)))) return false;
+  if (!optional(d.stats, (s) => isObject(s) && Object.values(s).every((r) => isObject(r) && isCount(r.seen) && isCount(r.wrong)))) return false;
+  if (!optional(d.dayXp, (x) => isObject(x) && Object.values(x).every(isCount))) return false;
+  if (!optional(d.achievements, isObject) || !optional(d.counters, isObject) || !optional(d.settings, isObject)) return false;
+  if (!optional(d.streak, (s) => isObject(s) && isCount(s.current) && isCount(s.best) && isCount(s.freezes) && isDay(s.lastDay))) return false;
+  return isDay(d.challengeFailedOn) && isDay(d.challengeWonOn);
+}
+
 export async function importProgress(file: File): Promise<Progress> {
-  const data = JSON.parse(await file.text());
-  if (!data || data.version !== 1 || typeof data.xp !== 'number') throw new Error('El archivo no es una copia de NiponPlay.');
-  return migrate(data);
+  let data: unknown;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    throw new Error('El archivo no es una copia de NiponPlay.');
+  }
+  if (!isBackup(data)) throw new Error('El archivo no es una copia de NiponPlay o está dañado.');
+  const p = migrate(data);
+  // La pausa de audio es de este momento y este móvil, no de la copia.
+  return { ...p, onboarded: true, settings: { ...p.settings, audioPausedUntil: 0 } };
 }

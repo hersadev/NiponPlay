@@ -23,8 +23,8 @@ interface Store {
   resumeAudio: () => void;
   /** Desafío superado: suma un omamori y devuelve los logros nuevos. */
   winChallenge: () => string[];
-  /** Fallo en el desafío: bloqueado hasta mañana. */
-  failChallenge: () => void;
+  /** Empieza el desafío: gasta el intento de hoy (si se falla o se abandona, hasta mañana). */
+  startChallenge: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -88,7 +88,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return r.newAchievements;
   }, []);
 
-  const failChallenge = useCallback(() => {
+  const startChallenge = useCallback(() => {
     setProgress((p) => ({ ...p, challengeFailedOn: dayKey() }));
   }, []);
 
@@ -104,8 +104,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio, winChallenge, failChallenge }),
-    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio, winChallenge, failChallenge],
+    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio, winChallenge, startChallenge }),
+    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio, winChallenge, startChallenge],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

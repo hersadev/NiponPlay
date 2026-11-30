@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Hanko, OmamoriIcon } from '../components/ui';
 import { achievementById } from '../data/achievements';
 import { buildChallenge, CHALLENGE_LENGTH } from '../engine/lessonBuilder';
@@ -16,7 +16,7 @@ interface Result {
 
 /** Desafío del omamori: 10 preguntas seguidas sin fallar para ganar un amuleto. */
 export function Challenge({ onExit }: { onExit: () => void }) {
-  const { progress, winChallenge, failChallenge } = useStore();
+  const { progress, winChallenge, startChallenge } = useStore();
   const [result, setResult] = useState<Result | null>(null);
   const exercises = useMemo(
     () => buildChallenge(progress.completed, progress.stats, { audio: audioActive(progress.settings) && hasJapaneseVoice() }),
@@ -24,6 +24,9 @@ export function Challenge({ onExit }: { onExit: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+  // El intento se gasta al empezar: así salir a media partida (con ✕, atrás o cerrando la app)
+  // cuenta como fallo y no sirve para ver preguntas y volver a sortearlas.
+  useEffect(startChallenge, [startChallenge]);
 
   if (result) {
     const freezes = progress.streak.freezes;
@@ -76,7 +79,6 @@ export function Challenge({ onExit }: { onExit: () => void }) {
       color="var(--ai)"
       title="Desafío del omamori"
       onExit={onExit}
-      onChallengeMiss={failChallenge}
       onChallengeEnd={(won, streak) => setResult({ won, streak, achievements: won ? winChallenge() : [] })}
     />
   );
