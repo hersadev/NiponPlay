@@ -6,8 +6,12 @@ import { u4 } from './units/u4';
 import { u5 } from './units/u5';
 import { u6 } from './units/u6';
 import { u7 } from './units/u7';
+import { u8 } from './units/u8';
+import { u9 } from './units/u9';
+import { u10 } from './units/u10';
+import { u11 } from './units/u11';
 
-export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7];
+export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11];
 
 export const PHRASES: Record<string, Phrase> = {};
 export const PHRASE_UNIT: Record<string, string> = {};
