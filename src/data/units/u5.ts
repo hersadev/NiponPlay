@@ -72,7 +72,7 @@ export const u5: Unit = {
       kind: 'conversation',
       conversation: {
         scene: 'Buscas la estación y te acercas a un kōban, un pequeño puesto de policía.',
-        partner: { name: 'Policía', avatar: '👮' },
+        partner: { name: 'Policía', avatar: '👮', voice: 'm' },
         turns: [
           { me: { answer: L('すみません|sumimasen 。 えき|eki は|wa どこ|doko です|desu か|ka 。', 'Disculpe, ¿dónde está la estación?'), wrong: ['u4-irasshaimase', 'u5-asoko'], hint: 'Llama su atención y pregunta.' } },
           { npc: L('えき|eki です|desu か|ka 。 まっすぐ|massugu いって|itte 、 みぎ|migi に|ni まがって|magatte ください|kudasai 。', '¿La estación? Siga recto y gire a la derecha.') },

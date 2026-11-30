@@ -4,7 +4,7 @@ import { shuffle } from '../engine/random';
 import { sfx } from '../services/feedback';
 import { speakLine, speakToken } from '../services/speech';
 import { useStore } from '../state/store';
-import type { Exercise, Line, Token } from '../types';
+import type { Exercise, Line, Token, Voice } from '../types';
 import { JpLine, SpeakButton, SpeakerIcon } from './ui';
 
 type Of<T extends Exercise['type']> = Extract<Exercise, { type: T }>;
@@ -22,11 +22,11 @@ export interface ExerciseProps<T extends Exercise['type'] = Exercise['type']> {
   onSkipAudio?: () => void;
 }
 
-function useAutoSpeak(line: Line | null) {
+function useAutoSpeak(line: Line | null, voice: Voice = 'f') {
   const { audioOn } = useStore();
   useEffect(() => {
     if (!line || !audioOn) return;
-    const t = setTimeout(() => speakLine(line), 250);
+    const t = setTimeout(() => speakLine(line, { voice }), 250);
     return () => clearTimeout(t);
     // Solo al mostrar el ejercicio.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,7 +268,7 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
 }
 
 export function RespondEx({ ex, locked, value, onChange }: ExerciseProps<'respond'>) {
-  useAutoSpeak(ex.npc);
+  useAutoSpeak(ex.npc, 'm');
   const [showEs, setShowEs] = useState(false);
   return (
     <div className="ex">
@@ -277,7 +277,7 @@ export function RespondEx({ ex, locked, value, onChange }: ExerciseProps<'respon
       <div className="chat">
         <div className="msg npc">
           <span className="avatar">🙂</span>
-          <button type="button" className="bubble" onClick={() => { speakLine(ex.npc); setShowEs((s) => !s); }}>
+          <button type="button" className="bubble" onClick={() => { speakLine(ex.npc, { voice: 'm' }); setShowEs((s) => !s); }}>
             <JpLine line={ex.npc} />
             {(showEs || locked) && <span className="bubble-es">{ex.npc.es}</span>}
           </button>
@@ -315,7 +315,7 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
       const t = setTimeout(() => {
         setTyping(false);
         setLog((l) => [...l, { who: 'npc', line: turn.npc }]);
-        speakLine(turn.npc);
+        speakLine(turn.npc, { voice: conv.partner.voice });
         setStep((s) => s + 1);
       }, step === 0 ? 600 : 1100);
       return () => clearTimeout(t);
@@ -370,7 +370,7 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
               type="button"
               className="bubble"
               onClick={() => {
-                speakLine(m.line);
+                speakLine(m.line, { voice: m.who === 'npc' ? conv.partner.voice : 'f' });
                 toggleEs(i);
               }}
             >

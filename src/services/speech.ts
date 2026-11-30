@@ -1,37 +1,131 @@
 /**
- * Voz japonesa con la síntesis de voz del propio sistema (Web Speech API).
- * En Android usa el motor de Google: no hace falta subir audios ni conexión
- * una vez instalada la voz japonesa en el teléfono.
+ * Voz japonesa.
+ *
+ * 1. Audios grabados de antemano con voces naturales (public/audio, ver scripts/audio.ts).
+ *    Se descargan con fetch —para que el service worker los guarde enteros— y se
+ *    reproducen a la velocidad elegida sin cambiar el tono.
+ * 2. Si una frase no tiene audio, se usa la síntesis de voz del sistema (Web Speech API).
  */
 import { useEffect, useState } from 'react';
-import type { Line, Token } from '../types';
+import manifest from '../data/audio-manifest.json';
 import { jpText } from '../data/line';
+import { audioKey, tokenSpeech } from '../data/utterances';
+import type { Line, Token, Voice } from '../types';
 
+const CLIPS = manifest as Record<string, string>;
+export const clipsAvailable = () => Object.keys(CLIPS).length > 0;
+export const clipUrl = (file: string) => `audio/${file}.mp3`;
+export const allClipUrls = () => [...new Set(Object.values(CLIPS))].map(clipUrl);
+
+// ---------- Ajustes ----------
+let enabled = true;
+/** Velocidad normal (1 = natural). La lenta es un 65 % de esta. */
+let speed = 1;
+export function configureSpeech(opts: { enabled: boolean; rate: number }) {
+  enabled = opts.enabled;
+  speed = opts.rate;
+  if (!enabled) stop();
+}
+
+// ---------- Audios grabados ----------
+let current: HTMLAudioElement | null = null;
+const blobs = new Map<string, Promise<string>>();
+
+function blobUrl(file: string): Promise<string> {
+  let p = blobs.get(file);
+  if (!p) {
+    p = fetch(clipUrl(file))
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.blob();
+      })
+      .then((b) => URL.createObjectURL(b));
+    p.catch(() => blobs.delete(file));
+    blobs.set(file, p);
+  }
+  return p;
+}
+
+/** Descarga un audio por adelantado para que suene sin espera. */
+export function preload(line: Line, voice: Voice = 'f') {
+  const file = CLIPS[audioKey(voice, jpText(line))];
+  if (file) void blobUrl(file).catch(() => {});
+}
+
+let playId = 0;
+/**
+ * Reproduce un audio grabado. Devuelve null si no existe; si no, una promesa que se
+ * cumple al terminar (y nunca si otro audio lo interrumpe).
+ */
+function playClip(text: string, voice: Voice, slow: boolean): Promise<void> | null {
+  const file = CLIPS[audioKey(voice, text)] ?? CLIPS[audioKey('f', text)];
+  if (!file) return null;
+  stop();
+  const id = ++playId;
+  return new Promise<void>((resolve) => {
+    blobUrl(file)
+      .then((url) => {
+        if (id !== playId) return; // se pidió otro audio mientras se descargaba
+        const a = new Audio(url);
+        const rate = slow ? Math.max(0.5, speed * 0.65) : speed;
+        a.preservesPitch = true;
+        a.defaultPlaybackRate = rate;
+        a.playbackRate = rate;
+        a.onended = () => {
+          if (id === playId) resolve();
+        };
+        current = a;
+        return a.play();
+      })
+      .catch(() => {
+        if (id === playId) void speakWithSystem(text, slow).then(resolve);
+      });
+  });
+}
+
+export function stop() {
+  playId++;
+  current?.pause();
+  current = null;
+  if (supported) window.speechSynthesis.cancel();
+}
+
+// ---------- Voz del sistema (reserva) ----------
 const supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
-let voice: SpeechSynthesisVoice | null = null;
+let systemVoice: SpeechSynthesisVoice | null = null;
 const listeners = new Set<() => void>();
 
 function pickVoice() {
   if (!supported) return;
-  const voices = window.speechSynthesis.getVoices();
-  const ja = voices.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('ja'));
-  // Preferimos voces locales (funcionan sin conexión) y las de Google.
-  voice =
-    ja.find((v) => v.localService && /google/i.test(v.name)) ??
-    ja.find((v) => v.localService) ??
-    ja.find((v) => /google/i.test(v.name)) ??
-    ja[0] ??
-    null;
+  const ja = window.speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('ja'));
+  systemVoice = ja.find((v) => /google/i.test(v.name)) ?? ja.find((v) => v.localService) ?? ja[0] ?? null;
   listeners.forEach((l) => l());
 }
-
 if (supported) {
   pickVoice();
   window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
 }
 
-export const speechSupported = () => supported;
-export const hasJapaneseVoice = () => voice !== null;
+function speakWithSystem(text: string, slow: boolean): Promise<void> {
+  if (!supported) return Promise.resolve();
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const id = playId;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP';
+  if (systemVoice) u.voice = systemVoice;
+  u.rate = (slow ? 0.55 : 0.9) * speed;
+  return new Promise((resolve) => {
+    u.onend = () => {
+      if (id === playId) resolve();
+    };
+    // Chrome en Android a veces ignora un speak() justo después de cancel().
+    setTimeout(() => synth.speak(u), 60);
+  });
+}
+
+export const speechSupported = () => supported || clipsAvailable();
+export const hasJapaneseVoice = () => clipsAvailable() || systemVoice !== null;
 
 export function useJapaneseVoice(): boolean {
   const [ok, setOk] = useState(hasJapaneseVoice());
@@ -46,29 +140,27 @@ export function useJapaneseVoice(): boolean {
   return ok;
 }
 
-let rate = 0.85;
-let enabled = true;
-export function configureSpeech(opts: { enabled: boolean; rate: number }) {
-  enabled = opts.enabled;
-  rate = opts.rate;
+// ---------- API ----------
+export interface SpeakOptions {
+  slow?: boolean;
+  /** Suena aunque el audio esté en pausa (botón «Probar la voz»). */
+  force?: boolean;
+  voice?: Voice;
 }
 
-export function speakText(text: string, opts: { slow?: boolean; force?: boolean } = {}) {
-  if (!supported || (!enabled && !opts.force)) return;
-  const synth = window.speechSynthesis;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ja-JP';
-  if (voice) u.voice = voice;
-  u.rate = opts.slow ? Math.max(0.4, rate * 0.6) : rate;
-  synth.speak(u);
+/** Pronuncia un texto. La promesa se cumple al terminar (no si se interrumpe o el audio está en pausa). */
+export function speakText(text: string, opts: SpeakOptions = {}): Promise<void> {
+  if (!enabled && !opts.force) return new Promise(() => {});
+  const clip = playClip(text, opts.voice ?? 'f', !!opts.slow);
+  if (clip) return clip;
+  stop();
+  return speakWithSystem(text, !!opts.slow);
 }
 
-export const speakLine = (line: Line, opts?: { slow?: boolean; force?: boolean }) => speakText(jpText(line), opts);
+export const speakLine = (line: Line, opts?: SpeakOptions) => speakText(jpText(line), opts);
 
-/** Una ficha suelta: las partículas は y へ se leen «wa» y «e». */
+/** Una ficha suelta (al tocarla en los ejercicios o en las historias). */
 export function speakToken(t: Token) {
   if (t.punct) return;
-  const text = t.jp === 'は' && t.ro === 'wa' ? 'わ' : t.jp === 'へ' && t.ro === 'e' ? 'え' : t.jp;
-  speakText(text);
+  void speakText(tokenSpeech(t));
 }

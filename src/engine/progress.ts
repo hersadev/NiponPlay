@@ -49,6 +49,7 @@ export interface Progress {
     goalDays: number;
     early: number;
     night: number;
+    stories: number;
   };
   settings: Settings;
 }
@@ -71,8 +72,8 @@ export function initialProgress(): Progress {
     streak: emptyStreak(),
     stats: {},
     achievements: {},
-    counters: { lessons: 0, perfect: 0, practice: 0, goalDays: 0, early: 0, night: 0 },
-    settings: { romaji: true, voice: true, rate: 0.85, sfx: true, vibrate: true, audioPausedUntil: 0 },
+    counters: { lessons: 0, perfect: 0, practice: 0, goalDays: 0, early: 0, night: 0, stories: 0 },
+    settings: { romaji: true, voice: true, rate: 1, sfx: true, vibrate: true, audioPausedUntil: 0 },
   };
 }
 
@@ -92,7 +93,7 @@ export function migrate(raw: unknown): Progress {
 }
 
 export interface SessionResult {
-  kind: 'learn' | 'conversation' | 'practice';
+  kind: 'learn' | 'conversation' | 'practice' | 'story';
   lessonId?: string;
   /** Preguntas corregidas (incluye cada turno de una conversación). */
   graded: number;
@@ -152,12 +153,13 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
     stats,
     completed,
     counters: {
-      lessons: p.counters.lessons + (r.kind === 'practice' ? 0 : 1),
+      lessons: p.counters.lessons + (r.kind === 'learn' || r.kind === 'conversation' ? 1 : 0),
       perfect: p.counters.perfect + (perfect ? 1 : 0),
       practice: p.counters.practice + (r.kind === 'practice' ? 1 : 0),
       goalDays: p.counters.goalDays + (goalReachedNow ? 1 : 0),
       early: p.counters.early + (hour >= 5 && hour < 8 ? 1 : 0),
       night: p.counters.night + (hour >= 23 || hour < 4 ? 1 : 0),
+      stories: p.counters.stories + (r.kind === 'story' ? 1 : 0),
     },
   };
 

@@ -4,6 +4,8 @@ export interface Token {
   ro: string;
   /** Signo de puntuación: se muestra, pero no es una ficha al construir frases. */
   punct?: boolean;
+  /** Significado de la palabra (glosario de las historias). */
+  es?: string;
 }
 
 /** Una línea en japonés con su traducción. */
@@ -34,7 +36,11 @@ export interface Respond {
 export interface Partner {
   name: string;
   avatar: string;
+  /** Voz con la que habla: femenina o masculina. */
+  voice?: Voice;
 }
+
+export type Voice = 'f' | 'm';
 
 export type Turn =
   | { npc: LineRef }
@@ -98,3 +104,30 @@ export interface ResolvedConversation {
 
 /** Ejercicios que no se corrigen con «Comprobar» (se completan solos). */
 export const SELF_GRADED: Exercise['type'][] = ['intro', 'match', 'conversation'];
+
+// ---------- Historias ----------
+
+export interface StoryCharacter {
+  name: string;
+  avatar: string;
+  voice: Voice;
+}
+
+export type StoryStep =
+  | { kind: 'line'; who: string; line: Line }
+  /** Comprensión lectora: una opción correcta (la primera; se barajan al mostrarlas). */
+  | { kind: 'question'; prompt: string; options: string[] }
+  /** Decides qué decir: no hay respuesta incorrecta, la historia reacciona. */
+  | { kind: 'choice'; prompt: string; options: { say: Line; reply: { who: string; line: Line } }[] };
+
+export interface Story {
+  id: string;
+  title: string;
+  titleJp: string;
+  cover: string;
+  summary: string;
+  /** Lección que hay que completar para desbloquearla. */
+  unlockAfter: string;
+  cast: Record<string, StoryCharacter>;
+  steps: StoryStep[];
+}

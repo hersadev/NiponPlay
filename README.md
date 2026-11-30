@@ -18,6 +18,7 @@ npm run dev      # http://localhost:5174 (también accesible desde el móvil en 
 | `npm run build` | Build de producción en `dist/` (incluye el service worker) |
 | `npm run preview` | Sirve el build para probarlo |
 | `npm run verify` | **Valida el contenido y simula un recorrido completo** |
+| `npm run audio` | Genera los audios que falten con VOICEVOX (ver «Voz») |
 | `npm run icons` | Regenera los iconos PNG de la app |
 
 ---
@@ -44,14 +45,33 @@ Cada push a `main` ejecuta `verify` y `build` y publica `dist/` en GitHub Pages
 
 ## Voz
 
-No hay ficheros de audio: las frases se leen con la síntesis de voz del propio teléfono
-(Web Speech API). En Android usa los *Servicios de voz de Google*; si no suena en japonés:
+Las frases suenan con **voces japonesas naturales generadas con [VOICEVOX](https://voicevox.hiroshiba.jp/)**
+y guardadas como MP3 en `public/audio/` (~500 audios, unos pocos MB):
 
-**Ajustes → Sistema → Idiomas → Salida de texto a voz → Servicios de voz de Google ⚙️ →
-Instalar datos de voz → Japonés**.
+| Voz | Quién la usa |
+|---|---|
+| VOICEVOX:冥鳴ひまり | Frases de las lecciones, tus respuestas, personajes femeninos |
+| VOICEVOX:玄野武宏 | Personajes masculinos y la narración de las historias |
 
-Sin voz japonesa la app funciona igual, solo desaparecen los ejercicios de escucha. Los efectos de
-acierto y fallo se sintetizan con Web Audio, y al fallar el móvil vibra.
+Las dos permiten uso comercial y no comercial **con el crédito visible**, que está en Perfil → Créditos.
+
+- El botón 🐢 reproduce el audio al 65 % de velocidad **sin cambiar el tono**. En el perfil se ajusta
+  la velocidad normal (×0,7 a ×1,2).
+- Los audios se guardan en caché al escucharlos. Desde el perfil se pueden **descargar todos** para
+  usar la app sin conexión.
+- Si faltase algún audio, se usa la voz del sistema como reserva.
+
+### Regenerar los audios
+
+Al añadir o cambiar frases hay que generar sus audios (solo se sintetizan los que faltan):
+
+```bash
+docker run --rm -p 50021:50021 voicevox/voicevox_engine:cpu-latest
+npm run audio
+```
+
+El script compara la lectura del motor con el romaji del contenido y avisa si alguna palabra se
+pronuncia de otra forma. `npm run verify` falla si falta algún audio.
 
 ### No puedo escuchar ahora
 
@@ -75,6 +95,19 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 | じかんと やくそく | La hora, quedar con alguien |
 
 Cada unidad tiene una **guía** con la gramática justa (partículas, negación, invitaciones…).
+
+### Historias
+
+Al terminar cada línea se desbloquea una **historia** corta (7 en total): se lee y se escucha línea
+a línea, con voces distintas para cada personaje.
+
+- **Cada palabra se puede tocar** para oírla y ver su lectura y significado.
+- El botón **訳** muestra u oculta la traducción de todas las líneas.
+- **Decisiones** (選): eliges qué decir y la historia reacciona; no hay respuesta incorrecta.
+- **Preguntas de comprensión** (問): una respuesta correcta; los fallos bajan la precisión.
+
+Están en [src/data/stories.ts](src/data/stories.ts). Cada palabra lleva su significado con la
+notación `kana|romaji|significado` (con `_` como espacio): `おにぎり|onigiri|bola_de_arroz`.
 
 ### Tipos de ejercicio
 

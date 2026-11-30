@@ -31,5 +31,6 @@ export const XP = {
   learn: 10,
   conversation: 15,
   practice: 8,
+  story: 12,
   perfectBonus: 5,
 };

@@ -4,8 +4,10 @@ const PUNCT: Record<string, string> = { '、': ',', '。': '.', '？': '?', '！
 
 /**
  * Convierte la notación compacta del contenido en fichas.
- * Fichas separadas por espacios, cada una `kana|romaji`; la puntuación va sola:
+ * Fichas separadas por espacios, cada una `kana|romaji` o `kana|romaji|significado`
+ * (en el significado, `_` hace de espacio); la puntuación va sola:
  *   'はい|hai 、 そう|sou です|desu'
+ *   'おにぎり|onigiri|bola_de_arroz を|o|(objeto)'
  */
 export function parseTokens(src: string): Token[] {
   return src
@@ -13,9 +15,9 @@ export function parseTokens(src: string): Token[] {
     .split(/\s+/)
     .map((raw) => {
       if (raw in PUNCT) return { jp: raw, ro: PUNCT[raw], punct: true };
-      const [jp, ro] = raw.split('|');
+      const [jp, ro, es] = raw.split('|');
       if (!jp || !ro) throw new Error(`Ficha mal escrita: "${raw}" en "${src}"`);
-      return { jp, ro };
+      return es ? { jp, ro, es: es.replace(/_/g, ' ') } : { jp, ro };
     });
 }
 

@@ -68,7 +68,7 @@ export const u4: Unit = {
       kind: 'conversation',
       conversation: {
         scene: 'Entras en una pequeña cafetería de Kioto con ganas de un café y algo dulce.',
-        partner: { name: 'Camarera', avatar: '👩‍🍳' },
+        partner: { name: 'Camarera', avatar: '👩‍🍳', voice: 'f' },
         turns: [
           { npc: L('いらっしゃいませ|irasshaimase 。 ごちゅうもん|gochuumon は|wa 。', '¡Bienvenido/a! ¿Qué va a tomar?') },
           { me: { answer: 'u4-koohii', wrong: ['u4-gochisousama', 'u4-oishii'], hint: 'Quieres un café.' } },

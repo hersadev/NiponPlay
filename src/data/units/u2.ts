@@ -67,7 +67,7 @@ export const u2: Unit = {
       kind: 'conversation',
       conversation: {
         scene: 'Primer día en la escuela de idiomas de Osaka. Un chico se sienta a tu lado.',
-        partner: { name: 'Kenta', avatar: '🧑' },
+        partner: { name: 'Kenta', avatar: '🧑', voice: 'm' },
         turns: [
           { npc: L('はじめまして|hajimemashite 。', 'Encantado.') },
           { me: { answer: 'u2-hajimemashite', wrong: ['u1-oyasumi', 'u2-kochirakoso'] } },

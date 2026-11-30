@@ -31,6 +31,7 @@ export function TopBar() {
 
 const TABS = [
   { path: '', label: 'Ruta', kanji: '道' },
+  { path: 'historias', label: 'Historias', kanji: '話' },
   { path: 'practica', label: 'Repaso', kanji: '練' },
   { path: 'logros', label: 'Sellos', kanji: '印' },
   { path: 'perfil', label: 'Perfil', kanji: '私' },

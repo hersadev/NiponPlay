@@ -10,6 +10,7 @@ import { MAX_FREEZES, visibleStreak } from '../engine/streak';
 import { levelOf, levelProgress, rankOf } from '../engine/xp';
 import { isStandalone, useInstallPrompt } from '../services/install';
 import { exportProgress, importProgress } from '../services/storage';
+import { allClipUrls } from '../services/speech';
 import { useStore } from '../state/store';
 
 export function Profile() {
@@ -19,12 +20,30 @@ export function Profile() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [download, setDownload] = useState<{ done: number; total: number } | null>(null);
+
+  /** Descarga todos los audios: el service worker los guarda para usarlos sin conexión. */
+  const downloadAudio = async () => {
+    const urls = allClipUrls();
+    let done = 0;
+    setDownload({ done, total: urls.length });
+    const queue = [...urls];
+    const worker = async () => {
+      for (let u = queue.shift(); u; u = queue.shift()) {
+        await fetch(u).catch(() => {});
+        setDownload({ done: ++done, total: urls.length });
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    localStorage.setItem('niponplay:audio-offline', '1');
+  };
+  const audioOffline = localStorage.getItem('niponplay:audio-offline') === '1';
 
   const level = levelOf(progress.xp);
   const rank = rankOf(level);
   const nextRank = rankOf(level + 1);
   const [inLevel, levelSize] = levelProgress(progress.xp);
-  const done = Object.keys(progress.completed).length;
+  const done = LESSONS.filter((l) => progress.completed[l.id]).length;
   const setSetting = <K extends keyof Settings>(k: K, v: Settings[K]) => update((p) => ({ ...p, settings: { ...p.settings, [k]: v } }));
 
   return (
@@ -87,9 +106,9 @@ export function Profile() {
           <label className="setting">
             <span>
               <strong>Velocidad de la voz</strong>
-              <small>{progress.settings.rate < 0.75 ? 'Lenta' : progress.settings.rate > 0.95 ? 'Natural' : 'Pausada'}</small>
+              <small>{progress.settings.rate < 0.85 ? 'Pausada' : progress.settings.rate > 1.05 ? 'Rápida' : 'Natural'} · ×{progress.settings.rate.toFixed(2)}</small>
             </span>
-            <input type="range" min={0.6} max={1.1} step={0.05} value={progress.settings.rate} onChange={(e) => setSetting('rate', Number(e.target.value))} />
+            <input type="range" min={0.7} max={1.2} step={0.05} value={progress.settings.rate} onChange={(e) => setSetting('rate', Number(e.target.value))} />
           </label>
         )}
         <Toggle label="Efectos de sonido" checked={progress.settings.sfx} onChange={(v) => setSetting('sfx', v)} />
@@ -103,6 +122,18 @@ export function Profile() {
           <button type="button" className="btn btn-ink btn-block" onClick={install}>Instalar en este dispositivo</button>
         ) : (
           <p className="muted small">{isStandalone() ? '✓ NiponPlay está instalada en este dispositivo.' : 'Para instalarla, abre el menú ⋮ de Chrome y elige «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p>
+        )}
+        {download && download.done < download.total ? (
+          <div className="sheet-progress">
+            <ProgressBar value={download.done / download.total} />
+            <small>
+              {download.done}/{download.total}
+            </small>
+          </div>
+        ) : (
+          <button type="button" className="btn btn-secondary btn-block" onClick={downloadAudio}>
+            {download || audioOffline ? 'Audios descargados ✓ · volver a descargar' : 'Descargar audios para usar sin conexión'}
+          </button>
         )}
         <p className="muted small">Tu progreso se guarda solo en este dispositivo. Haz una copia si vas a cambiar de móvil.</p>
         <div className="row">
@@ -129,6 +160,13 @@ export function Profile() {
         />
         {message && <p className="small">{message}</p>}
         <button type="button" className="btn btn-ghost btn-block danger-text" onClick={() => setConfirmReset(true)}>Borrar todo el progreso</button>
+      </div>
+
+      <div className="card credits">
+        <h3>Créditos</h3>
+        <p className="small">
+          Voces: <span lang="ja">VOICEVOX:冥鳴ひまり</span> · <span lang="ja">VOICEVOX:玄野武宏</span>
+        </p>
       </div>
 
       <p className="muted small center">NiponPlay · v{__APP_VERSION__}</p>

@@ -68,7 +68,7 @@ export const u1: Unit = {
       kind: 'conversation',
       conversation: {
         scene: 'Sales de casa a las 8 de la mañana y te encuentras con la señora Tanaka, tu vecina.',
-        partner: { name: 'Sra. Tanaka', avatar: '👵' },
+        partner: { name: 'Sra. Tanaka', avatar: '👵', voice: 'f' },
         turns: [
           { npc: L('あ|a 、 おはよう|ohayou ございます|gozaimasu 。', 'Ah, buenos días.') },
           { me: { answer: 'u1-ohayou', wrong: ['u1-konbanwa', 'u1-oyasumi'], hint: 'Es por la mañana.' } },

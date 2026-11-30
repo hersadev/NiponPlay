@@ -71,7 +71,7 @@ export const u7: Unit = {
       kind: 'conversation',
       conversation: {
         scene: 'Yuki te escribe para quedar este fin de semana.',
-        partner: { name: 'Yuki', avatar: '👧' },
+        partner: { name: 'Yuki', avatar: '👧', voice: 'f' },
         turns: [
           { npc: L('アレックス|arekkusu さん|san 、 あした|ashita ひま|hima です|desu か|ka 。', 'Alex, ¿estás libre mañana?') },
           { me: { answer: 'u7-isogashii', wrong: ['u7-tanoshimi', 'u7-sanji'], hint: 'Mañana tienes que trabajar.' } },

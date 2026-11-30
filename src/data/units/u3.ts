@@ -66,7 +66,7 @@ export const u3: Unit = {
       kind: 'conversation',
       conversation: {
         scene: 'En el tren de Kioto, una señora te oye hablar japonés y se interesa por ti.',
-        partner: { name: 'Sra. Yamada', avatar: '👩‍🦳' },
+        partner: { name: 'Sra. Yamada', avatar: '👩‍🦳', voice: 'f' },
         turns: [
           { npc: L('すみません|sumimasen 、 おくに|okuni は|wa どちら|dochira です|desu か|ka 。', 'Perdona, ¿de qué país eres?') },
           { me: { answer: 'u3-supeinkara', wrong: ['u3-oosaka', 'u3-sukoshi'], hint: 'Eres de España.' } },

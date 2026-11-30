@@ -71,7 +71,7 @@ export const u6: Unit = {
       kind: 'conversation',
       conversation: {
         scene: 'En un intercambio de idiomas conoces a Yuki. Charláis sobre lo que os gusta.',
-        partner: { name: 'Yuki', avatar: '👧' },
+        partner: { name: 'Yuki', avatar: '👧', voice: 'f' },
         turns: [
           { npc: L('アレックス|arekkusu さん|san は|wa なに|nani が|ga すき|suki です|desu か|ka 。', 'Alex, ¿qué te gusta?') },
           { me: { answer: 'u6-anime', wrong: ['u6-iidesune', 'u6-zehi'] } },

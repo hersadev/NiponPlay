@@ -15,6 +15,9 @@ import { applySession, initialProgress, type Progress } from '../src/engine/prog
 import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak } from '../src/engine/streak';
 import type { Exercise, LineRef } from '../src/types';
+import { STORIES } from '../src/data/stories';
+import { collectUtterances } from '../src/data/utterances';
+import { existsSync, readFileSync } from 'node:fs';
 
 let errors = 0;
 let checks = 0;
@@ -88,6 +91,42 @@ for (const u of UNITS) {
   check(u.lessons.at(-1)?.kind === 'conversation', `${u.id}: debería terminar con una conversación`);
   check(u.guide.length >= 2, `${u.id}: la guía está vacía`);
 }
+
+// ---------- 1b. Historias ----------
+console.log('• Historias');
+const storyIds = new Set<string>();
+for (const st of STORIES) {
+  check(!storyIds.has(st.id), `historia repetida: ${st.id}`);
+  storyIds.add(st.id);
+  check(LESSONS.some((l) => l.id === st.unlockAfter), `${st.id}: unlockAfter ${st.unlockAfter} no existe`);
+  check(st.cast.alex && st.cast.narrador, `${st.id}: faltan alex o narrador en el reparto`);
+  const glossed = (line: { tokens: { punct?: boolean; es?: string; jp: string }[] }, where: string) => {
+    for (const t of line.tokens) check(t.punct || t.es, `${where}: la palabra «${t.jp}» no tiene significado`);
+  };
+  st.steps.forEach((step, i) => {
+    const where = `${st.id} paso ${i}`;
+    if (step.kind === 'line') {
+      check(st.cast[step.who], `${where}: personaje desconocido ${step.who}`);
+      glossed(step.line, where);
+    } else if (step.kind === 'question') {
+      check(step.options.length >= 3 && new Set(step.options).size === step.options.length, `${where}: pregunta con opciones escasas o repetidas`);
+    } else {
+      check(step.options.length >= 2, `${where}: una decisión necesita al menos dos opciones`);
+      for (const o of step.options) {
+        check(st.cast[o.reply.who], `${where}: personaje desconocido ${o.reply.who}`);
+        glossed(o.say, where);
+        glossed(o.reply.line, where);
+      }
+    }
+  });
+  check(st.steps.filter((x) => x.kind === 'question').length >= 2, `${st.id}: pocas preguntas de comprensión`);
+}
+
+// ---------- 1c. Audios ----------
+console.log('• Audios');
+const manifest = existsSync('src/data/audio-manifest.json') ? (JSON.parse(readFileSync('src/data/audio-manifest.json', 'utf8')) as Record<string, string>) : {};
+const missing = collectUtterances().filter((u) => !manifest[u.key] || !existsSync(`public/audio/${manifest[u.key]}.mp3`));
+check(missing.length === 0, `faltan ${missing.length} audios (p. ej. «${missing[0]?.text}»): arranca VOICEVOX y ejecuta npm run audio`);
 
 // ---------- 2. Generación de lecciones ----------
 console.log('• Generación de ejercicios');
@@ -189,13 +228,16 @@ for (const [i, l] of LESSONS.entries()) {
   check(r.summary.xp > 0, `${l.id}: no da XP`);
   p = r.progress;
 }
-check(Object.keys(p.completed).length === LESSONS.length, 'no se completaron todas las lecciones');
+for (const st of STORIES)
+  p = applySession(p, { kind: 'story', lessonId: st.id, graded: 3, mistakes: 0, phrases: {}, finishedAt: new Date(`${day}T19:00:00`) }).progress;
+check(LESSONS.every((l) => p.completed[l.id]), 'no se completaron todas las lecciones');
+check(p.counters.stories === STORIES.length && p.achievements['cuentacuentos'], 'las historias no cuentan para sus sellos');
 check(p.streak.current === p.streak.best && p.streak.current > 7, `racha final inesperada: ${p.streak.current}`);
 for (const id of ['primeros-pasos', 'primera-charla', 'racha-7', 'educado', 'charlatan', 'japon', 'xp-100'])
   check(p.achievements[id], `el logro ${id} no se desbloqueó en el recorrido`);
 check(ACHIEVEMENTS.every((a) => a.progress(p)[1] > 0), 'algún logro no tiene objetivo');
 
-console.log(`\n${UNITS.length} unidades · ${LESSONS.length} lecciones · ${Object.keys(PHRASES).length} frases · ${generated} ejercicios generados · ${checks} comprobaciones`);
+console.log(`\n${UNITS.length} unidades · ${LESSONS.length} lecciones · ${Object.keys(PHRASES).length} frases · ${STORIES.length} historias · ${Object.keys(manifest).length} audios · ${generated} ejercicios generados · ${checks} comprobaciones`);
 if (errors) {
   console.error(`✗ ${errors} errores`);
   process.exit(1);

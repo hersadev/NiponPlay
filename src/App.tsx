@@ -13,6 +13,9 @@ import { Onboarding } from './screens/Onboarding';
 import { Practice } from './screens/Practice';
 import { Profile } from './screens/Profile';
 import { Session } from './screens/Session';
+import { Stories } from './screens/Stories';
+import { StoryReader } from './screens/StoryReader';
+import { STORIES } from './data/stories';
 
 export function App() {
   const { progress } = useStore();
@@ -23,13 +26,15 @@ export function App() {
   if (section === 'leccion' && param) return <LessonRoute id={param} />;
   if (section === 'practica' && param === 'sesion') return <PracticeRoute />;
   if (section === 'guia' && param) return <Guide unitId={param} />;
+  if (section === 'historia' && param) return <StoryRoute id={param} />;
 
-  const tab = ['practica', 'logros', 'perfil'].includes(section) ? section : '';
+  const tab = ['historias', 'practica', 'logros', 'perfil'].includes(section) ? section : '';
   return (
     <div className="shell">
       <TopBar />
       <main className="shell-main">
         {tab === '' && <Home />}
+        {tab === 'historias' && <Stories />}
         {tab === 'practica' && <Practice />}
         {tab === 'logros' && <Achievements />}
         {tab === 'perfil' && <Profile />}
@@ -75,4 +80,14 @@ function PracticeRoute() {
     return null;
   }
   return <Session exercises={exercises} kind="practice" onExit={() => goBack('/practica')} />;
+}
+
+function StoryRoute({ id }: { id: string }) {
+  const { progress } = useStore();
+  const story = STORIES.find((s) => s.id === id);
+  if (!story || !progress.completed[story.unlockAfter]) {
+    navigate('/historias', { replace: true });
+    return null;
+  }
+  return <StoryReader key={id} id={id} onExit={() => goBack('/historias')} />;
 }

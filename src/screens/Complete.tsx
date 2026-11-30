@@ -10,9 +10,10 @@ import { useStore } from '../state/store';
 type Step = 'ticket' | 'streak' | 'stamps';
 
 const KIND_LABEL: Record<SessionResult['kind'], string> = {
-  learn: 'Lección',
-  conversation: 'Conversación',
-  practice: 'Repaso',
+  learn: 'Lección completada',
+  conversation: 'Conversación superada',
+  practice: 'Repaso terminado',
+  story: 'Historia leída',
 };
 
 export function Complete({
@@ -51,7 +52,7 @@ export function Complete({
             <div className="ticket">
               <div className="ticket-head">
                 <small lang="ja">乗車券 · {today}</small>
-                <span className="ticket-kind">{KIND_LABEL[kind]} completada</span>
+                <span className="ticket-kind">{KIND_LABEL[kind]}</span>
                 <h2>{title ?? 'Repaso del día'}</h2>
               </div>
               <div className="ticket-tear" />

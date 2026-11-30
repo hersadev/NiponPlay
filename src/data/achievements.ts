@@ -1,5 +1,6 @@
 import type { Progress } from '../engine/progress';
 import { LESSONS, UNITS } from './index';
+import { STORIES } from './stories';
 
 export interface Achievement {
   id: string;
@@ -25,6 +26,7 @@ function goal(id: string, emoji: string, title: string, description: string, val
 const conversationsDone = (p: Progress) => LESSONS.filter((l) => l.kind === 'conversation' && p.completed[l.id]).length;
 const unitDone = (p: Progress, unitId: string) =>
   UNITS.find((u) => u.id === unitId)!.lessons.every((l) => p.completed[l.id]) ? 1 : 0;
+const storiesDone = (p: Progress) => STORIES.filter((s) => p.completed[s.id]).length;
 const unitsDone = (p: Progress) => UNITS.filter((u) => u.lessons.every((l) => p.completed[l.id])).length;
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -40,6 +42,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   goal('sakura', '🌸', 'Flor de cerezo', 'Consigue 1500 puntos.', (p) => p.xp, 1500),
   goal('educado', '🙇', 'Muy educado/a', 'Completa la unidad de saludos.', (p) => unitDone(p, 'u1'), 1),
   goal('charlatan', '🗣️', 'Gran conversador/a', 'Completa 5 conversaciones distintas.', conversationsDone, 5),
+  goal('primera-historia', '📖', 'Primera historia', 'Lee tu primera historia.', storiesDone, 1),
+  goal('cuentacuentos', '📚', 'Biblioteca de Edo', 'Lee todas las historias.', storiesDone, STORIES.length),
   goal('repaso', '🔁', 'Repaso constante', 'Haz 5 sesiones de práctica.', (p) => p.counters.practice, 5),
   goal('disciplina', '✅', 'Disciplina', 'Cumple tu objetivo diario 7 días.', (p) => p.counters.goalDays, 7),
   goal('madrugador', '🌅', 'Madrugador/a', 'Completa una lección entre las 5 y las 8 de la mañana.', (p) => p.counters.early, 1),
