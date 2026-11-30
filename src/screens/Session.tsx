@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
-import { ExerciseView } from '../components/Exercises';
-import { JpLine, ProgressBar, Sheet } from '../components/ui';
-import { isCorrect, solutionOf } from '../engine/lessonBuilder';
-import type { PhraseStat, SessionResult, SessionSummary } from '../engine/progress';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ExerciseView, MutedIcon } from '../components/Exercises';
+import { JpLine, Segments, Sheet, SpeakerIcon } from '../components/ui';
+import { isCorrect, solutionOf, withoutAudio } from '../engine/lessonBuilder';
+import { AUDIO_PAUSE_MINUTES, type PhraseStat, type SessionResult, type SessionSummary } from '../engine/progress';
 import { sfx } from '../services/feedback';
 import { useStore } from '../state/store';
 import { SELF_GRADED, type Exercise } from '../types';
@@ -15,22 +15,24 @@ interface Item {
   retry: boolean;
 }
 
-const PRAISE = ['¡Muy bien!', '¡Perfecto!', '¡Genial!', '¡Eso es!', '¡Bien hecho!', 'すごい！'];
+const PRAISE = ['Correcto', 'Muy bien', 'Exacto', 'Así se dice', 'Perfecto', 'その とおり！'];
 
 export function Session({
   exercises,
   kind,
   lessonId,
   color,
+  title,
   onExit,
 }: {
+  title?: string;
   exercises: Exercise[];
   kind: SessionResult['kind'];
   lessonId?: string;
   color?: string;
   onExit: () => void;
 }) {
-  const { finishSession } = useStore();
+  const { finishSession, progress, audioOn, pauseAudio, resumeAudio } = useStore();
   const [queue, setQueue] = useState<Item[]>(() => exercises.map((ex, origin) => ({ ex, origin, retry: false })));
   const [pos, setPos] = useState(0);
   const [value, setValue] = useState<unknown>(null);
@@ -39,9 +41,16 @@ export function Session({
   const [summary, setSummary] = useState<SessionSummary | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [partial, setPartial] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
   const stats = useRef({ graded: 0, mistakes: 0, phrases: {} as Record<string, PhraseStat> });
   const startedAt = useRef(Date.now());
   const praise = useMemo(() => PRAISE[Math.floor(Math.random() * PRAISE.length)], [pos]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const item = queue[pos];
   const self = item ? SELF_GRADED.includes(item.ex.type) : false;
@@ -103,30 +112,55 @@ export function Session({
     }
   };
 
-  if (summary) return <Complete summary={summary} kind={kind} seconds={Math.round((Date.now() - startedAt.current) / 1000)} onContinue={onExit} />;
+  /** Pausa el audio y cambia las escuchas pendientes (incluida la actual) por lectura. */
+  const skipAudio = () => {
+    pauseAudio();
+    if (status === 'answering') setValue(null);
+    setQueue((q) => q.map((it, i) => (i >= pos ? { ...it, ex: withoutAudio(it.ex) } : it)));
+    setToast(`Audio en pausa durante ${AUDIO_PAUSE_MINUTES} minutos. Las escuchas pasan a ser de lectura.`);
+  };
+
+  if (summary) return <Complete summary={summary} kind={kind} title={title} seconds={Math.round((Date.now() - startedAt.current) / 1000)} onContinue={onExit} />;
   if (!item) return null;
 
   const solution = status === 'wrong' ? solutionOf(item.ex) : null;
   const meaning =
-    status === 'correct' && (item.ex.type === 'build' || item.ex.type === 'fill' || item.ex.type === 'listen' || item.ex.type === 'pickMeaning')
-      ? 'line' in item.ex
-        ? item.ex.line.es
-        : null
+    status === 'correct' && (item.ex.type === 'build' || item.ex.type === 'fill' || item.ex.type === 'listen' || item.ex.type === 'pickMeaning') && 'line' in item.ex
+      ? item.ex.line.es
       : null;
 
   return (
-    <div className="session" style={{ ['--accent' as string]: color ?? 'var(--green)' }}>
+    <div className="session" style={{ ['--unit' as string]: color ?? 'var(--shu)' }}>
       <header className="session-top">
         <button type="button" className="icon-btn" aria-label="Salir" onClick={() => setConfirmExit(true)}>
           ✕
         </button>
-        <ProgressBar value={(done.size + (item.retry ? 0 : partial)) / exercises.length} />
+        <Segments total={exercises.length} done={done.size} partial={item.retry ? 0 : partial} />
+        {progress.settings.voice && (
+          <button
+            type="button"
+            className={`icon-btn audio-toggle ${audioOn ? '' : 'off'}`}
+            aria-label={audioOn ? 'No puedo escuchar ahora' : 'Reactivar audio'}
+            title={audioOn ? 'No puedo escuchar ahora' : 'Reactivar audio'}
+            onClick={() => {
+              if (audioOn) skipAudio();
+              else {
+                resumeAudio();
+                setToast('Audio reactivado.');
+              }
+            }}
+          >
+            {audioOn ? <SpeakerIcon /> : <MutedIcon />}
+          </button>
+        )}
       </header>
 
+      {toast && <div className="toast">{toast}</div>}
+
       <main className="session-body">
-        {item.retry && status === 'answering' && <div className="retry-tag">🔁 Fallo anterior</div>}
+        {item.retry && status === 'answering' && <div className="retry-tag">Otra vez · la fallaste antes</div>}
         <ExerciseView
-          key={pos}
+          key={`${pos}-${item.ex.type}`}
           ex={item.ex}
           locked={status !== 'answering'}
           value={value}
@@ -135,33 +169,40 @@ export function Session({
             stats.current.mistakes++;
           }}
           onProgress={setPartial}
+          onSkipAudio={skipAudio}
         />
       </main>
 
       <footer className={`session-foot ${status}`}>
         {status === 'correct' && (
-          <div className="verdict">
-            <strong>✓ {praise}</strong>
-            {meaning && <span>{meaning}</span>}
+          <div className="verdict verdict-ok">
+            <span className="mark" lang="ja">◯</span>
+            <div>
+              <strong>{praise}</strong>
+              {meaning && <span>{meaning}</span>}
+            </div>
           </div>
         )}
         {status === 'wrong' && (
-          <div className="verdict">
-            <strong>✗ Respuesta correcta:</strong>
-            {typeof solution === 'string' ? (
-              <span>{solution}</span>
-            ) : solution ? (
-              <span className="verdict-line">
-                <JpLine line={solution} size="sm" />
-                <em>{solution.es}</em>
-              </span>
-            ) : null}
-            <small>La repetirás al final.</small>
+          <div className="verdict verdict-bad">
+            <span className="mark" lang="ja">✕</span>
+            <div>
+              <strong>Se dice así:</strong>
+              {typeof solution === 'string' ? (
+                <span>{solution}</span>
+              ) : solution ? (
+                <span className="verdict-line">
+                  <JpLine line={solution} size="sm" />
+                  <em>{solution.es}</em>
+                </span>
+              ) : null}
+              <small>Volverá a salir antes de terminar.</small>
+            </div>
           </div>
         )}
         <button
           type="button"
-          className={`btn btn-primary btn-block ${status === 'wrong' ? 'btn-danger' : ''}`}
+          className={`btn btn-block ${status === 'correct' ? 'btn-ok' : status === 'wrong' ? 'btn-bad' : 'btn-ink'}`}
           disabled={!ready}
           onClick={status === 'answering' ? check : advance}
         >
@@ -171,11 +212,10 @@ export function Session({
 
       {confirmExit && (
         <Sheet onClose={() => setConfirmExit(false)}>
-          <div className="sheet-emoji">🥺</div>
-          <h3>¿Seguro que quieres salir?</h3>
-          <p className="muted">Perderás el progreso de esta lección.</p>
-          <button type="button" className="btn btn-primary btn-block" onClick={() => setConfirmExit(false)}>
-            Seguir aprendiendo
+          <h3>¿Bajarte en esta estación?</h3>
+          <p className="muted">Si sales ahora, perderás el progreso de esta lección.</p>
+          <button type="button" className="btn btn-ink btn-block" onClick={() => setConfirmExit(false)}>
+            Seguir con la lección
           </button>
           <button type="button" className="btn btn-ghost btn-block danger-text" onClick={onExit}>
             Salir

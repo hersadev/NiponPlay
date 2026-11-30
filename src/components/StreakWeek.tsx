@@ -1,7 +1,7 @@
 import { addDays, dayKey, weekdayLetter } from '../engine/dates';
 import { useStore } from '../state/store';
 
-/** Últimos 7 días: llama si se practicó, escudo si lo salvó un protector. */
+/** Últimos 7 días: sello rojo si se practicó, omamori si lo salvó un amuleto. */
 export function StreakWeek() {
   const { progress } = useStore();
   const today = dayKey();
@@ -12,9 +12,11 @@ export function StreakWeek() {
         const xp = progress.dayXp[d] ?? 0;
         const frozen = progress.streak.frozenDays.includes(d);
         return (
-          <div key={d} className={`week-day ${d === today ? 'today' : ''}`}>
+          <div key={d} className={`week-day ${d === today ? 'week-today' : ''}`}>
+            <span className={`week-dot ${xp > 0 ? 'on' : frozen ? 'frozen' : ''}`} lang="ja">
+              {xp > 0 ? '済' : frozen ? '守' : ''}
+            </span>
             <span className="week-letter">{weekdayLetter(d)}</span>
-            <span className={`week-dot ${xp > 0 ? 'on' : frozen ? 'frozen' : ''}`}>{xp > 0 ? '🔥' : frozen ? '🛡️' : ''}</span>
           </div>
         );
       })}

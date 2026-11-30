@@ -18,12 +18,14 @@ export interface ExerciseProps<T extends Exercise['type'] = Exercise['type']> {
   onMistake: () => void;
   /** Avance dentro de un ejercicio largo (0–1), para la barra de progreso. */
   onProgress?: (v: number) => void;
+  /** «No puedo escuchar ahora»: pausa el audio y cambia la escucha por lectura. */
+  onSkipAudio?: () => void;
 }
 
 function useAutoSpeak(line: Line | null) {
-  const { progress } = useStore();
+  const { audioOn } = useStore();
   useEffect(() => {
-    if (!line || !progress.settings.voice) return;
+    if (!line || !audioOn) return;
     const t = setTimeout(() => speakLine(line), 250);
     return () => clearTimeout(t);
     // Solo al mostrar el ejercicio.
@@ -43,7 +45,7 @@ export function IntroEx({ ex }: ExerciseProps<'intro'>) {
   useAutoSpeak(ex.phrase);
   return (
     <div className="ex ex-intro">
-      <div className="ex-kicker">✨ Frase nueva</div>
+      <div className="ex-kicker"><span lang="ja">新</span> Frase nueva</div>
       <div className="intro-card">
         <SpeakButton line={ex.phrase} big />
         <JpLine line={ex.phrase} size="xl" />
@@ -106,7 +108,7 @@ export function PickJapaneseEx({ ex, locked, value, onChange }: ExerciseProps<'p
   );
 }
 
-export function ListenEx({ ex, locked, value, onChange }: ExerciseProps<'listen'>) {
+export function ListenEx({ ex, locked, value, onChange, onSkipAudio }: ExerciseProps<'listen'>) {
   useAutoSpeak(ex.line);
   return (
     <div className="ex">
@@ -120,6 +122,11 @@ export function ListenEx({ ex, locked, value, onChange }: ExerciseProps<'listen'
         </button>
       </div>
       <JpOptions options={ex.options} answer={ex.answer} value={value} locked={locked} onChange={onChange} speakOnTap={false} />
+      {!locked && onSkipAudio && (
+        <button type="button" className="skip-audio" onClick={onSkipAudio}>
+          <MutedIcon /> No puedo escuchar ahora
+        </button>
+      )}
     </div>
   );
 }
@@ -411,6 +418,14 @@ export function ExerciseView(props: ExerciseProps) {
     case 'respond': return <RespondEx {...(props as ExerciseProps<'respond'>)} />;
     case 'conversation': return <ConversationEx {...(props as ExerciseProps<'conversation'>)} />;
   }
+}
+
+export function MutedIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+      <path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm13.6 3 2.7-2.7-1.1-1.1-2.7 2.7-2.7-2.7-1.1 1.1 2.7 2.7-2.7 2.7 1.1 1.1 2.7-2.7 2.7 2.7 1.1-1.1z" />
+    </svg>
+  );
 }
 
 /** Texto para el panel de solución. */

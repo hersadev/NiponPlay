@@ -13,6 +13,20 @@ export function levelProgress(xp: number): [number, number] {
   return [xp - xpForLevel(n), xpForLevel(n + 1) - xpForLevel(n)];
 }
 
+const DAN = ['初段', '二段', '三段', '四段', '五段', '六段', '七段', '八段', '九段', '十段'];
+const KYU_READ = ['jukkyū', 'kyūkyū', 'hachikyū', 'nanakyū', 'rokkyū', 'gokyū', 'yonkyū', 'sankyū', 'nikyū', 'ikkyū'];
+const DAN_READ = ['shodan', 'nidan', 'sandan', 'yondan', 'godan', 'rokudan', 'nanadan', 'hachidan', 'kudan', 'jūdan'];
+
+/**
+ * Rango al estilo de las artes marciales y los exámenes japoneses:
+ * se empieza en 10級 (kyū) y se baja hasta 1級; después vienen los 段 (dan).
+ */
+export function rankOf(level: number): { jp: string; ro: string } {
+  if (level <= 10) return { jp: `${11 - level}級`, ro: KYU_READ[level - 1] };
+  const d = Math.min(level - 11, DAN.length - 1);
+  return { jp: DAN[d], ro: DAN_READ[d] };
+}
+
 export const XP = {
   learn: 10,
   conversation: 15,

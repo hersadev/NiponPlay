@@ -1,24 +1,28 @@
 import { useRef, useState } from 'react';
 import { StreakWeek } from '../components/StreakWeek';
-import { ProgressBar, Sheet } from '../components/ui';
+import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from '../components/ui';
 import { VoiceCheck } from '../components/VoiceCheck';
 import { LESSONS, learnedPhrases } from '../data';
 import { dayKey } from '../engine/dates';
 import { GOALS, initialProgress, type Settings } from '../engine/progress';
+import { practicedToday } from '../engine/streak';
 import { MAX_FREEZES, visibleStreak } from '../engine/streak';
-import { levelOf, levelProgress } from '../engine/xp';
+import { levelOf, levelProgress, rankOf } from '../engine/xp';
 import { isStandalone, useInstallPrompt } from '../services/install';
 import { exportProgress, importProgress } from '../services/storage';
 import { useStore } from '../state/store';
 
 export function Profile() {
-  const { progress, update } = useStore();
+  const { progress, update, audioOn, resumeAudio } = useStore();
+  const paused = progress.settings.voice && !audioOn;
   const install = useInstallPrompt();
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const level = levelOf(progress.xp);
+  const rank = rankOf(level);
+  const nextRank = rankOf(level + 1);
   const [inLevel, levelSize] = levelProgress(progress.xp);
   const done = Object.keys(progress.completed).length;
   const setSetting = <K extends keyof Settings>(k: K, v: Settings[K]) => update((p) => ({ ...p, settings: { ...p.settings, [k]: v } }));
@@ -26,29 +30,32 @@ export function Profile() {
   return (
     <div className="page">
       <div className="card profile-head">
-        <div className="avatar-big">🧑‍🎓</div>
+        <span className="rank-seal" lang="ja">{rank.jp}</span>
         <div className="grow">
+          <small className="muted">Rango actual · {rank.ro}</small>
           <h2>Nivel {level}</h2>
-          <ProgressBar value={inLevel / levelSize} color="var(--gold)" />
+          <ProgressBar value={inLevel / levelSize} />
           <small className="muted">
-            {inLevel}/{levelSize} XP para el nivel {level + 1}
+            {inLevel}/{levelSize} puntos para <span lang="ja">{nextRank.jp}</span>
           </small>
         </div>
       </div>
 
-      <div className="stat-grid">
-        <div className="stat"><span>🔥</span><strong>{visibleStreak(progress.streak, dayKey())}</strong><small>Racha actual</small></div>
-        <div className="stat"><span>🏅</span><strong>{progress.streak.best}</strong><small>Mejor racha</small></div>
-        <div className="stat"><span>⚡</span><strong>{progress.xp}</strong><small>XP total</small></div>
-        <div className="stat"><span>📚</span><strong>{done}/{LESSONS.length}</strong><small>Lecciones</small></div>
-        <div className="stat"><span>💬</span><strong>{learnedPhrases(progress.completed).length}</strong><small>Frases</small></div>
-        <div className="stat"><span>🛡️</span><strong>{progress.streak.freezes}/{MAX_FREEZES}</strong><small>Protectores</small></div>
-      </div>
+      <dl className="stat-list">
+        <div><dt>Racha actual</dt><dd><StreakBadge days={visibleStreak(progress.streak, dayKey())} active={practicedToday(progress.streak, dayKey())} /></dd></div>
+        <div><dt>Mejor racha</dt><dd>{progress.streak.best} {progress.streak.best === 1 ? "día" : "días"}</dd></div>
+        <div><dt>Puntos</dt><dd>{progress.xp}</dd></div>
+        <div><dt>Lecciones</dt><dd>{done}/{LESSONS.length}</dd></div>
+        <div><dt>Frases aprendidas</dt><dd>{learnedPhrases(progress.completed).length}</dd></div>
+        <div><dt>Omamori</dt><dd><OmamoriIcon /> {progress.streak.freezes}/{MAX_FREEZES}</dd></div>
+      </dl>
 
       <div className="card">
         <h3>Esta semana</h3>
         <StreakWeek />
-        <p className="muted small">Cada 7 días de racha ganas un protector 🛡️: si un día no practicas, se gasta solo y tu racha sigue viva.</p>
+        <p className="muted small">
+          Cada 7 días seguidos ganas un <b>omamori</b>, un amuleto japonés de la suerte. Si un día no practicas, se gasta solo y la racha sigue viva.
+        </p>
       </div>
 
       <div className="card">
@@ -57,7 +64,7 @@ export function Profile() {
           {GOALS.map((g) => (
             <button key={g.xp} type="button" className={`goal-opt ${progress.dailyGoal === g.xp ? 'selected' : ''}`} onClick={() => update((p) => ({ ...p, dailyGoal: g.xp }))}>
               <strong>{g.label}</strong>
-              <small>{g.xp} XP · {g.detail}</small>
+              <small>{g.xp} puntos · {g.detail}</small>
             </button>
           ))}
         </div>
@@ -67,6 +74,15 @@ export function Profile() {
         <h3>Ajustes</h3>
         <Toggle label="Mostrar romaji" detail="La lectura en letras latinas bajo el japonés" checked={progress.settings.romaji} onChange={(v) => setSetting('romaji', v)} />
         <Toggle label="Voz japonesa" detail="Leer en voz alta frases y ejercicios de escucha" checked={progress.settings.voice} onChange={(v) => setSetting('voice', v)} />
+        {paused && (
+          <div className="paused-line">
+            <span>
+              Audio en pausa hasta las{' '}
+              {new Date(progress.settings.audioPausedUntil).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={resumeAudio}>Reactivar</button>
+          </div>
+        )}
         {progress.settings.voice && (
           <label className="setting">
             <span>
@@ -84,14 +100,14 @@ export function Profile() {
       <div className="card">
         <h3>App y datos</h3>
         {install ? (
-          <button type="button" className="btn btn-primary btn-block" onClick={install}>📲 Instalar en este dispositivo</button>
+          <button type="button" className="btn btn-ink btn-block" onClick={install}>Instalar en este dispositivo</button>
         ) : (
           <p className="muted small">{isStandalone() ? '✓ NiponPlay está instalada en este dispositivo.' : 'Para instalarla, abre el menú ⋮ de Chrome y elige «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p>
         )}
         <p className="muted small">Tu progreso se guarda solo en este dispositivo. Haz una copia si vas a cambiar de móvil.</p>
         <div className="row">
-          <button type="button" className="btn btn-secondary grow" onClick={() => exportProgress(progress)}>⬇️ Exportar</button>
-          <button type="button" className="btn btn-secondary grow" onClick={() => fileRef.current?.click()}>⬆️ Importar</button>
+          <button type="button" className="btn btn-secondary grow" onClick={() => exportProgress(progress)}>Exportar copia</button>
+          <button type="button" className="btn btn-secondary grow" onClick={() => fileRef.current?.click()}>Importar copia</button>
         </div>
         <input
           ref={fileRef}
@@ -119,10 +135,9 @@ export function Profile() {
 
       {confirmReset && (
         <Sheet onClose={() => setConfirmReset(false)}>
-          <div className="sheet-emoji">⚠️</div>
           <h3>¿Borrar todo el progreso?</h3>
-          <p className="muted">Perderás XP, rachas y logros. No se puede deshacer.</p>
-          <button type="button" className="btn btn-primary btn-block" onClick={() => setConfirmReset(false)}>Cancelar</button>
+          <p className="muted">Perderás puntos, rachas y sellos. No se puede deshacer.</p>
+          <button type="button" className="btn btn-ink btn-block" onClick={() => setConfirmReset(false)}>Cancelar</button>
           <button
             type="button"
             className="btn btn-ghost btn-block danger-text"

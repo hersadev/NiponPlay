@@ -56,8 +56,8 @@ function TokenView({ t, showRo }: { t: Token; showRo: boolean }) {
 export const romajiOf = roText;
 
 export function SpeakButton({ line, big, autoplay }: { line: Line; big?: boolean; autoplay?: boolean }) {
-  const { progress } = useStore();
-  if (!progress.settings.voice) return null;
+  const { audioOn } = useStore();
+  if (!audioOn) return null;
   return (
     <span className={`speak ${big ? 'speak-big' : ''}`}>
       <button type="button" className="speak-btn" aria-label="Escuchar" onClick={() => speakLine(line)} data-autoplay={autoplay ? '1' : undefined}>
@@ -120,6 +120,50 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
       <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog">
         {children}
       </div>
+    </div>
+  );
+}
+
+/** Sello rojo al estilo hanko con uno o dos kanji. */
+export function Hanko({ text, size = 64, tone = 'shu', animate }: { text: string; size?: number; tone?: 'shu' | 'ai' | 'muted'; animate?: boolean }) {
+  return (
+    <span className={`hanko hanko-${tone} ${animate ? 'hanko-in' : ''}`} style={{ width: size, height: size, fontSize: size / (text.length > 1 ? 2.6 : 1.8) }} lang="ja">
+      {text}
+    </span>
+  );
+}
+
+/** Racha: el kanji 連 (consecutivo) y el número de días. */
+export function StreakBadge({ days, active }: { days: number; active: boolean }) {
+  return (
+    <span className={`streak-badge ${active ? 'on' : ''}`} title="Días seguidos">
+      <span className="streak-kanji" lang="ja">連</span>
+      <b>{days}</b>
+    </span>
+  );
+}
+
+/** Amuleto omamori: protege la racha un día sin practicar. */
+export function OmamoriIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 20 28" width={size * 0.72} height={size} aria-hidden="true" className="omamori">
+      <path d="M10 1.5c-1.6 0-2.6 1-2.6 2.3 0 .8.4 1.4 1 1.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10 1.5c1.6 0 2.6 1 2.6 2.3 0 .8-.4 1.4-1 1.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M4 9.5 10 6l6 3.5V25a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 25z" fill="var(--ai)" />
+      <rect x="7" y="12" width="6" height="10" rx="1" fill="none" stroke="#f5e6c4" strokeWidth="1" />
+    </svg>
+  );
+}
+
+/** Barra de progreso por tramos: un tramo por ejercicio. */
+export function Segments({ total, done, partial = 0 }: { total: number; done: number; partial?: number }) {
+  return (
+    <div className="segments" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className="segment">
+          <span className="segment-fill" style={{ width: i < done ? '100%' : i === done ? `${Math.round(partial * 100)}%` : '0%' }} />
+        </span>
+      ))}
     </div>
   );
 }

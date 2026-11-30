@@ -3,8 +3,8 @@
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const RED = [229, 56, 59];
-const BG = [255, 255, 255];
+const RED = [200, 57, 43];
+const BG = [245, 240, 230];
 
 function crc32(buf) {
   let c, crc = 0xffffffff;

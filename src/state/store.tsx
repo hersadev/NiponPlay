@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applySession, reconcileOnOpen, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
+import { applySession, audioActive, AUDIO_PAUSE_MINUTES, reconcileOnOpen, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
 import { configureFeedback } from '../services/feedback';
 import { configureSpeech } from '../services/speech';
 import { loadProgress, requestPersistence, saveProgress } from '../services/storage';
@@ -15,6 +15,11 @@ interface Store {
   finishSession: (r: SessionResult) => SessionSummary;
   notice: Notice | null;
   dismissNotice: () => void;
+  /** Voz activada y no en pausa. */
+  audioOn: boolean;
+  /** «No puedo escuchar ahora»: silencia el audio durante un rato. */
+  pauseAudio: () => void;
+  resumeAudio: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -24,7 +29,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress>(boot.progress);
   const ref = useRef(progress);
   const [notice, setNotice] = useState<Notice | null>(() => {
-    if (boot.usedFreezes) return { emoji: '🛡️', text: `Un protector ha salvado tu racha (${boot.usedFreezes} día${boot.usedFreezes > 1 ? 's' : ''} sin practicar).` };
+    if (boot.usedFreezes) return { emoji: '⛩️', text: `Tu omamori ha protegido la racha (${boot.usedFreezes} día${boot.usedFreezes > 1 ? 's' : ''} sin practicar).` };
     if (boot.lost > 1) return { emoji: '🥲', text: `Has perdido tu racha de ${boot.lost} días. ¡Empieza una nueva hoy!` };
     return null;
   });
@@ -34,16 +39,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveProgress(progress);
   }, [progress]);
 
+  // Reloj para que la pausa de audio termine sola aunque la app siga abierta.
+  const [now, setNow] = useState(() => Date.now());
+  const audioOn = audioActive(progress.settings, now);
   useEffect(() => {
-    configureSpeech({ enabled: progress.settings.voice, rate: progress.settings.rate });
+    const wait = progress.settings.audioPausedUntil - Date.now();
+    if (wait <= 0) return;
+    const t = setTimeout(() => setNow(Date.now()), wait + 500);
+    return () => clearTimeout(t);
+  }, [progress.settings.audioPausedUntil]);
+
+  useEffect(() => {
+    configureSpeech({ enabled: audioOn, rate: progress.settings.rate });
     configureFeedback({ sfx: progress.settings.sfx, vibrate: progress.settings.vibrate });
-  }, [progress.settings]);
+  }, [progress.settings, audioOn]);
 
   useEffect(() => {
     void requestPersistence();
     // Si la app se queda abierta de un día para otro, la racha se revisa al volver.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
+      setNow(Date.now());
       const r = reconcileOnOpen(ref.current);
       if (r.progress !== ref.current) setProgress(r.progress);
     };
@@ -60,9 +76,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return summary;
   }, []);
 
+  const pauseAudio = useCallback(() => {
+    const until = Date.now() + AUDIO_PAUSE_MINUTES * 60_000;
+    window.speechSynthesis?.cancel();
+    setNow(Date.now());
+    setProgress((p) => ({ ...p, settings: { ...p.settings, audioPausedUntil: until } }));
+  }, []);
+  const resumeAudio = useCallback(() => {
+    setNow(Date.now());
+    setProgress((p) => ({ ...p, settings: { ...p.settings, audioPausedUntil: 0, voice: true } }));
+  }, []);
+
   const value = useMemo(
-    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null) }),
-    [progress, update, finishSession, notice],
+    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio }),
+    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

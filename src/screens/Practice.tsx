@@ -28,12 +28,12 @@ export function Practice() {
       {tab === 'repaso' && (
         <>
           <div className="card hero-card">
-            <div className="big-emoji">🧠</div>
+            <span className="page-kanji big" lang="ja">復習</span>
             <h2>Repaso inteligente</h2>
             <p className="muted">
               Una sesión corta con las frases que más te cuestan y las que hace tiempo que no ves. Cuenta para tu racha.
             </p>
-            <button type="button" className="btn btn-primary btn-block" disabled={!canPractice} onClick={() => navigate('/practica/sesion')}>
+            <button type="button" className="btn btn-ink btn-block" disabled={!canPractice} onClick={() => navigate('/practica/sesion')}>
               {canPractice ? 'Empezar repaso' : 'Completa tu primera lección'}
             </button>
           </div>

@@ -1,7 +1,11 @@
 # NiponPlay
 
-Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, rachas diarias y logros.
-Pensada para Android: se instala como app desde el navegador y funciona sin conexión.
+Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, rachas diarias y un
+cuaderno de sellos. Pensada para Android: se instala como app desde el navegador y funciona sin conexión.
+
+La ruta de aprendizaje es un plano de metro: cada unidad es una **línea** (A, B, C…) y cada lección
+una **estación** numerada (A01, A02…). La estética es japonesa: papel washi, tinta, bermellón e
+índigo, corrección con ◯ / ✕, sellos *hanko* al terminar y rangos 級 / 段.
 
 ```bash
 npm install
@@ -49,6 +53,13 @@ Instalar datos de voz → Japonés**.
 Sin voz japonesa la app funciona igual, solo desaparecen los ejercicios de escucha. Los efectos de
 acierto y fallo se sintetizan con Web Audio, y al fallar el móvil vibra.
 
+### No puedo escuchar ahora
+
+En los ejercicios de escucha hay un botón **«No puedo escuchar ahora»**, y en la cabecera de cada
+lección un altavoz que hace lo mismo. Pausa el audio durante 60 minutos y convierte las escuchas
+pendientes en ejercicios de lectura con las mismas opciones, así no se pierde progreso. El audio
+vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
+
 ## Cómo se aprende
 
 7 unidades orientadas a situaciones, cada una con 4 lecciones y una **conversación** final:
@@ -85,11 +96,14 @@ Un fallo vuelve al final de la lección hasta acertarlo.
 
 ### Progreso
 
-- **XP**: 10 por lección, 15 por conversación, 8 por repaso, +5 si no hay fallos. El nivel sube con la XP.
-- **Objetivo diario** configurable (10, 20, 30 o 50 XP).
-- **Racha**: días seguidos con al menos una lección. Cada 7 días se gana un **protector** (máx. 2)
-  que se gasta solo si un día no practicas.
-- **Logros**: 17, desde la primera lección hasta completar todas las unidades.
+- **Puntos**: 10 por lección, 15 por conversación, 8 por repaso, +5 si no hay fallos.
+- **Rango**: los puntos suben de nivel, y cada nivel es un rango como en las artes marciales:
+  de 10級 (*jukkyū*) a 1級 y después 初段 (*shodan*), 二段…
+- **Objetivo diario** configurable: 10, 20, 30 o 50 puntos.
+- **Racha (連)**: días seguidos con al menos una lección; cada día practicado queda sellado con 済.
+  Cada 7 días se gana un **omamori** (amuleto, máx. 2) que se gasta solo si un día no practicas.
+- **Cuaderno de sellos**: 17 sellos, desde la primera lección hasta completar todas las líneas.
+- **Final de lección**: un billete (乗車券) con puntos, precisión y tiempo, sellado con 合格 o 満点.
 - **Repaso inteligente**: prioriza las frases con más fallos y las menos vistas.
 
 Todo se guarda en el propio dispositivo (`localStorage`). Desde el perfil se puede exportar e
@@ -120,11 +134,11 @@ tienen una única respuesta válida y simula el recorrido completo con rachas y 
 ```
 src/
 ├── data/          contenido: unidades, logros, notación de frases
-├── engine/        lógica pura: generador de ejercicios, rachas, XP, progreso
+├── engine/        lógica pura: generador de ejercicios, rachas, puntos, progreso
 ├── services/      voz, sonidos, guardado, instalación y service worker
 ├── state/         estado global y rutas (#/leccion/u1-l1…)
 ├── components/    ejercicios y piezas de interfaz
-└── screens/       camino, lección, práctica, logros, perfil, guía, bienvenida
+└── screens/       ruta, lección, repaso, sellos, perfil, guía, bienvenida
 ```
 
 React + TypeScript + Vite, sin más dependencias en producción.

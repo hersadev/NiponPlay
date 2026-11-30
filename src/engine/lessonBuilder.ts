@@ -213,6 +213,12 @@ export const buildLessonById = (id: string, opts: BuildOptions) => {
   return lesson ? buildLesson(lesson, opts) : [];
 };
 
+/** Convierte un ejercicio de escucha en uno de lectura con las mismas opciones. */
+export function withoutAudio(ex: Exercise): Exercise {
+  if (ex.type !== 'listen') return ex;
+  return { type: 'pickJapanese', es: ex.line.es, options: ex.options, answer: ex.answer, phraseId: ex.phraseId };
+}
+
 /** Comprueba la respuesta de un ejercicio corregible. */
 export function isCorrect(ex: Exercise, value: unknown): boolean {
   switch (ex.type) {

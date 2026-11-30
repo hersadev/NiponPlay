@@ -3,6 +3,7 @@ import { BottomNav, TopBar } from './components/Chrome';
 import { LESSON_UNIT, lessonById, lessonIndex, LESSONS } from './data';
 import { buildLesson, buildPractice } from './engine/lessonBuilder';
 import { hasJapaneseVoice } from './services/speech';
+import { audioActive } from './engine/progress';
 import { goBack, navigate, useRoute } from './state/router';
 import { useStore } from './state/store';
 import { Achievements } from './screens/Achievements';
@@ -46,7 +47,7 @@ function LessonRoute({ id }: { id: string }) {
   const unlocked = lesson && (progress.completed[id] || idx === firstPending);
   // Se genera una vez por visita: si cambiara el progreso a mitad, la lección no se rehace.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const exercises = useMemo(() => (lesson ? buildLesson(lesson, { audio: progress.settings.voice && hasJapaneseVoice() }) : []), [id]);
+  const exercises = useMemo(() => (lesson ? buildLesson(lesson, { audio: audioActive(progress.settings) && hasJapaneseVoice() }) : []), [id]);
 
   if (!lesson || !unlocked) {
     navigate('/', { replace: true });
@@ -59,6 +60,7 @@ function LessonRoute({ id }: { id: string }) {
       kind={lesson.kind}
       lessonId={id}
       color={LESSON_UNIT[id].color}
+      title={lesson.title}
       onExit={() => goBack('/')}
     />
   );
@@ -67,7 +69,7 @@ function LessonRoute({ id }: { id: string }) {
 function PracticeRoute() {
   const { progress } = useStore();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const exercises = useMemo(() => buildPractice(progress.completed, progress.stats, { audio: progress.settings.voice && hasJapaneseVoice() }), []);
+  const exercises = useMemo(() => buildPractice(progress.completed, progress.stats, { audio: audioActive(progress.settings) && hasJapaneseVoice() }), []);
   if (!exercises.length) {
     navigate('/practica', { replace: true });
     return null;

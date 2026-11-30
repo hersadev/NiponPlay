@@ -9,7 +9,15 @@ export interface Settings {
   rate: number;
   sfx: boolean;
   vibrate: boolean;
+  /** Marca de tiempo hasta la que el audio está en pausa («no puedo escuchar ahora»). */
+  audioPausedUntil: number;
 }
+
+/** Minutos que dura la pausa de audio. */
+export const AUDIO_PAUSE_MINUTES = 60;
+
+/** La voz está activada y no en pausa. */
+export const audioActive = (s: Settings, now = Date.now()) => s.voice && now >= (s.audioPausedUntil ?? 0);
 
 export interface LessonRecord {
   times: number;
@@ -46,10 +54,10 @@ export interface Progress {
 }
 
 export const GOALS = [
-  { xp: 10, label: 'Relajado', detail: '1 lección al día' },
-  { xp: 20, label: 'Normal', detail: '2 lecciones al día' },
-  { xp: 30, label: 'Serio', detail: '3 lecciones al día' },
-  { xp: 50, label: 'Intenso', detail: '5 lecciones al día' },
+  { xp: 10, label: 'Paseo', detail: '1 lección al día' },
+  { xp: 20, label: 'Trayecto', detail: '2 lecciones al día' },
+  { xp: 30, label: 'Viaje', detail: '3 lecciones al día' },
+  { xp: 50, label: 'Expedición', detail: '5 lecciones al día' },
 ];
 
 export function initialProgress(): Progress {
@@ -64,7 +72,7 @@ export function initialProgress(): Progress {
     stats: {},
     achievements: {},
     counters: { lessons: 0, perfect: 0, practice: 0, goalDays: 0, early: 0, night: 0 },
-    settings: { romaji: true, voice: true, rate: 0.85, sfx: true, vibrate: true },
+    settings: { romaji: true, voice: true, rate: 0.85, sfx: true, vibrate: true, audioPausedUntil: 0 },
   };
 }
 

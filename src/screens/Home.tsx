@@ -1,137 +1,177 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '../components/ui';
-import { LESSONS, UNITS } from '../data';
-import type { Lesson, Unit } from '../types';
+import { LESSON_UNIT, LESSONS, UNITS } from '../data';
+import { dayKey } from '../engine/dates';
+import type { Lesson } from '../types';
 import { useInstallPrompt } from '../services/install';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 
-/** Desplazamiento horizontal de cada nodo para dibujar un camino en zigzag. */
-const OFFSETS = [0, 44, 70, 44, 0, -44, -70, -44];
+/** Cada unidad es una línea de metro con su letra, y cada lección una estación numerada. */
+const LINE_LETTERS = 'ABCDEFGHIJKLMNOP';
+export const stationCode = (unitIdx: number, lessonIdx: number) => `${LINE_LETTERS[unitIdx]}${String(lessonIdx + 1).padStart(2, '0')}`;
+
+function lessonSubtitle(l: Lesson) {
+  if (l.kind === 'conversation') return `Conversación con ${l.conversation!.partner.name}`;
+  const n = l.phrases?.length ?? 0;
+  return `${n} frases nuevas`;
+}
 
 export function Home() {
   const { progress, notice, dismissNotice } = useStore();
-  const [open, setOpen] = useState<{ lesson: Lesson; unit: Unit; state: 'done' | 'current' | 'locked' } | null>(null);
-  const currentRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState<{ lesson: Lesson; code: string } | null>(null);
+  const currentRef = useRef<HTMLDivElement>(null);
   const install = useInstallPrompt();
   const [hideInstall, setHideInstall] = useState(() => localStorage.getItem('niponplay:hide-install') === '1');
 
   const currentIdx = LESSONS.findIndex((l) => !progress.completed[l.id]);
-  const allDone = currentIdx === -1;
+  const current = currentIdx >= 0 ? LESSONS[currentIdx] : null;
+  const currentUnitIdx = current ? UNITS.indexOf(LESSON_UNIT[current.id]) : -1;
+  const currentCode = current ? stationCode(currentUnitIdx, LESSON_UNIT[current.id].lessons.indexOf(current)) : '';
+  const todayXp = progress.dayXp[dayKey()] ?? 0;
+  const goalPct = Math.min(1, todayXp / progress.dailyGoal);
 
   useEffect(() => {
-    currentRef.current?.scrollIntoView({ block: 'center' });
+    if (Object.keys(progress.completed).length > 0) currentRef.current?.scrollIntoView({ block: 'center' });
+    // Solo al entrar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  let globalIdx = -1;
   return (
     <div className="home">
       {notice && (
-        <div className="notice" onClick={dismissNotice}>
+        <button type="button" className="notice" onClick={dismissNotice}>
           <span>{notice.emoji}</span>
           <p>{notice.text}</p>
-          <button type="button" className="icon-btn" aria-label="Cerrar">✕</button>
-        </div>
+          <span className="icon-btn" aria-hidden="true">✕</span>
+        </button>
       )}
+
+      <section className="today">
+        <div className="today-head">
+          <span className="today-kanji" lang="ja">今日</span>
+          <div className="grow">
+            <div className="today-title">Objetivo de hoy</div>
+            <div className="today-bar">
+              <span style={{ width: `${goalPct * 100}%` }} />
+            </div>
+          </div>
+          <span className={`today-count ${goalPct >= 1 ? 'done' : ''}`}>
+            {todayXp}/{progress.dailyGoal}
+          </span>
+        </div>
+        {current ? (
+          <button type="button" className="next-stop" onClick={() => navigate(`/leccion/${current.id}`)} style={{ ['--unit' as string]: LESSON_UNIT[current.id].color }}>
+            <span className="station-code">{currentCode}</span>
+            <span className="grow">
+              <small>Próxima estación</small>
+              <strong>{current.title}</strong>
+            </span>
+            <span className="next-go">Empezar →</span>
+          </button>
+        ) : (
+          <p className="muted small">Has recorrido todas las líneas. Repasa para no oxidarte.</p>
+        )}
+      </section>
+
       {install && !hideInstall && (
         <div className="install-banner">
-          <span>📲</span>
-          <p>Instala NiponPlay en tu móvil para usarla como una app, incluso sin conexión.</p>
-          <button type="button" className="btn btn-primary btn-sm" onClick={install}>Instalar</button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Ocultar"
-            onClick={() => {
-              localStorage.setItem('niponplay:hide-install', '1');
-              setHideInstall(true);
-            }}
-          >
-            ✕
-          </button>
+          <p>Instala NiponPlay en tu móvil para abrirla como una app, incluso sin conexión.</p>
+          <div className="row">
+            <button type="button" className="btn btn-ink btn-sm" onClick={install}>Instalar</button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                localStorage.setItem('niponplay:hide-install', '1');
+                setHideInstall(true);
+              }}
+            >
+              Ahora no
+            </button>
+          </div>
         </div>
       )}
 
       {UNITS.map((unit, ui) => {
-        const unitDone = unit.lessons.every((l) => progress.completed[l.id]);
+        const doneCount = unit.lessons.filter((l) => progress.completed[l.id]).length;
         return (
-          <section key={unit.id} className="unit" style={{ ['--unit' as string]: unit.color }}>
-            <div className="unit-banner">
-              <div>
-                <div className="unit-kicker">Unidad {ui + 1} {unitDone && '· ✓'}</div>
-                <h2 className="unit-title">{unit.title}</h2>
-                <div className="unit-jp" lang="ja">{unit.titleJp}</div>
-                <p className="unit-desc">{unit.description}</p>
+          <section key={unit.id} className="line" style={{ ['--unit' as string]: unit.color }}>
+            <header className="line-head">
+              <span className="line-badge">{LINE_LETTERS[ui]}</span>
+              <div className="grow">
+                <div className="line-name">
+                  Línea {LINE_LETTERS[ui]} · <span lang="ja">{unit.titleJp}</span>
+                </div>
+                <h2>{unit.title}</h2>
+                <p className="muted small">{unit.description}</p>
               </div>
-              <button type="button" className="guide-btn" onClick={() => navigate(`/guia/${unit.id}`)}>
-                📖<span>Guía</span>
+              <button type="button" className="guide-link" onClick={() => navigate(`/guia/${unit.id}`)}>
+                Guía
               </button>
+            </header>
+            <div className="line-progress muted small">
+              {doneCount}/{unit.lessons.length} estaciones
             </div>
 
-            <div className="path">
+            <ol className="stations">
               {unit.lessons.map((lesson, li) => {
-                globalIdx++;
-                const idx = globalIdx;
+                const idx = LESSONS.indexOf(lesson);
                 const state = progress.completed[lesson.id] ? 'done' : idx === currentIdx ? 'current' : 'locked';
+                const code = stationCode(ui, li);
                 const isConv = lesson.kind === 'conversation';
                 return (
-                  <div key={lesson.id} className="node-wrap" style={{ transform: `translateX(${OFFSETS[li % OFFSETS.length]}px)` }}>
-                    {state === 'current' && <div className="node-bubble">{idx === 0 ? '¡EMPIEZA!' : 'SIGUIENTE'}</div>}
-                    <button
-                      ref={state === 'current' ? currentRef : undefined}
-                      type="button"
-                      className={`node node-${state} ${isConv ? 'node-conv' : ''}`}
-                      onClick={() => setOpen({ lesson, unit, state })}
-                      aria-label={lesson.title}
-                    >
-                      {state === 'locked' ? '🔒' : state === 'done' ? (isConv ? '💬' : '✓') : isConv ? '💬' : '★'}
-                    </button>
-                  </div>
+                  <li key={lesson.id} className={`station station-${state} ${isConv ? 'station-conv' : ''}`}>
+                    <div ref={state === 'current' ? currentRef : undefined} className="station-row">
+                      <span className="station-dot" aria-hidden="true">
+                        {state === 'done' ? '✓' : ''}
+                      </span>
+                      <button
+                        type="button"
+                        className="station-body"
+                        disabled={state === 'locked'}
+                        onClick={() => (state === 'current' ? navigate(`/leccion/${lesson.id}`) : setOpen({ lesson, code }))}
+                      >
+                        <span className="station-code">{code}</span>
+                        <span className="grow">
+                          <strong>{lesson.title}</strong>
+                          <small>{lessonSubtitle(lesson)}</small>
+                        </span>
+                        {state === 'current' && <span className="station-go">Empezar</span>}
+                        {state === 'done' && <span className="station-best">{Math.round(progress.completed[lesson.id].best * 100)}%</span>}
+                        {state === 'locked' && <span className="station-lock" aria-label="Bloqueada">—</span>}
+                      </button>
+                    </div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           </section>
         );
       })}
 
-      {allDone && (
-        <div className="all-done">
-          <div className="big-emoji">🎌</div>
-          <h2>¡Has completado todo el camino!</h2>
-          <p className="muted">Sigue practicando para no oxidarte. Pronto habrá unidades nuevas.</p>
-        </div>
-      )}
-
       {open && (
         <Sheet onClose={() => setOpen(null)}>
-          <div className="sheet-kicker" style={{ color: open.unit.color }}>
-            {open.lesson.kind === 'conversation' ? '💬 Conversación' : '★ Lección'} · {open.unit.title}
+          <div className="sheet-kicker" style={{ color: LESSON_UNIT[open.lesson.id].color }}>
+            {open.code} · {open.lesson.kind === 'conversation' ? 'Conversación' : 'Lección'}
           </div>
           <h3>{open.lesson.title}</h3>
-          {open.lesson.kind === 'conversation' && open.lesson.conversation && <p className="muted">{open.lesson.conversation.scene}</p>}
-          {open.state === 'locked' ? (
-            <p className="muted">🔒 Completa las lecciones anteriores para desbloquearla.</p>
-          ) : (
-            <>
-              {open.state === 'done' && (
-                <p className="muted">
-                  Completada {progress.completed[open.lesson.id].times} {progress.completed[open.lesson.id].times === 1 ? 'vez' : 'veces'} · mejor precisión{' '}
-                  {Math.round(progress.completed[open.lesson.id].best * 100)}%
-                </p>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary btn-block"
-                style={{ ['--accent' as string]: open.unit.color }}
-                onClick={() => {
-                  setOpen(null);
-                  navigate(`/leccion/${open.lesson.id}`);
-                }}
-              >
-                {open.state === 'done' ? 'Repetir' : 'Empezar'}
-              </button>
-            </>
-          )}
+          {open.lesson.kind === 'conversation' && <p className="muted">{open.lesson.conversation!.scene}</p>}
+          <p className="muted small">
+            Completada {progress.completed[open.lesson.id]?.times ?? 0}{' '}
+            {progress.completed[open.lesson.id]?.times === 1 ? 'vez' : 'veces'} · mejor precisión{' '}
+            {Math.round((progress.completed[open.lesson.id]?.best ?? 0) * 100)}%
+          </p>
+          <button
+            type="button"
+            className="btn btn-ink btn-block"
+            onClick={() => {
+              setOpen(null);
+              navigate(`/leccion/${open.lesson.id}`);
+            }}
+          >
+            Repetir lección
+          </button>
         </Sheet>
       )}
     </div>
