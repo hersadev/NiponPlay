@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { recognitionSupported } from '../services/recognition';
 import { StreakWeek } from '../components/StreakWeek';
 import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from '../components/ui';
 import { VoiceCheck } from '../components/VoiceCheck';
@@ -14,7 +15,8 @@ import { cachedClips, downloadClips } from '../services/audioCache';
 import { useStore } from '../state/store';
 
 export function Profile() {
-  const { progress, update, audioOn, resumeAudio } = useStore();
+  const { progress, update, audioOn, resumeAudio, micOn, resumeMic } = useStore();
+  const micPaused = progress.settings.speaking && !micOn;
   const paused = progress.settings.voice && !audioOn;
   const install = useInstallPrompt();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -101,6 +103,28 @@ export function Profile() {
       <div className="card">
         <h3>Ajustes</h3>
         <Toggle label="Mostrar romaji" detail="La lectura en letras latinas bajo el japonés" checked={progress.settings.romaji} onChange={(v) => setSetting('romaji', v)} />
+        <Toggle
+          label="Mostrar kanji"
+          detail={<>Las palabras que suelen escribirse con kanji: <span lang="ja">がくせい → 学生</span></>}
+          checked={progress.settings.kanji}
+          onChange={(v) => setSetting('kanji', v)}
+        />
+        {progress.settings.kanji && (
+          <Toggle label="Furigana" detail="La lectura en kana, en pequeño, encima de cada kanji" checked={progress.settings.furigana} onChange={(v) => setSetting('furigana', v)} />
+        )}
+        <Toggle label="Ejercicios de escribir" detail="Escribir frases con el teclado japonés o en romaji" checked={progress.settings.writing} onChange={(v) => setSetting('writing', v)} />
+        {recognitionSupported() && (
+          <Toggle label="Ejercicios de hablar" detail="Decir frases en voz alta (usa el micrófono y necesita conexión)" checked={progress.settings.speaking} onChange={(v) => setSetting('speaking', v)} />
+        )}
+        {micPaused && (
+          <div className="paused-line">
+            <span>
+              Ejercicios de hablar en pausa hasta las{' '}
+              {new Date(progress.settings.micPausedUntil).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={resumeMic}>Reactivar</button>
+          </div>
+        )}
         <Toggle label="Voz japonesa" detail="Leer en voz alta frases y ejercicios de escucha" checked={progress.settings.voice} onChange={(v) => setSetting('voice', v)} />
         {paused && (
           <div className="paused-line">
@@ -251,7 +275,7 @@ export function Profile() {
 
 const completedCount = (p: Progress) => LESSONS.filter((l) => p.completed[l.id]).length;
 
-function Toggle({ label, detail, checked, onChange }: { label: string; detail?: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ label, detail, checked, onChange }: { label: string; detail?: ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="setting">
       <span>

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { jpText, roText } from '../data/line';
+import { spokenMatches } from '../engine/answer';
 import { shuffle } from '../engine/random';
+import { toKana } from '../engine/romaji';
 import { sfx } from '../services/feedback';
-import { speakLine, speakToken } from '../services/speech';
+import { recognitionMessage, recognize, RecognitionError } from '../services/recognition';
+import { speakLine, speakText, speakToken } from '../services/speech';
 import { useStore } from '../state/store';
 import type { Exercise, Line, Token, Voice } from '../types';
-import { JpLine, SpeakButton, SpeakerIcon } from './ui';
+import { JpLine, JpWord, SpeakButton, SpeakerIcon } from './ui';
 
 type Of<T extends Exercise['type']> = Extract<Exercise, { type: T }>;
 
@@ -20,6 +23,8 @@ export interface ExerciseProps<T extends Exercise['type'] = Exercise['type']> {
   onProgress?: (v: number) => void;
   /** «No puedo escuchar ahora»: pausa el audio y cambia la escucha por lectura. */
   onSkipAudio?: () => void;
+  /** «No puedo hablar ahora»: pausa el micrófono y cambia el ejercicio de hablar. */
+  onSkipMic?: () => void;
 }
 
 function useAutoSpeak(line: Line | null, voice: Voice = 'f') {
@@ -164,7 +169,7 @@ export function BuildEx({ ex, locked, value, onChange, onSkipAudio }: ExercisePr
 
   const TileView = ({ t }: { t: Token }) => (
     <>
-      <span className="jp" lang="ja">{t.jp}</span>
+      <span className="jp" lang="ja"><JpWord t={t} /></span>
       {progress.settings.romaji && <span className="ro">{t.ro}</span>}
     </>
   );
@@ -267,7 +272,7 @@ export function WordEx({ ex, locked, value, onChange }: ExerciseProps<'word'>) {
               onChange(o.jp);
             }}
           >
-            <span className="jp" lang="ja">{o.jp}</span>
+            <span className="jp" lang="ja"><JpWord t={o} /></span>
             {progress.settings.romaji && <span className="ro">{o.ro}</span>}
           </button>
         ))}
@@ -297,6 +302,7 @@ export function FillEx({ ex, locked, value, onChange }: ExerciseProps<'fill'>) {
 }
 
 export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
+  const kana = !!ex.kana;
   const left = useMemo(() => shuffle(ex.pairs.map((_, i) => i)), [ex]);
   const right = useMemo(() => shuffle(ex.pairs.map((_, i) => i)), [ex]);
   const [selL, setSelL] = useState<number | null>(null);
@@ -335,8 +341,19 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
       <div className="match-grid">
         <div className="match-col">
           {left.map((i) => (
-            <button key={i} type="button" className={cls('l', i)} disabled={done.has(i)} onClick={() => { speakLine(ex.pairs[i].jp); setSelL(i); }}>
-              <JpLine line={ex.pairs[i].jp} size="sm" />
+            <button
+              key={i}
+              type="button"
+              className={cls('l', i) + (kana ? ' match-kana' : '')}
+              disabled={done.has(i)}
+              onClick={() => {
+                // En kana, oírlo daría la respuesta.
+                if (kana) sfx.tap();
+                else speakLine(ex.pairs[i].jp);
+                setSelL(i);
+              }}
+            >
+              <JpLine line={ex.pairs[i].jp} size={kana ? 'lg' : 'sm'} romaji={kana ? false : undefined} />
             </button>
           ))}
         </div>
@@ -492,6 +509,219 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
   );
 }
 
+export function WriteEx({ ex, locked, onChange }: ExerciseProps<'write'>) {
+  const [text, setText] = useState('');
+  const composing = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus({ preventScroll: true });
+  }, []);
+
+  // El romaji se convierte en kana al escribirlo; lo que llega del teclado japonés se deja tal cual.
+  const set = (raw: string) => {
+    const v = composing.current ? raw : toKana(raw, { final: false });
+    setText(v);
+    onChange(v.trim() ? toKana(v) : null);
+  };
+
+  return (
+    <div className="ex">
+      <h2 className="ex-title">Escríbelo en japonés</h2>
+      <p className="prompt-es">«{ex.line.es}»</p>
+      <input
+        ref={input}
+        className="write-input"
+        lang="ja"
+        value={text}
+        disabled={locked}
+        placeholder="にほんご"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        enterKeyHint="done"
+        aria-label="Tu respuesta en japonés"
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={(e) => {
+          composing.current = false;
+          set(e.currentTarget.value);
+        }}
+        onChange={(e) => set(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+          e.preventDefault();
+          document.querySelector<HTMLButtonElement>('.session-foot .btn:not(:disabled)')?.click();
+        }}
+      />
+      <p className="tap-hint">
+        Con el teclado japonés, o en romaji: <i>konnichiha</i> se convierte en こんにちは. Puedes usar kana, kanji o las dos cosas.
+      </p>
+    </div>
+  );
+}
+
+export function SpeakEx({ ex, value, onChange, onSkipMic }: ExerciseProps<'speak'>) {
+  const { audioOn } = useStore();
+  const [state, setState] = useState<'idle' | 'listening' | 'ok' | 'miss' | 'error'>('idle');
+  const [heard, setHeard] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+  const rec = useRef<{ abort: () => void } | null>(null);
+  const done = value === 'done';
+  useEffect(() => () => rec.current?.abort(), []);
+
+  const listen = () => {
+    if (state === 'listening') {
+      rec.current?.abort();
+      return;
+    }
+    setState('listening');
+    setHeard(null);
+    setError(null);
+    const r = recognize();
+    rec.current = r;
+    r.result.then(
+      (alts) => {
+        setHeard(alts[0]);
+        setTries((n) => n + 1);
+        if (spokenMatches(ex.line, alts)) {
+          sfx.correct();
+          setState('ok');
+          onChange('done');
+        } else {
+          sfx.wrong();
+          setState('miss');
+        }
+      },
+      (err: unknown) => {
+        const code = err instanceof RecognitionError ? err.code : '';
+        if (code === 'aborted') return setState('idle');
+        setTries((n) => n + 1);
+        setError(recognitionMessage(code));
+        setState('error');
+      },
+    );
+  };
+
+  return (
+    <div className="ex">
+      <h2 className="ex-title">Dilo en voz alta</h2>
+      <div className="prompt-line center">
+        {audioOn && <SpeakButton line={ex.line} />}
+        <JpLine line={ex.line} size="lg" />
+      </div>
+      <p className="prompt-es center">«{ex.line.es}»</p>
+      <div className="listen-buttons">
+        <button
+          type="button"
+          className={`listen-btn mic-btn ${state === 'listening' ? 'mic-on' : ''}`}
+          onClick={listen}
+          disabled={done}
+          aria-label={state === 'listening' ? 'Dejar de escuchar' : 'Hablar'}
+        >
+          <MicIcon />
+        </button>
+      </div>
+      <p className={`mic-status ${state}`} aria-live="polite">
+        {state === 'idle' && !done && 'Toca el micrófono y di la frase.'}
+        {state === 'listening' && 'Te escucho…'}
+        {state === 'ok' && <>◯ ¡Bien dicho!{heard && <> Has dicho «<span lang="ja">{heard}</span>».</>}</>}
+        {state === 'miss' && (
+          <>
+            No ha sonado igual. He entendido «<span lang="ja">{heard}</span>». Inténtalo otra vez.
+          </>
+        )}
+        {state === 'error' && error}
+      </p>
+      {!done && tries >= 2 && (
+        <button type="button" className="btn btn-ghost btn-block btn-sm" onClick={() => onChange('done')}>
+          Seguir sin decirlo
+        </button>
+      )}
+      {!done && onSkipMic && (
+        <button type="button" className="skip-audio" onClick={onSkipMic}>
+          <MicOffIcon /> No puedo hablar ahora
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function KanaIntroEx({ ex }: ExerciseProps<'kanaIntro'>) {
+  const { audioOn } = useStore();
+  return (
+    <div className="ex ex-intro">
+      <div className="ex-kicker"><span lang="ja">新</span> {ex.chars.length > 1 ? 'Caracteres nuevos' : 'Carácter nuevo'}</div>
+      <div className="kana-cards">
+        {ex.chars.map((c) => (
+          <button key={c.jp} type="button" className="kana-card" onClick={() => audioOn && void speakText(c.jp)} disabled={!audioOn}>
+            <span className="kana-glyph" lang="ja">{c.jp}</span>
+            <span className="kana-ro">{c.ro}</span>
+          </button>
+        ))}
+      </div>
+      {audioOn && <p className="tap-hint">Toca cada uno para oírlo.</p>}
+      {ex.note && <p className="intro-note">💡 {ex.note}</p>}
+    </div>
+  );
+}
+
+export function KanaEx({ ex, locked, value, onChange, onSkipAudio }: ExerciseProps<'kana'>) {
+  const listening = ex.mode === 'listen';
+  useAutoSpeak(listening ? ex.line : null);
+  const pickKana = ex.mode === 'find' || listening;
+  const title = {
+    read: '¿Cómo se lee?',
+    word: '¿Cómo se lee esta palabra?',
+    find: 'Busca el carácter',
+    listen: '¿Qué has oído?',
+  }[ex.mode];
+  return (
+    <div className="ex">
+      <h2 className="ex-title">{title}</h2>
+      {ex.mode === 'find' && <p className="kana-prompt-ro">«{ex.line.tokens[0].ro}»</p>}
+      {(ex.mode === 'read' || ex.mode === 'word') && (
+        <p className={`kana-prompt ${ex.mode === 'word' ? 'kana-prompt-word' : ''}`} lang="ja">
+          {ex.line.tokens[0].jp}
+        </p>
+      )}
+      {listening && (
+        <div className="listen-buttons">
+          <button type="button" className="listen-btn" onClick={() => speakLine(ex.line)} aria-label="Escuchar">
+            <SpeakerIcon />
+          </button>
+          <button type="button" className="listen-btn listen-slow" onClick={() => speakLine(ex.line, { slow: true })} aria-label="Escuchar despacio">
+            🐢
+          </button>
+        </div>
+      )}
+      <div className={`opts ${pickKana ? 'opts-kana' : 'opts-romaji'}`}>
+        {ex.options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            className={optionClass(o, value, ex.answer, locked) + (pickKana ? ' opt-kana' : '')}
+            disabled={locked}
+            onClick={() => {
+              sfx.tap();
+              onChange(o);
+            }}
+          >
+            <span lang={pickKana ? 'ja' : undefined}>{o}</span>
+          </button>
+        ))}
+      </div>
+      {listening && !locked && onSkipAudio && (
+        <button type="button" className="skip-audio" onClick={onSkipAudio}>
+          <MutedIcon /> No puedo escuchar ahora
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ExerciseView(props: ExerciseProps) {
   const { ex } = props;
   switch (ex.type) {
@@ -507,6 +737,10 @@ export function ExerciseView(props: ExerciseProps) {
     case 'match': return <MatchEx {...(props as ExerciseProps<'match'>)} />;
     case 'respond': return <RespondEx {...(props as ExerciseProps<'respond'>)} />;
     case 'conversation': return <ConversationEx {...(props as ExerciseProps<'conversation'>)} />;
+    case 'write': return <WriteEx {...(props as ExerciseProps<'write'>)} />;
+    case 'speak': return <SpeakEx {...(props as ExerciseProps<'speak'>)} />;
+    case 'kanaIntro': return <KanaIntroEx {...(props as ExerciseProps<'kanaIntro'>)} />;
+    case 'kana': return <KanaEx {...(props as ExerciseProps<'kana'>)} />;
   }
 }
 
@@ -514,6 +748,22 @@ export function MutedIcon() {
   return (
     <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
       <path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm13.6 3 2.7-2.7-1.1-1.1-2.7 2.7-2.7-2.7-1.1 1.1 2.7 2.7-2.7 2.7 1.1 1.1 2.7-2.7 2.7 2.7 1.1-1.1z" />
+    </svg>
+  );
+}
+
+export function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+      <path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
+    </svg>
+  );
+}
+
+export function MicOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+      <path fill="currentColor" d="M19 11h-2c0 .74-.16 1.44-.45 2.07l1.47 1.47A6.96 6.96 0 0 0 19 11zm-4 .17V5a3 3 0 0 0-5.94-.6L15 10.34v.83zM4.27 3 3 4.27l6 6V11a3 3 0 0 0 4.38 2.65l1.53 1.53A5 5 0 0 1 7 11H5a7 7 0 0 0 6 6.92V21h2v-3.08a6.9 6.9 0 0 0 2.9-1.07L19.73 21 21 19.73 4.27 3z" />
     </svg>
   );
 }

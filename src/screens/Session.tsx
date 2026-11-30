@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExerciseView, MutedIcon } from '../components/Exercises';
 import { JpLine, Segments, Sheet, SpeakButton, SpeakerIcon } from '../components/ui';
-import { isCorrect, solutionOf, withoutAudio } from '../engine/lessonBuilder';
+import { isCorrect, solutionOf, withoutAudio, withoutMic } from '../engine/lessonBuilder';
 import { AUDIO_PAUSE_MINUTES, type PhraseStat, type SessionResult, type SessionSummary } from '../engine/progress';
 import { sfx } from '../services/feedback';
 import { digitOf, pressNth, useKeys } from '../services/keyboard';
 import { useStore } from '../state/store';
-import { SELF_GRADED, type Exercise, type Line } from '../types';
+import { PRESENTATION, SELF_GRADED, type Exercise, type Line } from '../types';
 import { Complete } from './Complete';
 
 interface Item {
@@ -39,7 +39,7 @@ export function Session({
   color?: string;
   onExit: () => void;
 }) {
-  const { finishSession, progress, audioOn, pauseAudio, resumeAudio } = useStore();
+  const { finishSession, progress, audioOn, pauseAudio, resumeAudio, pauseMic } = useStore();
   const [queue, setQueue] = useState<Item[]>(() => exercises.map((ex, origin) => ({ ex, origin, retry: false })));
   const [pos, setPos] = useState(0);
   const [value, setValue] = useState<unknown>(null);
@@ -62,7 +62,7 @@ export function Session({
 
   const item = queue[pos];
   const self = item ? SELF_GRADED.includes(item.ex.type) : false;
-  const ready = self ? item?.ex.type === 'intro' || value === 'done' : value !== null && value !== undefined;
+  const ready = self ? PRESENTATION.includes(item.ex.type) || value === 'done' : value !== null && value !== undefined;
 
   const notePhrase = (id: string | undefined, wrong: boolean) => {
     if (!id) return;
@@ -131,6 +131,14 @@ export function Session({
     if (status === 'answering') setValue(null);
     setQueue((q) => q.map((it, i) => (i >= pos ? { ...it, ex: withoutAudio(it.ex) } : it)));
     setToast(`Audio en pausa durante ${AUDIO_PAUSE_MINUTES} minutos. Las escuchas pasan a ser de lectura.`);
+  };
+
+  /** Pausa los ejercicios de hablar y cambia los pendientes (incluido el actual) por su alternativa. */
+  const skipMic = () => {
+    pauseMic();
+    setValue(null);
+    setQueue((q) => q.map((it, i) => (i >= pos ? { ...it, ex: withoutMic(it.ex) } : it)));
+    setToast(`Sin ejercicios de hablar durante ${AUDIO_PAUSE_MINUTES} minutos.`);
   };
 
   // Atajos: 1–9 eligen opción (o ficha), Enter comprueba/continúa, Retroceso quita la última ficha, Esc sale.
@@ -218,6 +226,7 @@ export function Session({
           }}
           onProgress={setPartial}
           onSkipAudio={skipAudio}
+          onSkipMic={skipMic}
         />
       </main>
 

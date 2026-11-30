@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { KanaLines } from '../components/KanaLines';
 import { StreakWeek } from '../components/StreakWeek';
 import { Sheet, StreakBadge } from '../components/ui';
 import { learnedPhrases } from '../data';
@@ -105,6 +106,7 @@ export function Home() {
       </aside>
 
       <div className="home-main">
+      <KanaLines />
       {UNITS.map((unit, ui) => {
         const doneCount = unit.lessons.filter((l) => progress.completed[l.id]).length;
         return (

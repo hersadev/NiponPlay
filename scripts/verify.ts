@@ -22,6 +22,14 @@ import { STORIES } from '../src/data/stories';
 import { collectUtterances } from '../src/data/utterances';
 import { existsSync, readFileSync } from 'node:fs';
 import { importProgress } from '../src/services/storage';
+import { KANJI, kanjiOf, readingOf, rubyParts } from '../src/data/kanji';
+import { KANA_LESSONS, KANA_LINES, kanaWordsUpTo } from '../src/data/kana';
+import { buildKanaLesson } from '../src/engine/kanaBuilder';
+import { expandLongVowels, toHiragana, toKana } from '../src/engine/romaji';
+import { matchesLine, spokenMatches } from '../src/engine/answer';
+import { L, roText } from '../src/data/line';
+import { writable } from '../src/engine/lessonBuilder';
+import type { Line, Token } from '../src/types';
 
 let errors = 0;
 let checks = 0;
@@ -132,6 +140,80 @@ const manifest = existsSync('src/data/audio-manifest.json') ? (JSON.parse(readFi
 const missing = collectUtterances().filter((u) => !manifest[u.key] || !existsSync(`public/audio/${manifest[u.key]}.mp3`));
 check(missing.length === 0, `faltan ${missing.length} audios (p. ej. «${missing[0]?.text}»): arranca VOICEVOX y ejecuta npm run audio`);
 
+// ---------- 1d. Kanji ----------
+console.log('• Kanji');
+const allTokens: Token[] = [];
+const addLine = (l: Line) => allTokens.push(...l.tokens.filter((t) => !t.punct));
+Object.values(PHRASES).forEach(addLine);
+for (const l of LESSONS) {
+  for (const r of l.respond ?? []) [r.npc, r.answer, ...r.wrong].forEach((x) => addLine(resolve(x)));
+  for (const t of l.conversation?.turns ?? []) ('npc' in t ? [t.npc] : [t.me.answer, ...t.me.wrong]).forEach((x) => addLine(resolve(x)));
+}
+for (const st of STORIES)
+  for (const step of st.steps) {
+    if (step.kind === 'line') addLine(step.line);
+    if (step.kind === 'choice') step.options.forEach((o) => [o.say, o.reply.line].forEach(addLine));
+  }
+for (const [key, value] of Object.entries(KANJI)) {
+  const kana = key.split('#')[0];
+  if (value) {
+    check(readingOf(value) === kana, `kanji: «${value}» se lee «${readingOf(value)}», no «${kana}»`);
+    check(rubyParts(value).every((part) => !part.ruby || /^[\u3400-\u9fff々]+$/.test(part.text)), `kanji: «${value}» lleva lectura sobre algo que no es kanji`);
+  }
+  const used = allTokens.some((t) => (key.includes('#') ? `${t.jp}#${t.es}` === key : t.jp === kana));
+  check(used, `kanji: «${key}» no aparece en ninguna frase ni historia`);
+}
+check(allTokens.some((t) => kanjiOf(t) === null && t.jp === 'ゆき' && t.es === 'Yuki'), 'kanji: el nombre Yuki debería quedarse en kana');
+
+// ---------- 1e. Kana ----------
+console.log('• Kana');
+const kanaIds = new Set<string>();
+const sameSound = (jp: string, ro: string) => {
+  const reading = toKana(ro);
+  const written = expandLongVowels(toHiragana(jp));
+  // ぢ/づ se escriben «ji»/«zu» (suenan como じ/ず) y を se escribe «wo».
+  return reading === written || reading.replace(/じ/g, 'ぢ') === written || reading.replace(/ず/g, 'づ') === written;
+};
+for (const line of KANA_LINES) {
+  const learned = new Set<string>();
+  const wordRo = new Set<string>();
+  for (const lesson of line.lessons) {
+    check(!kanaIds.has(lesson.id) && !LESSONS.some((l) => l.id === lesson.id), `kana: id repetido ${lesson.id}`);
+    kanaIds.add(lesson.id);
+    check(lesson.words.length >= 3, `${lesson.id}: necesita al menos 3 palabras`);
+    for (const c of lesson.chars) {
+      check(!learned.has(c.jp), `${lesson.id}: ${c.jp} ya se presentó antes`);
+      check(sameSound(c.jp, c.ro), `${lesson.id}: ${c.jp} no se lee «${c.ro}»`);
+      [...c.jp].forEach((x) => learned.add(x));
+    }
+    [...(lesson.extras ?? '')].forEach((x) => learned.add(x));
+    for (const w of lesson.words) {
+      const unknown = [...w.jp].filter((x) => !learned.has(x));
+      check(!unknown.length, `${lesson.id}: «${w.jp}» usa ${unknown.join(' ')} antes de aprenderlo`);
+      check(sameSound(w.jp, w.ro), `${lesson.id}: «${w.jp}» no se lee «${w.ro}»`);
+      check(!wordRo.has(w.ro), `${lesson.id}: la palabra «${w.ro}» está repetida en la línea`);
+      wordRo.add(w.ro);
+    }
+  }
+}
+
+// ---------- 1f. Romaji y respuestas libres ----------
+console.log('• Escribir y hablar');
+for (const [ro, kana] of [
+  ['konnichiha', 'こんにちは'], ['konnichiwa', 'こんにちわ'], ['kitte', 'きって'], ['matcha', 'まっちゃ'], ['onna', 'おんな'],
+  ['kon\'ya', 'こんや'], ['shinbun', 'しんぶん'], ['ko-hi-', 'こーひー'], ['gakkou', 'がっこう'], ['jisho', 'じしょ'], ['WATASHI', 'わたし'],
+])
+  check(toKana(ro) === kana, `romaji: «${ro}» da «${toKana(ro)}», no «${kana}»`);
+check(toKana('kon', { final: false }) === 'こn' && toKana('sh', { final: false }) === 'sh', 'romaji: lo que se está escribiendo no debe convertirse a medias');
+const greet = L('わたし|watashi は|wa がくせい|gakusei です|desu 。', 'Soy estudiante');
+for (const ok of ['わたしはがくせいです', '私は学生です。', 'watashihagakuseidesu', 'わたしわ がくせい です', 'ワタシハガクセイデス'])
+  check(matchesLine(greet, ok), `respuesta libre: «${ok}» debería valer`);
+for (const bad of ['わたしはせんせいです', 'わたしはがくせい', 'がくせいです', ''])
+  check(!matchesLine(greet, bad), `respuesta libre: «${bad}» no debería valer`);
+check(matchesLine(L('ごひゃく|gohyaku えん|en です|desu', ''), '500円です'), 'respuesta libre: los números en cifras deben valer');
+check(spokenMatches(greet, ['えーと', '私は学生です']), 'hablar: debe valer si alguna transcripción coincide');
+check(!spokenMatches(greet, ['私は先生です']), 'hablar: otra palabra no debe valer');
+
 // ---------- 2. Generación de lecciones ----------
 console.log('• Generación de ejercicios');
 function correctValue(ex: Exercise): unknown {
@@ -140,7 +222,8 @@ function correctValue(ex: Exercise): unknown {
     case 'pickJapanese': case 'listen': case 'respond': return ex.answer;
     case 'fill': case 'word': return ex.line.tokens[ex.blank].jp;
     case 'build': case 'dictation': return wordTokens(ex.line);
-    case 'trueFalse': return ex.answer;
+    case 'trueFalse': case 'kana': return ex.answer;
+    case 'write': return jpText(ex.line);
     default: return undefined;
   }
 }
@@ -190,6 +273,29 @@ function checkExercise(ex: Exercise, where: string) {
       check(have.length > need.length, `${where} build: no hay fichas de distracción`);
       break;
     }
+    case 'write': {
+      check(writable(ex.line), `${where} write: frase demasiado larga para escribirla`);
+      check(isCorrect(ex, roText(ex.line)), `${where} write: no se acepta en romaji`);
+      const words = wordTokens(ex.line);
+      check(!isCorrect(ex, words.slice(0, -1).map((t) => t.jp).join('')), `${where} write: se acepta la frase incompleta`);
+      check(!Object.values(PHRASES).some((p) => jpText(p) !== jpText(ex.line) && isCorrect(ex, jpText(p))), `${where} write: otra frase también se acepta`);
+      break;
+    }
+    case 'speak':
+      check(!SELF_GRADED.includes(ex.fallback.type) && ex.fallback.type !== 'speak', `${where} speak: la alternativa debe corregirse`);
+      checkExercise(ex.fallback, `${where}>alternativa`);
+      break;
+    case 'kana': {
+      check(new Set(ex.options).size === ex.options.length && ex.options.length >= 3, `${where} kana: opciones repetidas o escasas`);
+      check(ex.options.includes(ex.answer), `${where} kana: falta la respuesta`);
+      if (ex.mode === 'find' || ex.mode === 'listen') {
+        // Ninguna otra opción puede leerse igual (じ/ぢ, ず/づ).
+        const ro = ex.line.tokens[0].ro;
+        const all = KANA_LESSONS.flatMap((l) => l.chars);
+        check(ex.options.filter((o) => o !== ex.answer).every((o) => all.find((c) => c.jp === o)?.ro !== ro), `${where} kana: dos opciones se leen igual`);
+      }
+      break;
+    }
     case 'match':
       check(ex.pairs.length >= 3, `${where} match: pocas parejas`);
       check(new Set(ex.pairs.map((p) => p.es)).size === ex.pairs.length, `${where} match: parejas ambiguas`);
@@ -200,16 +306,18 @@ function checkExercise(ex: Exercise, where: string) {
 let generated = 0;
 for (const l of LESSONS) {
   for (let seed = 1; seed <= 40; seed++) {
-    const exs = buildLesson(l, { audio: seed % 2 === 0, rng: seeded(seed) });
+    const all = seed % 4 === 0;
+    const exs = buildLesson(l, { audio: seed % 2 === 0, speak: all, write: seed % 4 !== 1, rng: seeded(seed) });
     check(exs.length > 0, `${l.id}: lección vacía`);
-    if (l.kind === 'learn') check(exs.length >= 8 && exs.length <= 24, `${l.id}: ${exs.length} ejercicios (esperado 8–24)`);
+    if (l.kind === 'learn') check(exs.length >= 8 && exs.length <= 26, `${l.id}: ${exs.length} ejercicios (esperado 8–26)`);
+    if (l.kind === 'learn' && all) check(exs.some((e) => e.type === 'speak'), `${l.id}: falta el ejercicio de hablar`);
     exs.forEach((ex, i) => checkExercise(ex, `${l.id}#${i}`));
     generated += exs.length;
   }
 }
 const allDone = Object.fromEntries(LESSONS.map((l) => [l.id, true]));
 for (let seed = 1; seed <= 40; seed++) {
-  const exs = buildPractice(allDone, {}, { audio: true, rng: seeded(seed) });
+  const exs = buildPractice(allDone, {}, { audio: true, speak: true, write: true, rng: seeded(seed) });
   check(exs.length >= 8, `práctica: solo ${exs.length} ejercicios`);
   exs.forEach((ex, i) => checkExercise(ex, `práctica#${i}`));
   generated += exs.length;
@@ -219,14 +327,28 @@ check(buildPractice({}, {}, { audio: false }).length === 0, 'la práctica sin le
 // Desafío del omamori: incluso con solo la primera lección hecha
 for (const done of [{ 'u1-l1': true }, allDone]) {
   for (let seed = 1; seed <= 40; seed++) {
-    const exs = buildChallenge(done, {}, { audio: seed % 2 === 0, rng: seeded(seed) });
+    const exs = buildChallenge(done, {}, { audio: seed % 2 === 0, speak: true, write: true, rng: seeded(seed) });
     check(exs.length === CHALLENGE_LENGTH, `desafío: ${exs.length} preguntas (esperadas ${CHALLENGE_LENGTH})`);
+    check(exs.every((ex) => ex.type !== 'write' && ex.type !== 'speak'), 'desafío: no debe pedir escribir ni hablar');
     check(exs.every((ex) => !SELF_GRADED.includes(ex.type)), 'desafío: solo preguntas corregibles');
     exs.forEach((ex, i) => checkExercise(ex, `desafío#${i}`));
     generated += exs.length;
   }
 }
 check(buildChallenge({}, {}, { audio: false }).length === 0, 'el desafío sin lecciones debería estar vacío');
+
+// Lecciones de kana
+for (const l of KANA_LESSONS) {
+  for (let seed = 1; seed <= 40; seed++) {
+    const exs = buildKanaLesson(l, { audio: seed % 2 === 0, rng: seeded(seed) });
+    check(exs.length >= 8 && exs.length <= 26, `${l.id}: ${exs.length} ejercicios (esperado 8–26)`);
+    check(exs.filter((e) => e.type === 'kanaIntro').flatMap((e) => (e.type === 'kanaIntro' ? e.chars : [])).length === l.chars.length, `${l.id}: no se presentan todos los caracteres`);
+    check(exs.some((e) => e.type === 'kana' && e.mode === 'word'), `${l.id}: no hay palabras para leer`);
+    check(exs.every((e) => e.type !== 'kana' || e.mode !== 'word' || kanaWordsUpTo(l.id).some((w) => w.jp === e.line.tokens[0].jp)), `${l.id}: palabra de otra lección`);
+    exs.forEach((ex, i) => checkExercise(ex, `${l.id}#${i}`));
+    generated += exs.length;
+  }
+}
 
 // ---------- 3. Rachas ----------
 console.log('• Rachas');

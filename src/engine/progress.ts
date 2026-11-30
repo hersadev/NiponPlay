@@ -14,6 +14,16 @@ export interface Settings {
   audioPausedUntil: number;
   /** Usar las voces grabadas (VOICEVOX) en lugar de la voz del móvil. */
   recordedVoices: boolean;
+  /** Mostrar las palabras con kanji (si no, todo en kana). */
+  kanji: boolean;
+  /** Con kanji: la lectura en pequeño encima (furigana). */
+  furigana: boolean;
+  /** Ejercicios de escribir la frase con el teclado. */
+  writing: boolean;
+  /** Ejercicios de decir la frase en voz alta (reconocimiento de voz). */
+  speaking: boolean;
+  /** Marca de tiempo hasta la que el micrófono está en pausa («no puedo hablar ahora»). */
+  micPausedUntil: number;
 }
 
 /** Minutos que dura la pausa de audio. */
@@ -21,6 +31,9 @@ export const AUDIO_PAUSE_MINUTES = 60;
 
 /** La voz está activada y no en pausa. */
 export const audioActive = (s: Settings, now = Date.now()) => s.voice && now >= (s.audioPausedUntil ?? 0);
+
+/** Los ejercicios de hablar están activados y no en pausa. */
+export const micActive = (s: Settings, now = Date.now()) => s.speaking && now >= (s.micPausedUntil ?? 0);
 
 export interface LessonRecord {
   times: number;
@@ -92,7 +105,20 @@ export function initialProgress(): Progress {
     challengeFailedOn: null,
     challengeWonOn: null,
     counters: { lessons: 0, perfect: 0, practice: 0, goalDays: 0, early: 0, night: 0, stories: 0, challenges: 0 },
-    settings: { romaji: true, voice: true, rate: 1, sfx: true, vibrate: true, audioPausedUntil: 0, recordedVoices: false },
+    settings: {
+      romaji: true,
+      voice: true,
+      rate: 1,
+      sfx: true,
+      vibrate: true,
+      audioPausedUntil: 0,
+      recordedVoices: false,
+      kanji: false,
+      furigana: true,
+      writing: true,
+      speaking: true,
+      micPausedUntil: 0,
+    },
   };
 }
 

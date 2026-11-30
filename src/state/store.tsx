@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applyChallengeWin, applySession, audioActive, AUDIO_PAUSE_MINUTES, reconcileOnOpen, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
+import { applyChallengeWin, applySession, audioActive, AUDIO_PAUSE_MINUTES, micActive, reconcileOnOpen, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
 import { dayKey } from '../engine/dates';
 import { configureFeedback } from '../services/feedback';
 import { configureSpeech } from '../services/speech';
@@ -21,6 +21,11 @@ interface Store {
   /** «No puedo escuchar ahora»: silencia el audio durante un rato. */
   pauseAudio: () => void;
   resumeAudio: () => void;
+  /** Ejercicios de hablar activados y no en pausa. */
+  micOn: boolean;
+  /** «No puedo hablar ahora»: sin ejercicios de hablar durante un rato. */
+  pauseMic: () => void;
+  resumeMic: () => void;
   /** Desafío superado: suma un omamori y devuelve los logros nuevos. */
   winChallenge: () => string[];
   /** Empieza el desafío: gasta el intento de hoy (si se falla o se abandona, hasta mañana). */
@@ -47,12 +52,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Reloj para que la pausa de audio termine sola aunque la app siga abierta.
   const [now, setNow] = useState(() => Date.now());
   const audioOn = audioActive(progress.settings, now);
+  const micOn = micActive(progress.settings, now);
   useEffect(() => {
-    const wait = progress.settings.audioPausedUntil - Date.now();
-    if (wait <= 0) return;
-    const t = setTimeout(() => setNow(Date.now()), wait + 500);
+    const waits = [progress.settings.audioPausedUntil, progress.settings.micPausedUntil].map((t) => t - Date.now()).filter((w) => w > 0);
+    if (!waits.length) return;
+    const t = setTimeout(() => setNow(Date.now()), Math.min(...waits) + 500);
     return () => clearTimeout(t);
-  }, [progress.settings.audioPausedUntil]);
+  }, [progress.settings.audioPausedUntil, progress.settings.micPausedUntil, now]);
 
   useEffect(() => {
     configureSpeech({ enabled: audioOn, rate: progress.settings.rate, recorded: progress.settings.recordedVoices });
@@ -102,10 +108,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setNow(Date.now());
     setProgress((p) => ({ ...p, settings: { ...p.settings, audioPausedUntil: 0, voice: true } }));
   }, []);
+  const pauseMic = useCallback(() => {
+    const until = Date.now() + AUDIO_PAUSE_MINUTES * 60_000;
+    setNow(Date.now());
+    setProgress((p) => ({ ...p, settings: { ...p.settings, micPausedUntil: until } }));
+  }, []);
+  const resumeMic = useCallback(() => {
+    setNow(Date.now());
+    setProgress((p) => ({ ...p, settings: { ...p.settings, micPausedUntil: 0, speaking: true } }));
+  }, []);
 
   const value = useMemo(
-    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio, winChallenge, startChallenge }),
-    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio, winChallenge, startChallenge],
+    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio, micOn, pauseMic, resumeMic, winChallenge, startChallenge }),
+    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio, micOn, pauseMic, resumeMic, winChallenge, startChallenge],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

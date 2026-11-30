@@ -57,8 +57,8 @@ Instalar datos de voz → Japonés**.
 ### Voces grabadas (opcional)
 
 En **Perfil → Ajustes → Voces grabadas** se puede cambiar a voces generadas con
-[VOICEVOX](https://voicevox.hiroshiba.jp/) y guardadas como MP3 en `public/audio/` (~500 audios,
-unos 5 MB). Con ellas el 🐢 baja la velocidad al 65 % sin cambiar el tono, y desde el perfil se
+[VOICEVOX](https://voicevox.hiroshiba.jp/) y guardadas como MP3 en `public/audio/` (~800 audios,
+unos 8 MB). Con ellas el 🐢 baja la velocidad al 65 % sin cambiar el tono, y desde el perfil se
 pueden descargar todas para usar la app sin conexión.
 
 | Voz | Quién la usa |
@@ -107,6 +107,26 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 Cada unidad tiene una **guía** con la gramática justa (partículas, negación, invitaciones…).
 
+### Hiragana y katakana
+
+Encima de la ruta hay dos líneas opcionales para aprender a leer: **あ (hiragana, 12 estaciones)** y
+**ア (katakana, 8 estaciones)**. No bloquean la ruta principal y se pueden hacer en cualquier orden.
+Cada estación presenta unos caracteres, los practica (leerlos, buscarlos, oírlos, unir parejas),
+repasa los anteriores que más se han fallado y termina con palabras que solo usan lo aprendido.
+El botón **Tabla** muestra todos los caracteres de la línea; los aprendidos, en color.
+
+Están en [src/data/kana.ts](src/data/kana.ts). La escucha de kana sueltos usa siempre la voz del móvil.
+
+### Kanji
+
+En **Perfil → Ajustes → Mostrar kanji**, las palabras que suelen escribirse con kanji aparecen así
+(がくせい → 学生), con su lectura encima (**furigana**, que también se puede quitar). Es solo una forma
+de mostrar el texto: los ejercicios, los audios y la corrección siguen funcionando con el kana.
+
+La escritura de cada palabra está en [src/data/kanji.ts](src/data/kanji.ts), con la lectura de cada
+kanji entre llaves: `食{た}べます`, `お茶{ちゃ}`. Si una palabra se escribe distinto según su
+significado, la clave `kana#significado` tiene prioridad (`'ゆき#Yuki': ''` deja el nombre en kana).
+
 ### Historias
 
 Al terminar cada línea se desbloquea una **historia** corta (11 en total): se lee y se escucha línea
@@ -136,6 +156,17 @@ notación `kana|romaji|significado` (con `_` como espacio): `おにぎり|onigir
 | `match` | Unir parejas japonés–español |
 | `respond` | Alguien te dice algo en una situación concreta: elige qué contestar |
 | `conversation` | Diálogo de varios turnos con un personaje |
+| `write` | Escribir la frase con el teclado japonés o en romaji (se convierte solo a kana) |
+| `speak` | Decir la frase en voz alta (reconocimiento de voz; necesita conexión) |
+| `kanaIntro`, `kana` | Presentar caracteres y practicarlos: leer, buscar, escuchar y leer palabras |
+
+Al **escribir**, vale cualquier forma de cada palabra: kana, katakana, los kanji del curso, los
+números en cifras (3時) o tal como suena (こんにちわ). Para separar ん de una vocal en romaji, usa un
+espacio o un apóstrofo: `shashin o`, `kon'ya`. Al **hablar** se acepta si alguna de las
+transcripciones coincide o se parece mucho; tras dos intentos se puede seguir sin decirlo, y
+**«No puedo hablar ahora»** cambia los ejercicios de hablar por otros durante 60 minutos.
+Ninguno de los dos aparece en el desafío del omamori, para que un error del teclado o del
+micrófono no haga perderlo. Ambos se pueden desactivar en el perfil.
 
 Los ejercicios se **generan** a partir de las frases de cada lección
 ([src/engine/lessonBuilder.ts](src/engine/lessonBuilder.ts)); solo los diálogos se escriben a mano.
@@ -154,7 +185,7 @@ Un fallo vuelve al final de la lección hasta acertarlo.
   - Con el **desafío** (tocando el omamori de la cabecera): 10 preguntas seguidas sobre frases ya
     aprendidas; si aciertas todas, ganas uno. Solo se puede hacer **cuando no te queda ningún omamori**,
     como mucho se gana **uno cada 4 días**, y si fallas no se puede repetir hasta el día siguiente.
-- **Cuaderno de sellos**: 17 sellos, desde la primera lección hasta completar todas las líneas.
+- **Cuaderno de sellos**: 22 sellos, desde la primera lección hasta completar todas las líneas.
 - **Final de lección**: un billete (乗車券) con puntos, precisión y tiempo, sellado con 合格 o 満点.
 - **Repaso inteligente**: prioriza las frases con más fallos y las menos vistas.
 
@@ -179,15 +210,17 @@ npm run verify
 
 Comprueba ids, traducciones repetidas (que harían ambigua una pregunta), que ningún diálogo use una
 frase antes de enseñarla, genera cada lección con 40 semillas para asegurar que todas las preguntas
-tienen una única respuesta válida y simula el recorrido completo con rachas y logros.
+tienen una única respuesta válida y simula el recorrido completo con rachas y logros. También
+comprueba que cada kanji se lee como su kana, que las palabras de las lecciones de kana solo usan
+caracteres ya aprendidos y que la corrección de lo escrito y lo hablado acepta y rechaza lo que debe.
 
 ## Estructura
 
 ```
 src/
 ├── data/          contenido: unidades, logros, notación de frases
-├── engine/        lógica pura: generador de ejercicios, rachas, puntos, progreso
-├── services/      voz, sonidos, guardado, instalación y service worker
+├── engine/        lógica pura: generador de ejercicios, kana, romaji, corrección, rachas, puntos
+├── services/      voz, reconocimiento de voz, sonidos, guardado, instalación y service worker
 ├── state/         estado global y rutas (#/leccion/u1-l1…)
 ├── components/    ejercicios y piezas de interfaz
 └── screens/       ruta, lección, repaso, sellos, perfil, guía, bienvenida

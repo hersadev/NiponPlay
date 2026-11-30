@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react';
 import { BottomNav, TopBar } from './components/Chrome';
 import { LESSON_UNIT, lessonById, lessonIndex, LESSONS } from './data';
 import { buildLesson, buildPractice } from './engine/lessonBuilder';
-import { hasJapaneseVoice } from './services/speech';
+import { exerciseOptions } from './services/exerciseOptions';
 import { audioActive, challengeStatus } from './engine/progress';
+import { buildKanaLesson } from './engine/kanaBuilder';
+import { KANA_LINE_OF, kanaLessonById, kanaUnlocked } from './data/kana';
+import { hasSystemVoice } from './services/speech';
 import { learnedPhrases } from './data';
 import { Challenge } from './screens/Challenge';
 import { goBack, navigate, useRoute } from './state/router';
@@ -26,6 +29,7 @@ export function App() {
   if (!progress.onboarded) return <Onboarding />;
 
   if (section === 'leccion' && param) return <LessonRoute id={param} />;
+  if (section === 'kana' && param) return <KanaRoute id={param} />;
   if (section === 'practica' && param === 'sesion') return <PracticeRoute />;
   if (section === 'guia' && param) return <Guide unitId={param} />;
   if (section === 'historia' && param) return <StoryRoute id={param} />;
@@ -55,7 +59,7 @@ function LessonRoute({ id }: { id: string }) {
   const unlocked = lesson && (progress.completed[id] || idx === firstPending);
   // Se genera una vez por visita: si cambiara el progreso a mitad, la lección no se rehace.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const exercises = useMemo(() => (lesson ? buildLesson(lesson, { audio: audioActive(progress.settings) && hasJapaneseVoice() }) : []), [id]);
+  const exercises = useMemo(() => (lesson ? buildLesson(lesson, exerciseOptions(progress.settings)) : []), [id]);
 
   if (!lesson || !unlocked) {
     navigate('/', { replace: true });
@@ -74,10 +78,33 @@ function LessonRoute({ id }: { id: string }) {
   );
 }
 
+function KanaRoute({ id }: { id: string }) {
+  const { progress } = useStore();
+  const lesson = kanaLessonById(id);
+  // Los audios grabados no incluyen kana sueltos: la escucha usa la voz del móvil.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const exercises = useMemo(() => (lesson ? buildKanaLesson(lesson, { audio: audioActive(progress.settings) && hasSystemVoice(), stats: progress.stats }) : []), [id]);
+  if (!lesson || !kanaUnlocked(id, progress.completed)) {
+    navigate('/', { replace: true });
+    return null;
+  }
+  return (
+    <Session
+      key={id}
+      exercises={exercises}
+      kind="learn"
+      lessonId={id}
+      color={KANA_LINE_OF[id].color}
+      title={`${KANA_LINE_OF[id].title} · ${lesson.title}`}
+      onExit={() => goBack('/')}
+    />
+  );
+}
+
 function PracticeRoute() {
   const { progress } = useStore();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const exercises = useMemo(() => buildPractice(progress.completed, progress.stats, { audio: audioActive(progress.settings) && hasJapaneseVoice() }), []);
+  const exercises = useMemo(() => buildPractice(progress.completed, progress.stats, exerciseOptions(progress.settings)), []);
   if (!exercises.length) {
     navigate('/practica', { replace: true });
     return null;

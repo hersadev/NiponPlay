@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Hanko, OmamoriIcon } from '../components/ui';
 import { achievementById } from '../data/achievements';
 import { buildChallenge, CHALLENGE_LENGTH } from '../engine/lessonBuilder';
-import { audioActive, CHALLENGE_COOLDOWN_DAYS } from '../engine/progress';
+import { CHALLENGE_COOLDOWN_DAYS } from '../engine/progress';
 import { MAX_FREEZES } from '../engine/streak';
-import { hasJapaneseVoice } from '../services/speech';
+import { exerciseOptions } from '../services/exerciseOptions';
 import { useStore } from '../state/store';
 import { Session } from './Session';
 
@@ -19,7 +19,7 @@ export function Challenge({ onExit }: { onExit: () => void }) {
   const { progress, winChallenge, startChallenge } = useStore();
   const [result, setResult] = useState<Result | null>(null);
   const exercises = useMemo(
-    () => buildChallenge(progress.completed, progress.stats, { audio: audioActive(progress.settings) && hasJapaneseVoice() }),
+    () => buildChallenge(progress.completed, progress.stats, exerciseOptions(progress.settings)),
     // Se genera una vez al entrar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],

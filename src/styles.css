@@ -828,3 +828,61 @@ kbd {
 @media (min-width: 900px) {
   .session-foot .verdict .speak-small { flex-direction: row; align-self: center; }
 }
+
+/* ---------- Kanji con furigana ---------- */
+ruby { ruby-position: over; ruby-align: center; }
+rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(--muted); line-height: 1; letter-spacing: 0; }
+
+/* ---------- Escribir ---------- */
+.write-input {
+  width: 100%; font-family: var(--serif); font-size: 1.5rem; padding: 14px 16px; border-radius: var(--radius);
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink); outline: none;
+}
+.write-input:focus { border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
+.write-input:disabled { opacity: 0.85; }
+.write-input::placeholder { color: var(--line-strong); }
+
+/* ---------- Hablar ---------- */
+.mic-btn { border-color: var(--shu); background: var(--shu-bg); color: var(--shu); }
+.mic-btn:disabled { opacity: 0.5; }
+.mic-on { animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--shu) 18%, transparent); } }
+.mic-status { text-align: center; min-height: 3em; margin: 0; color: var(--muted); }
+.mic-status.ok { color: var(--matcha); font-weight: 700; }
+.mic-status.miss, .mic-status.error { color: var(--shu); }
+
+/* ---------- Kana ---------- */
+.kana-lines-intro { margin: 0 0 8px; }
+.kana-lines-intro [lang='ja'] { font-weight: 800; color: var(--ink); }
+.line-kana .line-badge { font-family: var(--serif); }
+.line-fold { display: block; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.kana-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }
+.kana-card {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 6px 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.kana-card:disabled { cursor: default; color: inherit; }
+.kana-glyph { font-size: 2.6rem; line-height: 1.1; }
+.kana-ro { font-weight: 700; color: var(--muted); }
+.kana-prompt { font-size: 5rem; line-height: 1.1; text-align: center; margin: 6px 0 10px; }
+.kana-prompt-word { font-size: 3rem; letter-spacing: 0.04em; }
+.kana-prompt-ro { font-size: 2.2rem; font-weight: 800; text-align: center; margin: 6px 0 10px; }
+.opts-kana, .opts-romaji { display: grid; grid-template-columns: 1fr 1fr; }
+.opts-romaji .opt { text-align: center; padding-right: 16px; font-size: 1.15rem; }
+.opt-kana { text-align: center; font-size: 2.2rem; padding: 10px 16px; }
+.opts-kana .opt.correct::after, .opts-kana .opt.wrong::after, .opts-romaji .opt.correct::after, .opts-romaji .opt.wrong::after { right: 10px; font-size: 1.1rem; }
+.match-kana .jpline { font-size: 1.6rem; }
+.kana-sheet-chars { font-size: 1.5rem; letter-spacing: 0.08em; }
+.kana-chart { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; margin-bottom: 8px; }
+.kana-chart-row { display: flex; flex-wrap: wrap; gap: 4px; opacity: 0.45; }
+.kana-chart-row.learned { opacity: 1; }
+.kana-chart-cell {
+  width: 52px; display: flex; flex-direction: column; align-items: center; padding: 4px 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+}
+.kana-chart-cell [lang='ja'] { font-size: 1.35rem; line-height: 1.2; }
+.kana-chart-cell small { color: var(--muted); font-size: 0.7rem; }
+@media (min-width: 900px) {
+  .session-body .opts-kana .opt, .session-body .opts-romaji .opt { padding-left: 16px; padding-top: 30px; }
+  .session-body .opts-kana .opt::before, .session-body .opts-romaji .opt::before { top: 8px; left: 50%; transform: translateX(-50%); }
+}

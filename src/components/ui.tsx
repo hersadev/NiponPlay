@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { kanjiOf, rubyParts } from '../data/kanji';
 import { roText } from '../data/line';
 import { speakLine } from '../services/speech';
 import { useStore } from '../state/store';
@@ -52,12 +53,36 @@ export function groupPunct(tokens: Token[], blank?: number) {
   return groups;
 }
 
+/**
+ * Una palabra en japonés: en kana o, con el ajuste «Mostrar kanji», con kanji
+ * y su lectura encima (furigana). `tail` es la puntuación pegada detrás.
+ */
+export function JpWord({ t, tail }: { t: Pick<Token, 'jp' | 'es'>; tail?: string }) {
+  const { progress } = useStore();
+  const k = progress.settings.kanji ? kanjiOf(t) : null;
+  if (!k) return <>{t.jp}{tail}</>;
+  return (
+    <>
+      {rubyParts(k).map((p, i) =>
+        p.ruby && progress.settings.furigana ? (
+          <ruby key={i}>
+            {p.text}
+            <rt>{p.ruby}</rt>
+          </ruby>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+      {tail}
+    </>
+  );
+}
+
 function TokenView({ t, tail, showRo }: { t: Token; tail: string; showRo: boolean }) {
   return (
     <span className={`tok ${t.punct ? 'tok-punct' : ''}`}>
       <span className="jp">
-        {t.jp}
-        {tail}
+        <JpWord t={t} tail={tail} />
       </span>
       {showRo && <span className="ro">{t.punct ? '\u00a0' : t.ro}</span>}
     </span>

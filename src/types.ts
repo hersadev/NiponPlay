@@ -94,9 +94,29 @@ export type Exercise =
   | { type: 'trueFalse'; line: Line; es: string; answer: boolean; phraseId?: string }
   /** Completa la palabra: falta una palabra con contenido (no una partícula). */
   | { type: 'word'; line: Line; blank: number; options: Token[]; phraseId?: string }
-  | { type: 'match'; pairs: { jp: Line; es: string }[] }
+  /** `kana`: parejas kana–romaji (sin romaji debajo del kana, que daría la respuesta). */
+  | { type: 'match'; pairs: { jp: Line; es: string }[]; kana?: boolean }
   | { type: 'respond'; npc: Line; context?: string; options: Line[]; answer: number; phraseId?: string }
-  | { type: 'conversation'; conversation: ResolvedConversation };
+  | { type: 'conversation'; conversation: ResolvedConversation }
+  /** Escribir la frase con el teclado: en kana, con kanji o en romaji (se convierte solo). */
+  | { type: 'write'; line: Line; phraseId?: string }
+  /** Decir la frase en voz alta. Si no se puede hablar ahora, se cambia por `fallback`. */
+  | { type: 'speak'; line: Line; fallback: Exercise; phraseId?: string }
+  /** Presentación de caracteres nuevos de hiragana o katakana. */
+  | { type: 'kanaIntro'; chars: KanaChar[]; note?: string }
+  /**
+   * Práctica de kana. `line` es el carácter o la palabra (con su romaji y significado):
+   * - read: se ve el kana y se elige el romaji
+   * - find: se ve el romaji y se elige el kana
+   * - listen: se oye y se elige el kana
+   * - word: se lee una palabra entera y se elige su romaji
+   */
+  | { type: 'kana'; mode: 'read' | 'find' | 'listen' | 'word'; line: Line; options: string[]; answer: string; phraseId?: string };
+
+export interface KanaChar {
+  jp: string;
+  ro: string;
+}
 
 export type ResolvedTurn =
   | { npc: Line }
@@ -109,7 +129,10 @@ export interface ResolvedConversation {
 }
 
 /** Ejercicios que no se corrigen con «Comprobar» (se completan solos). */
-export const SELF_GRADED: Exercise['type'][] = ['intro', 'match', 'conversation'];
+export const SELF_GRADED: Exercise['type'][] = ['intro', 'kanaIntro', 'match', 'conversation', 'speak'];
+
+/** Ejercicios que se pueden continuar sin hacer nada (solo presentan algo). */
+export const PRESENTATION: Exercise['type'][] = ['intro', 'kanaIntro'];
 
 // ---------- Historias ----------
 

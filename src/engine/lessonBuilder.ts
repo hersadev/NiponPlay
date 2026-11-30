@@ -1,12 +1,17 @@
 import { LESSON_UNIT, LESSONS, PHRASES, PHRASE_UNIT, lessonById, phrasesBefore, resolve } from '../data';
 import { jpText, wordTokens } from '../data/line';
 import type { Conversation, Exercise, Lesson, Line, Phrase, ResolvedConversation, Respond, Token } from '../types';
+import { matchesLine } from './answer';
 import type { PhraseStat } from './progress';
 import { sample, shuffle, weightedSample, type Rng } from './random';
 
 export interface BuildOptions {
   /** Hay voz japonesa disponible: se añaden ejercicios de escucha. */
   audio: boolean;
+  /** Se puede usar el micrófono: se añaden ejercicios de hablar. */
+  speak?: boolean;
+  /** Se añaden ejercicios de escribir con el teclado. */
+  write?: boolean;
   rng?: Rng;
 }
 
@@ -148,6 +153,19 @@ function word(p: Phrase, preferred: Phrase[], rng: Rng): Exercise | null {
   return { type: 'word', line: p, blank: i, options, phraseId: p.id };
 }
 
+/** Frases que no son demasiado largas para escribirlas enteras con el teclado del móvil. */
+export const writable = (p: Line) => [...wordTokens(p).map((t) => t.jp).join('')].length <= 14;
+
+function write(p: Phrase): Exercise {
+  return { type: 'write', line: p, phraseId: p.id };
+}
+
+/** Decir la frase en voz alta; si no se puede hablar, se ordena (o se elige) en su lugar. */
+function speak(p: Phrase, preferred: Phrase[], rng: Rng): Exercise {
+  const fallback = wordTokens(p).length >= 2 ? build(p, preferred, rng) : pickJapanese(p, preferred, rng);
+  return { type: 'speak', line: p, fallback, phraseId: p.id };
+}
+
 function match(items: Phrase[], rng: Rng): Exercise {
   const unique: Phrase[] = [];
   for (const p of items) if (!unique.some((u) => u.es === p.es || jpText(u) === jpText(p))) unique.push(p);
@@ -192,6 +210,8 @@ function practiceExercise(p: Phrase, preferred: Phrase[], opts: BuildOptions, rn
     (x) => word(x, preferred, rng),
   ];
   if (opts.audio) kinds.push((x) => listen(x, preferred, rng), (x) => (wordTokens(x).length >= 2 ? dictation(x, preferred, rng) : null));
+  if (opts.write) kinds.push((x) => (writable(x) ? write(x) : null));
+  if (opts.speak) kinds.push((x) => speak(x, preferred, rng));
   for (const k of shuffle(kinds, rng)) {
     const ex = k(p);
     if (ex) return ex;
@@ -225,6 +245,12 @@ export function buildLesson(lesson: Lesson, opts: BuildOptions): Exercise[] {
     if (b) practice.push(wordTokens(b).length >= 2 ? dictation(b, preferred, rng) : listen(b, preferred, rng));
   }
   practice.push(trueFalse(sample(fresh, 1, rng)[0], preferred, rng));
+  // Una frase para escribir con el teclado y otra para decir en voz alta.
+  if (opts.write) {
+    const p = shuffle(fresh, rng).find(writable);
+    if (p) practice.push(write(p));
+  }
+  if (opts.speak) practice.push(speak(sample(fresh, 1, rng)[0], preferred, rng));
   for (const p of shuffle(fresh, rng)) {
     const ex = word(p, preferred, rng);
     if (ex) {
@@ -287,8 +313,10 @@ export const CHALLENGE_LENGTH = 10;
 export function buildChallenge(
   completed: Record<string, unknown>,
   stats: Record<string, PhraseStat>,
-  opts: BuildOptions,
+  buildOpts: BuildOptions,
 ): Exercise[] {
+  // Solo preguntas de tocar: un error del teclado o del micrófono no debe hacer perder el desafío.
+  const opts: BuildOptions = { ...buildOpts, speak: false, write: false };
   const rng = opts.rng ?? Math.random;
   const done = LESSONS.filter((l) => completed[l.id]);
   const learned = done.flatMap((l) => l.phrases ?? []).map(phrase);
@@ -312,8 +340,12 @@ export const buildLessonById = (id: string, opts: BuildOptions) => {
   return lesson ? buildLesson(lesson, opts) : [];
 };
 
+/** Cambia un ejercicio de hablar por su alternativa («no puedo hablar ahora»). */
+export const withoutMic = (ex: Exercise): Exercise => (ex.type === 'speak' ? ex.fallback : ex);
+
 /** Convierte un ejercicio de escucha en uno de lectura con las mismas opciones. */
 export function withoutAudio(ex: Exercise): Exercise {
+  if (ex.type === 'kana' && ex.mode === 'listen') return { ...ex, mode: 'find' };
   if (ex.type === 'dictation') return { type: 'build', es: ex.line.es, line: ex.line, tiles: ex.tiles, phraseId: ex.phraseId };
   if (ex.type !== 'listen') return ex;
   return { type: 'pickJapanese', es: ex.line.es, options: ex.options, answer: ex.answer, phraseId: ex.phraseId };
@@ -332,7 +364,10 @@ export function isCorrect(ex: Exercise, value: unknown): boolean {
     case 'word':
       return value === ex.line.tokens[ex.blank].jp;
     case 'trueFalse':
+    case 'kana':
       return value === ex.answer;
+    case 'write':
+      return typeof value === 'string' && matchesLine(ex.line, value);
     case 'build':
     case 'dictation': {
       const chosen = (value as Token[] | undefined) ?? [];
@@ -357,7 +392,13 @@ export function solutionOf(ex: Exercise): Line | string | null {
     case 'dictation':
     case 'word':
     case 'trueFalse':
+    case 'write':
       return ex.line;
+    case 'kana': {
+      const { jp, ro } = ex.line.tokens[0];
+      if (ex.mode === 'find' || ex.mode === 'listen') return `«${ro}» se escribe ${jp}`;
+      return `${jp} se lee «${ro}»${ex.line.es ? ` (${ex.line.es})` : ''}`;
+    }
     default:
       return null;
   }

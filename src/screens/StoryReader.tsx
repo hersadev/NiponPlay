@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MutedIcon } from '../components/Exercises';
-import { groupPunct, Segments, Sheet, SpeakerIcon } from '../components/ui';
+import { kanjiOf } from '../data/kanji';
+import { groupPunct, JpWord, Segments, Sheet, SpeakerIcon } from '../components/ui';
 import { storyById } from '../data/stories';
 import type { SessionSummary } from '../engine/progress';
 import { shuffle } from '../engine/random';
@@ -249,8 +250,8 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
             <SpeakerIcon />
           </button>
           <div className="grow">
-            <div className="word-pop-jp" lang="ja">{word.jp}</div>
-            <div className="muted small">{word.ro}</div>
+            <div className="word-pop-jp" lang="ja"><JpWord t={word} /></div>
+            <div className="muted small">{word.ro}{progress.settings.kanji && kanjiOf(word) ? ` · ${word.jp}` : ''}</div>
           </div>
           <div className="word-pop-es">{word.es ?? '—'}</div>
           <button type="button" className="icon-btn" aria-label="Cerrar" onClick={() => setWord(null)}>
@@ -321,15 +322,14 @@ function Words({ line, romaji, onWord }: { line: Line; romaji: boolean; onWord?:
               onWord(t);
             }}
           >
-            <span className="jp">{t.jp}</span>
+            <span className="jp"><JpWord t={t} /></span>
             {tail && <span className="jp-tail">{tail}</span>}
             {romaji && <span className="ro">{t.ro}</span>}
           </button>
         ) : (
           <span key={i} className="tok">
             <span className="jp">
-              {t.jp}
-              {tail}
+              <JpWord t={t} tail={tail} />
             </span>
             {romaji && <span className="ro">{t.ro}</span>}
           </span>
