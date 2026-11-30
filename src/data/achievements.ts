@@ -44,6 +44,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   goal('charlatan', '🗣️', 'Gran conversador/a', 'Completa 5 conversaciones distintas.', conversationsDone, 5),
   goal('primera-historia', '📖', 'Primera historia', 'Lee tu primera historia.', storiesDone, 1),
   goal('cuentacuentos', '📚', 'Biblioteca de Edo', 'Lee todas las historias.', storiesDone, STORIES.length),
+  goal('guardian', '⛩️', 'Guardián del templo', 'Consigue un omamori superando el desafío de 10 seguidas.', (p) => p.counters.challenges, 1),
   goal('repaso', '🔁', 'Repaso constante', 'Haz 5 sesiones de práctica.', (p) => p.counters.practice, 5),
   goal('disciplina', '✅', 'Disciplina', 'Cumple tu objetivo diario 7 días.', (p) => p.counters.goalDays, 7),
   goal('madrugador', '🌅', 'Madrugador/a', 'Completa una lección entre las 5 y las 8 de la mañana.', (p) => p.counters.early, 1),

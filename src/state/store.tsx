@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applySession, audioActive, AUDIO_PAUSE_MINUTES, reconcileOnOpen, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
+import { applyChallengeWin, applySession, audioActive, AUDIO_PAUSE_MINUTES, reconcileOnOpen, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
+import { dayKey } from '../engine/dates';
 import { configureFeedback } from '../services/feedback';
 import { configureSpeech } from '../services/speech';
 import { loadProgress, requestPersistence, saveProgress } from '../services/storage';
@@ -20,6 +21,10 @@ interface Store {
   /** «No puedo escuchar ahora»: silencia el audio durante un rato. */
   pauseAudio: () => void;
   resumeAudio: () => void;
+  /** Desafío superado: suma un omamori y devuelve los logros nuevos. */
+  winChallenge: () => string[];
+  /** Fallo en el desafío: bloqueado hasta mañana. */
+  failChallenge: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -76,6 +81,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return summary;
   }, []);
 
+  const winChallenge = useCallback(() => {
+    const r = applyChallengeWin(ref.current);
+    ref.current = r.progress;
+    setProgress(r.progress);
+    return r.newAchievements;
+  }, []);
+
+  const failChallenge = useCallback(() => {
+    setProgress((p) => ({ ...p, challengeFailedOn: dayKey() }));
+  }, []);
+
   const pauseAudio = useCallback(() => {
     const until = Date.now() + AUDIO_PAUSE_MINUTES * 60_000;
     window.speechSynthesis?.cancel();
@@ -88,8 +104,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio }),
-    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio],
+    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio, winChallenge, failChallenge }),
+    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio, winChallenge, failChallenge],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

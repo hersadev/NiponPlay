@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { BottomNav, TopBar } from './components/Chrome';
 import { LESSON_UNIT, lessonById, lessonIndex, LESSONS } from './data';
 import { buildLesson, buildPractice } from './engine/lessonBuilder';
 import { hasJapaneseVoice } from './services/speech';
-import { audioActive } from './engine/progress';
+import { audioActive, challengeStatus } from './engine/progress';
+import { learnedPhrases } from './data';
+import { Challenge } from './screens/Challenge';
 import { goBack, navigate, useRoute } from './state/router';
 import { useStore } from './state/store';
 import { Achievements } from './screens/Achievements';
@@ -27,6 +29,7 @@ export function App() {
   if (section === 'practica' && param === 'sesion') return <PracticeRoute />;
   if (section === 'guia' && param) return <Guide unitId={param} />;
   if (section === 'historia' && param) return <StoryRoute id={param} />;
+  if (section === 'desafio') return <ChallengeRoute />;
 
   const tab = ['historias', 'practica', 'logros', 'perfil'].includes(section) ? section : '';
   return (
@@ -90,4 +93,15 @@ function StoryRoute({ id }: { id: string }) {
     return null;
   }
   return <StoryReader key={id} id={id} onExit={() => goBack('/historias')} />;
+}
+
+function ChallengeRoute() {
+  const { progress } = useStore();
+  // Solo se comprueba al entrar: al fallar cambia el estado y no hay que sacar al usuario del resultado.
+  const [available] = useState(() => challengeStatus(progress, learnedPhrases(progress.completed).length) === 'available');
+  if (!available) {
+    navigate('/', { replace: true });
+    return null;
+  }
+  return <Challenge onExit={() => goBack('/')} />;
 }

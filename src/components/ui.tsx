@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { roText } from '../data/line';
 import { speakLine } from '../services/speech';
 import { useStore } from '../state/store';
@@ -137,13 +138,15 @@ export function Ring({ value, size = 40, stroke = 5, children }: { value: number
   );
 }
 
+/** Hoja inferior. Se monta en <body> para que ningún contenedor (p. ej. la cabecera con desenfoque) la recorte. */
 export function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog">
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

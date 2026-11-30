@@ -208,6 +208,36 @@ export function buildPractice(
   return [...shuffle(exercises, rng), pairs];
 }
 
+/** Preguntas seguidas que hay que acertar para ganar un omamori. */
+export const CHALLENGE_LENGTH = 10;
+
+/**
+ * Desafío del omamori: preguntas corregibles (sin presentaciones ni parejas)
+ * sobre frases ya aprendidas. Recorre todas las frases antes de repetir alguna.
+ */
+export function buildChallenge(
+  completed: Record<string, unknown>,
+  stats: Record<string, PhraseStat>,
+  opts: BuildOptions,
+): Exercise[] {
+  const rng = opts.rng ?? Math.random;
+  const done = LESSONS.filter((l) => completed[l.id]);
+  const learned = done.flatMap((l) => l.phrases ?? []).map(phrase);
+  if (learned.length < 3) return [];
+
+  const weight = (p: Phrase) => {
+    const s = stats[p.id] ?? { seen: 0, wrong: 0 };
+    return 1 + (2 * (s.wrong + 1)) / (s.seen + 2);
+  };
+  const responds = done.flatMap((l) => l.respond ?? []);
+  const nResponds = Math.min(responds.length, 2);
+  const chosen: Phrase[] = [];
+  while (chosen.length < CHALLENGE_LENGTH - nResponds) chosen.push(...weightedSample(learned, weight, CHALLENGE_LENGTH - nResponds - chosen.length, rng));
+  const exercises = chosen.map((p) => practiceExercise(p, learned, opts, rng));
+  for (const r of sample(responds, nResponds, rng)) exercises.push(resolveRespond(r, rng));
+  return shuffle(exercises, rng);
+}
+
 export const buildLessonById = (id: string, opts: BuildOptions) => {
   const lesson = lessonById(id);
   return lesson ? buildLesson(lesson, opts) : [];

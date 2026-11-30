@@ -1,6 +1,6 @@
 import { ACHIEVEMENTS } from '../data/achievements';
 import { dayKey } from './dates';
-import { emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
+import { addFreeze, emptyStreak, MAX_FREEZES, reconcile, registerActivity, type StreakState } from './streak';
 import { levelOf, XP } from './xp';
 
 export interface Settings {
@@ -42,6 +42,8 @@ export interface Progress {
   streak: StreakState;
   stats: Record<string, PhraseStat>;
   achievements: Record<string, string>;
+  /** Día (YYYY-MM-DD) en que se falló el desafío del omamori: no se puede repetir hasta el día siguiente. */
+  challengeFailedOn: string | null;
   counters: {
     lessons: number;
     perfect: number;
@@ -50,6 +52,8 @@ export interface Progress {
     early: number;
     night: number;
     stories: number;
+    /** Omamori ganados superando el desafío. */
+    challenges: number;
   };
   settings: Settings;
 }
@@ -72,7 +76,8 @@ export function initialProgress(): Progress {
     streak: emptyStreak(),
     stats: {},
     achievements: {},
-    counters: { lessons: 0, perfect: 0, practice: 0, goalDays: 0, early: 0, night: 0, stories: 0 },
+    challengeFailedOn: null,
+    counters: { lessons: 0, perfect: 0, practice: 0, goalDays: 0, early: 0, night: 0, stories: 0, challenges: 0 },
     settings: { romaji: true, voice: true, rate: 1, sfx: true, vibrate: true, audioPausedUntil: 0 },
   };
 }
@@ -160,17 +165,14 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
       early: p.counters.early + (hour >= 5 && hour < 8 ? 1 : 0),
       night: p.counters.night + (hour >= 23 || hour < 4 ? 1 : 0),
       stories: p.counters.stories + (r.kind === 'story' ? 1 : 0),
+      challenges: p.counters.challenges,
     },
   };
 
-  const newAchievements = ACHIEVEMENTS.filter((a) => !next.achievements[a.id] && a.done(next)).map((a) => a.id);
-  if (newAchievements.length) {
-    next.achievements = { ...next.achievements };
-    for (const id of newAchievements) next.achievements[id] = r.finishedAt.toISOString();
-  }
+  const unlocked = unlockAchievements(next, r.finishedAt);
 
   return {
-    progress: next,
+    progress: unlocked.progress,
     summary: {
       xp,
       perfect,
@@ -182,9 +184,30 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
       todayXp,
       levelBefore: levelOf(p.xp),
       levelAfter: levelOf(next.xp),
-      newAchievements,
+      newAchievements: unlocked.ids,
     },
   };
+}
+
+/** Marca como conseguidos los logros que ya se cumplen. */
+export function unlockAchievements(p: Progress, at: Date): { progress: Progress; ids: string[] } {
+  const ids = ACHIEVEMENTS.filter((a) => !p.achievements[a.id] && a.done(p)).map((a) => a.id);
+  if (!ids.length) return { progress: p, ids };
+  const achievements = { ...p.achievements };
+  for (const id of ids) achievements[id] = at.toISOString();
+  return { progress: { ...p, achievements }, ids };
+}
+
+/** Desafío del omamori superado: un amuleto más (hasta el máximo). */
+export function applyChallengeWin(p: Progress, at = new Date()): { progress: Progress; newAchievements: string[]; earned: boolean } {
+  const earned = p.streak.freezes < MAX_FREEZES;
+  const next: Progress = {
+    ...p,
+    streak: addFreeze(p.streak),
+    counters: { ...p.counters, challenges: p.counters.challenges + (earned ? 1 : 0) },
+  };
+  const unlocked = unlockAchievements(next, at);
+  return { progress: unlocked.progress, newAchievements: unlocked.ids, earned };
 }
 
 /** Al abrir la app: aplica protectores o reinicia la racha si se saltaron días. */
@@ -192,4 +215,14 @@ export function reconcileOnOpen(p: Progress, now = new Date()): { progress: Prog
   const r = reconcile(p.streak, dayKey(now));
   if (r.streak === p.streak) return { progress: p, usedFreezes: 0, lost: 0 };
   return { progress: { ...p, streak: r.streak }, usedFreezes: r.usedFreezes, lost: r.lost };
+}
+
+export type ChallengeStatus = 'available' | 'full' | 'failedToday' | 'needsLessons';
+
+/** Si se puede intentar hoy el desafío del omamori, y si no, por qué. */
+export function challengeStatus(p: Progress, learnedPhrases: number, now = new Date()): ChallengeStatus {
+  if (p.streak.freezes >= MAX_FREEZES) return 'full';
+  if (learnedPhrases < 3) return 'needsLessons';
+  if (p.challengeFailedOn === dayKey(now)) return 'failedToday';
+  return 'available';
 }

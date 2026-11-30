@@ -24,7 +24,16 @@ export function Session({
   color,
   title,
   onExit,
+  onChallengeEnd,
+  onChallengeMiss,
 }: {
+  /**
+   * Modo desafío: al primer fallo se termina (no se repite al final) y no se
+   * cuenta como lección. Recibe si se ha superado y cuántas se acertaron seguidas.
+   */
+  onChallengeEnd?: (won: boolean, streak: number) => void;
+  /** Se llama en cuanto se falla una pregunta del desafío (antes de ver el resultado). */
+  onChallengeMiss?: () => void;
   title?: string;
   exercises: Exercise[];
   kind: SessionResult['kind'];
@@ -45,6 +54,7 @@ export function Session({
   const stats = useRef({ graded: 0, mistakes: 0, phrases: {} as Record<string, PhraseStat> });
   const startedAt = useRef(Date.now());
   const praise = useMemo(() => PRAISE[Math.floor(Math.random() * PRAISE.length)], [pos]);
+  const challenge = !!onChallengeEnd;
 
   useEffect(() => {
     if (!toast) return;
@@ -79,6 +89,11 @@ export function Session({
   };
 
   const advance = () => {
+    if (challenge && status === 'wrong') return onChallengeEnd!(false, done.size);
+    if (challenge && pos + 1 >= queue.length) {
+      sfx.complete();
+      return onChallengeEnd!(true, done.size + 1);
+    }
     const nextDone = new Set(done);
     if (self || status === 'correct') nextDone.add(item.origin);
     // Las conversaciones y las parejas cuentan cada turno o pareja como una pregunta.
@@ -108,7 +123,8 @@ export function Session({
     } else {
       sfx.wrong();
       setStatus('wrong');
-      setQueue((q) => [...q, { ex: item.ex, origin: item.origin, retry: true }]);
+      if (challenge) onChallengeMiss?.();
+      else setQueue((q) => [...q, { ex: item.ex, origin: item.origin, retry: true }]);
     }
   };
 
@@ -165,6 +181,11 @@ export function Session({
       {toast && <div className="toast">{toast}</div>}
 
       <main className="session-body">
+        {challenge && (
+          <div className="challenge-bar">
+            <span lang="ja">守</span> Desafío · {done.size + (status === 'correct' ? 1 : 0)}/{exercises.length} seguidas sin fallar
+          </div>
+        )}
         {item.retry && status === 'answering' && <div className="retry-tag">Otra vez · la fallaste antes</div>}
         <ExerciseView
           key={`${pos}-${item.ex.type}`}
@@ -204,7 +225,7 @@ export function Session({
                   <em>{solution.es}</em>
                 </span>
               ) : null}
-              <small>Volverá a salir antes de terminar.</small>
+              <small>{challenge ? 'Se acabó el desafío por hoy. Mañana podrás intentarlo de nuevo.' : 'Volverá a salir antes de terminar.'}</small>
             </div>
             {heard && <SpeakButton line={heard} small />}
           </div>
@@ -215,7 +236,7 @@ export function Session({
           disabled={!ready}
           onClick={status === 'answering' ? check : advance}
         >
-          {status !== 'answering' || self ? 'Continuar' : 'Comprobar'}
+          {challenge && status === 'wrong' ? 'Ver resultado' : status !== 'answering' || self ? 'Continuar' : 'Comprobar'}
         </button>
       </footer>
 

@@ -10,7 +10,10 @@ import { LESSONS, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { jpText, wordTokens } from '../src/data/line';
 import { addDays } from '../src/engine/dates';
-import { buildLesson, buildPractice, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
+import { buildChallenge, buildLesson, buildPractice, CHALLENGE_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
+import { applyChallengeWin, challengeStatus } from '../src/engine/progress';
+import { MAX_FREEZES } from '../src/engine/streak';
+import { SELF_GRADED } from '../src/types';
 import { applySession, initialProgress, type Progress } from '../src/engine/progress';
 import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak } from '../src/engine/streak';
@@ -192,6 +195,18 @@ for (let seed = 1; seed <= 40; seed++) {
 }
 check(buildPractice({}, {}, { audio: false }).length === 0, 'la práctica sin lecciones debería estar vacía');
 
+// Desafío del omamori: incluso con solo la primera lección hecha
+for (const done of [{ 'u1-l1': true }, allDone]) {
+  for (let seed = 1; seed <= 40; seed++) {
+    const exs = buildChallenge(done, {}, { audio: seed % 2 === 0, rng: seeded(seed) });
+    check(exs.length === CHALLENGE_LENGTH, `desafío: ${exs.length} preguntas (esperadas ${CHALLENGE_LENGTH})`);
+    check(exs.every((ex) => !SELF_GRADED.includes(ex.type)), 'desafío: solo preguntas corregibles');
+    exs.forEach((ex, i) => checkExercise(ex, `desafío#${i}`));
+    generated += exs.length;
+  }
+}
+check(buildChallenge({}, {}, { audio: false }).length === 0, 'el desafío sin lecciones debería estar vacío');
+
 // ---------- 3. Rachas ----------
 console.log('• Rachas');
 let s = emptyStreak();
@@ -209,6 +224,21 @@ check(frozen.usedFreezes === 1 && frozen.streak.current === 7 && frozen.streak.f
 check(registerActivity(s, '2026-01-09').streak.current === 8, 'el protector mantiene la racha al volver');
 check(reconcile(s, '2026-01-10').lost === 7, 'dos días saltados con un protector pierden la racha');
 check(registerActivity(s, '2026-03-01').streak.best === 7, 'la mejor racha se conserva');
+
+// Omamori por desafío: tope y bloqueo diario
+{
+  let pr: Progress = { ...initialProgress(), onboarded: true };
+  const at = new Date(2026, 0, 10, 12);
+  check(challengeStatus(pr, 0, at) === 'needsLessons', 'sin frases aprendidas el desafío no está disponible');
+  check(challengeStatus(pr, 5, at) === 'available', 'con frases aprendidas el desafío está disponible');
+  for (let k = 0; k < 5; k++) pr = applyChallengeWin(pr, at).progress;
+  check(pr.streak.freezes === MAX_FREEZES && MAX_FREEZES === 3, `el desafío no respeta el máximo de 3 (hay ${pr.streak.freezes})`);
+  check(pr.counters.challenges === 3 && pr.achievements['guardian'], 'el sello del guardián no se desbloquea');
+  check(challengeStatus(pr, 5, at) === 'full', 'con 3 omamori el desafío no debería estar disponible');
+  const failed: Progress = { ...pr, streak: { ...pr.streak, freezes: 1 }, challengeFailedOn: '2026-01-10' };
+  check(challengeStatus(failed, 5, at) === 'failedToday', 'tras fallar no se puede repetir el mismo día');
+  check(challengeStatus(failed, 5, new Date(2026, 0, 11, 9)) === 'available', 'al día siguiente se puede volver a intentar');
+}
 
 // ---------- 4. Recorrido completo ----------
 console.log('• Recorrido completo');

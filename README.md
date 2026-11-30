@@ -134,7 +134,9 @@ Un fallo vuelve al final de la lección hasta acertarlo.
   de 10級 (*jukkyū*) a 1級 y después 初段 (*shodan*), 二段…
 - **Objetivo diario** configurable: 10, 20, 30 o 50 puntos.
 - **Racha (連)**: días seguidos con al menos una lección; cada día practicado queda sellado con 済.
-  Cada 7 días se gana un **omamori** (amuleto, máx. 2) que se gasta solo si un día no practicas.
+  Un **omamori** (amuleto, máx. 3) se gasta solo si un día no practicas. Se gana cada 7 días de racha
+  o con el **desafío**: al tocar el omamori de la cabecera, 10 preguntas seguidas sobre frases ya
+  aprendidas; si aciertas todas, ganas uno. Si fallas una, no se puede repetir hasta el día siguiente.
 - **Cuaderno de sellos**: 17 sellos, desde la primera lección hasta completar todas las líneas.
 - **Final de lección**: un billete (乗車券) con puntos, precisión y tiempo, sellado con 合格 o 満点.
 - **Repaso inteligente**: prioriza las frases con más fallos y las menos vistas.

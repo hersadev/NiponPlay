@@ -656,3 +656,18 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .tok-word .jp { grid-column: 1; grid-row: 1; }
 .tok-word .jp-tail { grid-column: 2; grid-row: 1; font-family: var(--serif); font-size: 1.25em; line-height: 1.3; }
 .tok-word .ro { grid-column: 1; grid-row: 2; text-align: center; }
+
+/* ---------- Omamori y desafío ---------- */
+.topbar-item { background: none; border: 0; padding: 4px 2px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.topbar-omamori { border: 1.5px solid var(--line-strong); border-radius: 8px; padding: 3px 8px; }
+.omamori-slots { display: flex; justify-content: center; gap: 14px; margin: 10px 0 14px; }
+.omamori-slot {
+  width: 58px; height: 70px; display: grid; place-items: center; border-radius: 10px;
+  border: 1.5px dashed var(--line-strong); opacity: 0.45; filter: grayscale(1);
+}
+.omamori-slot.on { border: 1.5px solid var(--ai); background: var(--ai-bg); opacity: 1; filter: none; }
+.challenge-bar {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; font-size: 0.88rem; color: var(--ai);
+}
+.challenge-bar [lang='ja'] { border: 1.5px solid var(--ai); border-radius: 4px; padding: 0 4px; }
+.topbar-item.topbar-rank { border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 6px; font-size: 0.9rem; }

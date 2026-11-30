@@ -1,12 +1,18 @@
+import { useState } from 'react';
+import { learnedPhrases } from '../data';
 import { dayKey } from '../engine/dates';
-import { practicedToday, visibleStreak } from '../engine/streak';
+import { CHALLENGE_LENGTH } from '../engine/lessonBuilder';
+import { challengeStatus } from '../engine/progress';
+import { FREEZE_EVERY, MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { levelOf, rankOf } from '../engine/xp';
+import { OmamoriSlots } from '../screens/Challenge';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
-import { OmamoriIcon, StreakBadge } from './ui';
+import { OmamoriIcon, Sheet, StreakBadge } from './ui';
 
 export function TopBar() {
   const { progress } = useStore();
+  const [omamori, setOmamori] = useState(false);
   const today = dayKey();
   const streak = visibleStreak(progress.streak, today);
   const rank = rankOf(levelOf(progress.xp));
@@ -16,16 +22,60 @@ export function TopBar() {
         <img src="icons/icon-192.png" alt="" />
         <span>NiponPlay</span>
       </div>
-      <button type="button" className="topbar-stats" onClick={() => navigate('/perfil')} aria-label="Ver perfil">
-        <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
-        <span className="topbar-omamori" title="Omamori">
+      <div className="topbar-stats">
+        <button type="button" className="topbar-item" onClick={() => navigate('/perfil')} aria-label={`Racha de ${streak} días`}>
+          <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
+        </button>
+        <button type="button" className="topbar-item topbar-omamori" onClick={() => setOmamori(true)} aria-label="Omamori: protectores de racha">
           <OmamoriIcon /> {progress.streak.freezes}
-        </span>
-        <span className="topbar-rank" lang="ja" title={`Rango ${rank.ro}`}>
+        </button>
+        <button type="button" className="topbar-item topbar-rank" lang="ja" onClick={() => navigate('/perfil')} title={`Rango ${rank.ro}`}>
           {rank.jp}
-        </span>
-      </button>
+        </button>
+      </div>
+      {omamori && <OmamoriSheet onClose={() => setOmamori(false)} />}
     </header>
+  );
+}
+
+/** Qué es un omamori, cuántos tienes y el desafío para conseguir otro. */
+function OmamoriSheet({ onClose }: { onClose: () => void }) {
+  const { progress } = useStore();
+  const status = challengeStatus(progress, learnedPhrases(progress.completed).length);
+  return (
+    <Sheet onClose={onClose}>
+      <div className="sheet-kicker" lang="ja" style={{ color: 'var(--ai)' }}>
+        お守り · omamori
+      </div>
+      <h3>Protectores de racha</h3>
+      <OmamoriSlots count={progress.streak.freezes} />
+      <p className="muted">
+        Si un día no practicas, se gasta un omamori solo y tu racha sigue viva. Puedes tener hasta {MAX_FREEZES}. También ganas uno cada {FREEZE_EVERY} días seguidos.
+      </p>
+      {status === 'available' && (
+        <>
+          <p className="small">
+            <b>Desafío:</b> acierta {CHALLENGE_LENGTH} preguntas seguidas sin fallar y gana un omamori. Si fallas, tendrás que esperar a mañana.
+          </p>
+          <button
+            type="button"
+            className="btn btn-ink btn-block"
+            onClick={() => {
+              onClose();
+              navigate('/desafio');
+            }}
+          >
+            Empezar el desafío
+          </button>
+        </>
+      )}
+      {status === 'full' && <p className="note-line">Tienes el máximo de omamori. Gasta alguno para poder ganar más.</p>}
+      {status === 'failedToday' && <p className="note-line">Hoy ya fallaste el desafío. Vuelve mañana para intentarlo otra vez.</p>}
+      {status === 'needsLessons' && <p className="note-line">Completa tu primera lección para desbloquear el desafío.</p>}
+      <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>
+        Cerrar
+      </button>
+    </Sheet>
   );
 }
 

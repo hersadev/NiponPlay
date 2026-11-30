@@ -11,7 +11,7 @@ export interface StreakState {
   frozenDays: string[];
 }
 
-export const MAX_FREEZES = 2;
+export const MAX_FREEZES = 3;
 /** Cada cuántos días de racha se gana un protector. */
 export const FREEZE_EVERY = 7;
 
@@ -56,6 +56,9 @@ export interface ActivityResult {
   extended: boolean;
   earnedFreeze: boolean;
 }
+
+/** Suma un omamori (desafío superado), sin pasar del máximo. */
+export const addFreeze = (s: StreakState): StreakState => ({ ...s, freezes: Math.min(MAX_FREEZES, s.freezes + 1) });
 
 /** Registra que hoy se ha completado una lección. */
 export function registerActivity(s: StreakState, today: string): ActivityResult {

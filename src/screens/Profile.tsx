@@ -73,7 +73,8 @@ export function Profile() {
         <h3>Esta semana</h3>
         <StreakWeek />
         <p className="muted small">
-          Cada 7 días seguidos ganas un <b>omamori</b>, un amuleto japonés de la suerte. Si un día no practicas, se gasta solo y la racha sigue viva.
+          Cada 7 días seguidos ganas un <b>omamori</b>, un amuleto japonés de la suerte, y también puedes ganarlo con el desafío de 10
+          preguntas seguidas (toca el omamori de arriba). Si un día no practicas, se gasta solo y la racha sigue viva. Máximo 3.
         </p>
       </div>
 
