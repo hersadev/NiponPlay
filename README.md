@@ -58,6 +58,19 @@ color con él.
 > En la red local (`http://192.168.x.x:5174`) se puede probar, pero Chrome no instala la app ni
 > activa el modo sin conexión porque no es HTTPS.
 
+### Portada de presentación
+
+La web abre con una **portada** (qué es, capturas, «Empieza gratis», preguntas frecuentes) escrita
+en HTML estático dentro de [index.html](index.html), para que los buscadores la lean: con las rutas
+`#/` de la app no verían ningún contenido. Un guion en el `<head>` decide antes de pintar qué se
+enseña: la portada a quien llega por primera vez, y la app directamente a quien ya tiene progreso, la
+tiene instalada o abre un enlace a una pantalla (`#/historia/s1`). Tras tocar «Empieza gratis» ya no
+vuelve a salir.
+
+Las cifras y la lista de líneas de la portada las comprueba `npm run verify`. Las capturas están en
+`public/landing/`. Para que Google la encuentre antes, conviene dar de alta la web en
+[Search Console](https://search.google.com/search-console) y enviar `sitemap.xml`.
+
 ### Despliegue
 
 Cada push a `main` ejecuta `verify` y `build` y publica `dist/` en GitHub Pages

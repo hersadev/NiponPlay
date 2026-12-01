@@ -5,6 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f5f0e6" />
     <script>
+      // Portada o app, antes de pintar nada. La portada (en este mismo HTML, para que Google la
+      // lea) se enseña a quien llega por primera vez; la app, a quien ya la usa, la tiene
+      // instalada o abre un enlace a una pantalla (#/historia/s1…).
+      (function () {
+        var root = document.documentElement;
+        try {
+          var p = JSON.parse(localStorage.getItem('niponplay:v1') || '{}') || {};
+          var used = p.onboarded || (p.completed && Object.keys(p.completed).length > 0);
+          var installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+          var route = location.hash.replace(/^#\/?/, '') !== '';
+          if (used || installed || route || localStorage.getItem('niponplay:landing-seen') === '1') root.classList.add('app-mode');
+        } catch (e) {
+          root.classList.add('app-mode');
+        }
+        // «Empieza gratis»: se entra en la app y la próxima vez ya se abre directamente.
+        document.addEventListener('click', function (e) {
+          // Los saltos dentro de la portada no tocan la dirección: con # serían rutas de la app.
+          var to = e.target.closest && e.target.closest('[data-scroll]');
+          if (to) {
+            e.preventDefault();
+            document.getElementById(to.getAttribute('data-scroll')).scrollIntoView({ behavior: 'smooth' });
+            return;
+          }
+          var a = e.target.closest && e.target.closest('[data-start]');
+          if (!a) return;
+          e.preventDefault();
+          try {
+            localStorage.setItem('niponplay:landing-seen', '1');
+          } catch (err) {}
+          root.classList.add('app-mode');
+          window.scrollTo(0, 0);
+        });
+      })();
       // Tema antes de pintar nada, para que no se vea un destello claro (ver src/services/theme.ts).
       (function () {
         try {
@@ -16,7 +49,7 @@
         } catch (e) {}
       })();
     </script>
-    <meta name="description" content="Aprende japonés para conversar, jugando y en español: lecciones de 2 minutos, diálogos reales, hiragana, katakana y kanji. Gratis, sin registro y sin conexión." />
+    <meta name="description" content="Aprende japonés gratis y en español con lecciones de 2 minutos para conversar: diálogos reales, hiragana, katakana, kanji del JLPT N5 e historias. Sin registro y sin conexión." />
     <!--
       Previsualización al compartir el enlace (WhatsApp, Telegram, X…). La imagen necesita
       la dirección completa: si la web se publica en otro sitio, hay que cambiarla aquí.
@@ -40,9 +73,177 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <title>NiponPlay · Aprende japonés para conversar, jugando</title>
+    <title>NiponPlay · Aprende japonés gratis en español, para conversar</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "NiponPlay",
+        "url": "https://hersadev.github.io/NiponPlay/",
+        "description": "Aprende japonés gratis y en español con lecciones de 2 minutos para conversar: diálogos reales, hiragana, katakana, kanji del JLPT N5 y N4 e historias. Sin registro y sin conexión.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Android, iOS, Windows, macOS, Linux",
+        "inLanguage": "es",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "teaches": "Japonés conversacional, hiragana, katakana y kanji del JLPT N5 y N4",
+        "image": "https://hersadev.github.io/NiponPlay/og-image.png"
+      }
+    </script>
   </head>
   <body>
+    <!--
+      Portada de presentación: HTML estático para que los buscadores vean de qué va la app
+      (con rutas #/ no ven nada más). Las cifras y la lista de líneas las comprueba npm run verify.
+    -->
+    <main id="landing" class="lp">
+      <header class="lp-top">
+        <a class="lp-brand" href="./"><img src="icons/icon-192.png" alt="" width="32" height="32" />NiponPlay</a>
+        <a class="lp-top-cta" href="#/" data-start>Abrir la app</a>
+      </header>
+
+      <section class="lp-hero">
+        <div class="lp-hero-text">
+          <p class="lp-kicker" lang="ja">にほんごで はなそう！</p>
+          <h1>Aprende japonés gratis, en español</h1>
+          <p class="lp-lead">
+            Lecciones de 2 minutos para conversar de verdad: saludar, presentarte, pedir en una cafetería o moverte en tren.
+            Empiezas sin saber leer japonés y, a tu ritmo, aprendes hiragana, katakana y kanji.
+          </p>
+          <div class="lp-actions">
+            <a class="lp-btn" href="#/" data-start>Empieza gratis</a>
+            <a class="lp-btn lp-btn-ghost" href="#como-funciona" data-scroll="como-funciona">Cómo funciona</a>
+          </div>
+          <ul class="lp-badges">
+            <li>Sin registro</li>
+            <li>Sin anuncios</li>
+            <li>Funciona sin conexión</li>
+          </ul>
+        </div>
+        <figure class="lp-phone">
+          <img src="landing/leccion.jpg" width="541" height="1040" alt="Una lección de NiponPlay: la frase こんにちは con su lectura, su audio y una nota de uso" fetchpriority="high" />
+        </figure>
+      </section>
+
+      <section class="lp-numbers" aria-label="Lo que hay dentro">
+        <p><b>19</b> líneas</p>
+        <p><b>95</b> lecciones</p>
+        <p><b>257</b> frases</p>
+        <p><b>11</b> historias</p>
+      </section>
+
+      <section class="lp-section" id="como-funciona">
+        <h2>Cómo funciona</h2>
+        <div class="lp-points">
+          <article>
+            <span class="lp-kanji" lang="ja">話</span>
+            <h3>Conversaciones reales</h3>
+            <p>Cada línea es una situación: el hotel, el izakaya, el médico, quedar con amigos. Aprendes las frases y acabas con un diálogo de varios turnos, en japonés educado y también informal.</p>
+          </article>
+          <article>
+            <span class="lp-kanji" lang="ja">駅</span>
+            <h3>Funciona sin conexión</h3>
+            <p>Instálala en el móvil desde el navegador, como una app, y practica en el metro o en el avión. Tu progreso se guarda en tu propio móvil.</p>
+          </article>
+          <article>
+            <span class="lp-kanji" lang="ja">字</span>
+            <h3>Aprende a leer</h3>
+            <p>Al principio todo lleva romaji. Cuando quieras, hay líneas de hiragana y katakana y los kanji del JLPT N5 y N4, con su significado, sus lecturas y palabras de ejemplo.</p>
+          </article>
+          <article>
+            <span class="lp-kanji" lang="ja">復</span>
+            <h3>Repaso espaciado</h3>
+            <p>Lo que aprendes vuelve justo cuando empiezas a olvidarlo, y lo que fallas, al día siguiente. Con unos minutos al día lo mantienes fresco.</p>
+          </article>
+          <article>
+            <span class="lp-kanji" lang="ja">物</span>
+            <h3>Historias ilustradas</h3>
+            <p>Al terminar cada una de las once primeras líneas se abre una historia corta para leer y escuchar. Tocas cualquier palabra y ves qué significa.</p>
+          </article>
+          <article>
+            <span class="lp-kanji" lang="ja">試</span>
+            <h3>¿Ya sabes algo?</h3>
+            <p>Haz el examen de una línea y, si apruebas, te la saltas. Nadie tiene que repetir los saludos si ya los domina.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="lp-section lp-shots" aria-label="Capturas de la app">
+        <figure>
+          <img src="landing/ruta.jpg" width="541" height="1040" loading="lazy" alt="La ruta de NiponPlay: el objetivo del día, la próxima estación y algo nuevo de Japón cada día" />
+          <figcaption>Tu ruta, como un plano de metro, con algo nuevo de Japón cada día.</figcaption>
+        </figure>
+        <figure>
+          <img src="landing/historia.jpg" width="541" height="1040" loading="lazy" alt="Una historia de NiponPlay, «Ramen en Osaka», con su ilustración y el texto en japonés con su lectura" />
+          <figcaption>Historias para leer y escuchar lo que ya sabes.</figcaption>
+        </figure>
+      </section>
+
+      <section class="lp-section">
+        <h2>Qué vas a aprender</h2>
+        <p class="lp-muted">Del primer «こんにちは» a pedir en un izakaya o explicar en la farmacia qué te pasa, siguiendo los puntos del JLPT N5.</p>
+        <ol class="lp-lines">
+          <li><b>A</b> Saludos</li>
+          <li><b>B</b> Presentarse</li>
+          <li><b>C</b> ¿De dónde eres?</li>
+          <li><b>D</b> En la cafetería</li>
+          <li><b>E</b> Preguntar el camino</li>
+          <li><b>F</b> Gustos y aficiones</li>
+          <li><b>G</b> La hora y los planes</li>
+          <li><b>H</b> El mundo otaku</li>
+          <li><b>I</b> En el hotel</li>
+          <li><b>J</b> Pedir perdón</li>
+          <li><b>K</b> Paisajes</li>
+          <li><b>L</b> Con amigos</li>
+          <li><b>M</b> Verbos: forma simple</li>
+          <li><b>N</b> Uni y バイト</li>
+          <li><b>O</b> Contactos y redes</li>
+          <li><b>P</b> Izakaya</li>
+          <li><b>Q</b> Tren y metro</li>
+          <li><b>R</b> Farmacia y médico</li>
+          <li><b>S</b> De compras: ropa</li>
+        </ol>
+      </section>
+
+      <section class="lp-section lp-faq">
+        <h2>Preguntas frecuentes</h2>
+        <details>
+          <summary>¿De verdad es gratis?</summary>
+          <p>Sí. No hay cuenta, ni suscripción, ni anuncios, ni nada que desbloquear pagando.</p>
+        </details>
+        <details>
+          <summary>¿Necesito saber leer japonés?</summary>
+          <p>No. Empiezas con romaji (el japonés escrito con nuestras letras) y una explicación de cómo funcionan el hiragana, el katakana y los kanji. Puedes aprender a leerlos cuando quieras.</p>
+        </details>
+        <details>
+          <summary>¿Funciona sin conexión?</summary>
+          <p>Sí. Tras la primera visita todo queda guardado en el móvil. Solo el ejercicio de hablar en voz alta necesita conexión, y se puede desactivar.</p>
+        </details>
+        <details>
+          <summary>¿Cómo la instalo en el móvil?</summary>
+          <p>En Android, ábrela en Chrome y toca «Instalar». En iPhone, ábrela en Safari, toca Compartir y elige «Añadir a pantalla de inicio». No hace falta pasar por ninguna tienda de apps.</p>
+        </details>
+        <details>
+          <summary>¿Sirve para el JLPT N5?</summary>
+          <p>Cada línea indica qué puntos del N5 trabaja, y hay líneas con los kanji del N5 y del N4. Está pensada para conversar, pero cubre buena parte de lo que pide el examen.</p>
+        </details>
+        <details>
+          <summary>¿Dónde se guarda mi progreso?</summary>
+          <p>En tu propio dispositivo: no se envía a ningún sitio. Desde el perfil puedes descargar una copia para pasarla a otro móvil.</p>
+        </details>
+      </section>
+
+      <section class="lp-final">
+        <p class="lp-kicker" lang="ja">いっしょに はじめよう</p>
+        <h2>Tu primera lección dura 2 minutos</h2>
+        <a class="lp-btn" href="#/" data-start>Empieza gratis</a>
+      </section>
+
+      <footer class="lp-foot">
+        <p>NiponPlay · Japonés conversacional en español. Voces: VOICEVOX:冥鳴ひまり y VOICEVOX:玄野武宏.</p>
+      </footer>
+    </main>
+
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
