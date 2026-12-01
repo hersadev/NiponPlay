@@ -1,0 +1,74 @@
+<!doctype html>
+<!--
+  Imagen de previsualización (og:image) que se ve al compartir el enlace de la web en
+  WhatsApp, Telegram, X… Se convierte a public/og-image.png (1200×630) con: npm run og
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<style>
+  :root {
+    --paper: #f5f0e6; --card: #fffcf5; --ink: #1d2125; --muted: #6f6a60; --line: #e2d9c6; --shu: #c8392b;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+  .wrap { position: relative; width: 1200px; height: 630px; padding: 64px 72px; display: flex; gap: 56px; }
+  .wrap::before { content: ''; position: absolute; inset: 22px; border: 2px solid var(--line); border-radius: 26px; }
+  .left { flex: 1; display: flex; flex-direction: column; justify-content: center; position: relative; }
+  .brand { display: flex; align-items: center; gap: 20px; }
+  .brand img { width: 92px; height: 92px; }
+  .brand b { font-size: 68px; font-weight: 800; letter-spacing: -0.01em; }
+  .jp { font-family: var(--serif); color: var(--shu); font-size: 38px; font-weight: 700; margin-top: 26px; }
+  h1 { font-size: 46px; line-height: 1.15; margin-top: 14px; font-weight: 800; }
+  .chips { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+  .chips span { border: 2px solid var(--line); background: var(--card); border-radius: 99px; padding: 9px 20px; font-size: 23px; font-weight: 700; }
+  .right { width: 390px; position: relative; display: flex; flex-direction: column; justify-content: center; }
+  .map { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 26px 28px; position: relative; }
+  .line-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .badge { width: 46px; height: 46px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 26px; }
+  .line-head small { display: block; color: var(--muted); font-size: 17px; font-weight: 700; }
+  .line-head strong { font-size: 24px; }
+  ol { list-style: none; padding: 0; position: relative; }
+  ol::before { content: ''; position: absolute; left: 13px; top: 14px; bottom: 14px; width: 6px; border-radius: 3px; background: var(--c); }
+  li { display: flex; align-items: center; gap: 16px; padding: 7px 0; position: relative; font-size: 22px; font-weight: 600; }
+  li i { width: 32px; height: 32px; border-radius: 50%; border: 5px solid var(--c); background: var(--card); flex: none; display: grid; place-items: center; font-style: normal; font-size: 16px; color: #fff; font-weight: 900; z-index: 1; }
+  li.done i { background: var(--c); }
+  li code { font-family: var(--sans); font-size: 17px; font-weight: 800; color: var(--muted); width: 42px; }
+  li.done { color: var(--muted); }
+  li.now { font-weight: 800; }
+  .hanko {
+    position: absolute; right: -30px; top: -44px; width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center;
+    color: var(--shu); border: 4px solid currentColor; box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 6px currentColor; background: var(--paper);
+    font-family: var(--serif); font-weight: 800; font-size: 44px; line-height: 1; writing-mode: vertical-rl; transform: rotate(-12deg); opacity: 0.95;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="left">
+      <div class="brand"><img src="../public/icons/icon-192.png" alt="" /><b>NiponPlay</b></div>
+      <p class="jp" lang="ja">にほんごで はなそう！</p>
+      <h1>Aprende japonés para conversar, jugando</h1>
+      <div class="chips"><span>Gratis</span><span>Sin registro</span><span>Sin conexión</span></div>
+    </div>
+    <div class="right">
+      <div class="map" style="--c: #da3437">
+        <div class="line-head">
+          <span class="badge" style="background: #da3437">A</span>
+          <div><small lang="ja">あいさつ</small><strong>Saludos</strong></div>
+        </div>
+        <ol>
+          <li class="done"><i>✓</i><code>A01</code>Saludar</li>
+          <li class="done"><i>✓</i><code>A02</code>Gracias y perdón</li>
+          <li class="now"><i></i><code>A03</code>Despedirse</li>
+          <li><i></i><code>A04</code>¿Qué tal?</li>
+          <li><i></i><code>A05</code>Buenos días, vecina</li>
+        </ol>
+        <span class="hanko" lang="ja">合格</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

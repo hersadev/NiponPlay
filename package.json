@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "verify": "tsx scripts/verify.ts",
     "icons": "node scripts/make-icons.mjs",
+    "og": "node scripts/make-og.mjs",
     "audio": "tsx scripts/audio.ts"
   },
   "dependencies": {

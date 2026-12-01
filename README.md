@@ -20,6 +20,7 @@ npm run dev      # http://localhost:5174 (también accesible desde el móvil en 
 | `npm run verify` | **Valida el contenido y simula un recorrido completo** |
 | `npm run audio` | Genera los audios que falten con VOICEVOX (ver «Voz») |
 | `npm run icons` | Regenera los iconos PNG de la app |
+| `npm run og` | Regenera la imagen que se ve al compartir el enlace (`public/og-image.png`, necesita Chrome) |
 
 ---
 
