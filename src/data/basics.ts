@@ -132,12 +132,12 @@ export const SITUATIONS: Situation[] = [
 ];
 
 /** Pronunciación: lo que más despista al principio. */
-export const SOUNDS: { title: string; body: string; jp?: string; ro?: string }[] = [
-  { title: 'Cinco vocales, como en español', body: 'a, i, u, e, o suenan igual que las nuestras. La u final casi no se oye: です se dice «des».', jp: 'です', ro: 'desu' },
-  { title: 'は, を y へ cuando son partículas', body: 'Se escriben ha, wo y he, pero suenan «wa», «o» y «e». Por eso こんにちは termina en «wa».', jp: 'こんにちは', ro: 'konnichiwa' },
-  { title: 'Vocales largas', body: 'Una vocal repetida (おう, いい) o la raya ー del katakana alargan el sonido. Cambia el significado: おばさん (tía) no es おばあさん (abuela).', jp: 'コーヒー', ro: 'koohii' },
-  { title: 'La っ pequeña', body: 'Es una pausa corta antes de la consonante siguiente, que en romaji se escribe doble.', jp: 'きって', ro: 'kitte' },
-  { title: 'Las ゃ, ゅ, ょ pequeñas', body: 'Se unen al carácter anterior en una sola sílaba: き + ゃ = きゃ (kya).', jp: 'とうきょう', ro: 'toukyou' },
+export const SOUNDS: { title: string; body: string; jp?: string; ro?: string; es?: string }[] = [
+  { title: 'Cinco vocales, como en español', body: 'a, i, u, e, o suenan igual que las nuestras. La u final casi no se oye: です (es, soy) se dice «des».', jp: 'です', ro: 'desu', es: 'es, soy' },
+  { title: 'は, を y へ cuando son partículas', body: 'Se escriben ha, wo y he, pero suenan «wa», «o» y «e». Por eso こんにちは (hola) termina en «wa».', jp: 'こんにちは', ro: 'konnichiwa', es: 'hola' },
+  { title: 'Vocales largas', body: 'Una vocal repetida (おう, いい) o la raya ー del katakana alargan el sonido. Cambia el significado: おばさん (tía) no es おばあさん (abuela).', jp: 'コーヒー', ro: 'koohii', es: 'café' },
+  { title: 'La っ pequeña', body: 'Es una pausa corta antes de la consonante siguiente, que en romaji se escribe doble.', jp: 'きって', ro: 'kitte', es: 'sello de correos' },
+  { title: 'Las ゃ, ゅ, ょ pequeñas', body: 'Se unen al carácter anterior en una sola sílaba: き + ゃ = きゃ (kya).', jp: 'とうきょう', ro: 'toukyou', es: 'Tokio' },
   { title: 'Sin espacios', body: 'El japonés escrito no separa las palabras. En la app las separamos para que sea más fácil leer.' },
 ];
 
@@ -156,7 +156,7 @@ export const REGISTER: { who: string; use: string; example: { jp: string; ro: st
 ];
 
 export const REGISTER_TIPS = [
-  'Añade さん (san) detrás del nombre de otra persona: たなかさん. Nunca detrás del tuyo.',
+  'Añade さん (san) detrás del nombre de otra persona: たなかさん (señor/a Tanaka). Nunca detrás del tuyo.',
   'No hace falta decir «yo» (わたし) en cada frase: si se entiende, se omite.',
   'すみません sirve para pedir perdón, llamar a alguien y agradecer una molestia.',
 ];

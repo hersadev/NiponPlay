@@ -169,7 +169,7 @@ export function Basics() {
               <p className="muted small">{s.body}</p>
               {s.jp && (
                 <button type="button" className="sound-example" onClick={() => audioOn && void speakText(s.jp!)} disabled={!audioOn}>
-                  <span lang="ja">{s.jp}</span> <small>{s.ro}</small>
+                  <span lang="ja">{s.jp}</span> <small>{s.ro}{s.es && ` (${s.es})`}</small>
                   {audioOn && <SpeakerIcon />}
                 </button>
               )}

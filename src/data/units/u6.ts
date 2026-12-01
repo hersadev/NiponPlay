@@ -87,7 +87,7 @@ export const u6: Unit = {
   ],
   guide: [
     {
-      title: 'が すき です',
+      title: 'が すき です (me gusta)',
       body: 'Lo que te gusta + が すき です. Para «me encanta», だいすき.',
       examples: [{ jp: 'すしが すきです。', ro: 'sushi ga suki desu.', es: 'Me gusta el sushi.' }],
     },
@@ -97,12 +97,12 @@ export const u6: Unit = {
       examples: [{ jp: 'なっとうは あまり すきじゃありません。', ro: 'nattou wa amari suki ja arimasen.', es: 'El natto no me gusta mucho.' }],
     },
     {
-      title: 'も: «también»',
+      title: 'も (también)',
       body: 'も sustituye a は o が y significa «también». わたしもです = «yo también».',
     },
     {
-      title: 'Invitar con 〜ませんか',
-      body: 'Preguntar en negativo («¿no vamos…?») es la forma educada de proponer un plan. Para aceptar con entusiasmo: はい、ぜひ.',
+      title: 'Invitar con 〜ませんか (¿por qué no…?)',
+      body: 'Preguntar en negativo («¿no vamos…?») es la forma educada de proponer un plan. Para aceptar con entusiasmo: はい、ぜひ (¡sí, claro!).',
     },
   ],
 };

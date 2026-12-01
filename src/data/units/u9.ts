@@ -95,20 +95,20 @@ export const u9: Unit = {
   ],
   guide: [
     {
-      title: '〜を おねがいします',
-      body: 'Cosa + を おねがいします = «… por favor». Es más formal que 〜を ください y encaja muy bien en hoteles.',
+      title: '〜を おねがいします (…, por favor)',
+      body: 'Cosa + を おねがいします = «… por favor». Es más formal que 〜を ください (deme…, por favor) y encaja muy bien en hoteles.',
       examples: [{ jp: 'チェックインを おねがいします。', ro: 'chekkuin o onegaishimasu.', es: 'El check-in, por favor.' }],
     },
     {
-      title: 'さま, el さん de los clientes',
-      body: 'En hoteles y tiendas te llamarán アレックスさま. Es la versión muy respetuosa de さん. Tú nunca la usas con tu propio nombre.',
+      title: 'さま (señor/a), el さん de los clientes',
+      body: 'En hoteles y tiendas te llamarán アレックスさま (señor/a Alex). Es la versión muy respetuosa de さん (señor/a). Tú nunca la usas con tu propio nombre.',
     },
     {
-      title: 'から y まで',
+      title: 'から (desde) y まで (hasta)',
       body: 'から = «desde» y まで = «hasta». Sirven para horarios: しちじから くじまで (de siete a nueve).',
     },
     {
-      title: 'Pedir un favor: 〜て もらえますか',
+      title: 'Pedir un favor: 〜て もらえますか (¿me podría…?)',
       body: 'Verbo en forma て + もらえますか = «¿me podría…?». Suena amable y es muy útil en recepción.',
       examples: [{ jp: 'にもつを あずかって もらえますか。', ro: 'nimotsu o azukatte moraemasu ka.', es: '¿Me pueden guardar el equipaje?' }],
     },

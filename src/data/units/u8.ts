@@ -98,8 +98,8 @@ export const u8: Unit = {
       examples: [{ jp: 'わたしの おしは この キャラです。', ro: 'watashi no oshi wa kono kyara desu.', es: 'Mi favorito es este personaje.' }],
     },
     {
-      title: 'Pedir permiso: 〜ても いいですか',
-      body: 'Verbo en forma て + も いいですか = «¿puedo…?». Para decir que sí: はい、いいですよ.',
+      title: 'Pedir permiso: 〜ても いいですか (¿puedo…?)',
+      body: 'Verbo en forma て + も いいですか = «¿puedo…?». Para decir que sí: はい、いいですよ (sí, claro).',
       examples: [{ jp: 'しゃしんを とっても いいですか。', ro: 'shashin o tottemo ii desu ka.', es: '¿Puedo hacer una foto?' }],
     },
     {
@@ -107,8 +107,8 @@ export const u8: Unit = {
       body: 'を marca lo que lees, ves o compras: まんがを よみます (leo manga), アニメを みます (veo anime).',
     },
     {
-      title: 'この: «este»',
-      body: 'この va siempre delante de un nombre: このキャラ, このアニメ, このフィギュア. Si no hay nombre detrás, usa これ.',
+      title: 'この (este)',
+      body: 'この va siempre delante de un nombre: このキャラ (este personaje), このアニメ (este anime), このフィギュア (esta figura). Si no hay nombre detrás, usa これ (esto).',
     },
   ],
 };

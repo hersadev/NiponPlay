@@ -90,12 +90,12 @@ export const u4: Unit = {
   ],
   guide: [
     {
-      title: 'Pedir: を ください',
+      title: 'Pedir: を ください (…, por favor)',
       body: 'Cosa + を ください = «(dame) cosa, por favor». を marca el objeto y se pronuncia «o».',
       examples: [{ jp: 'おちゃを ください。', ro: 'ocha o kudasai.', es: 'Un té, por favor.' }],
     },
     {
-      title: 'これ, それ, あれ',
+      title: 'これ, それ, あれ (esto, eso, aquello)',
       body: 'これ es «esto» (cerca de ti), それ «eso» (cerca del otro) y あれ «aquello» (lejos de los dos).',
     },
     {
@@ -105,7 +105,7 @@ export const u4: Unit = {
     },
     {
       title: 'Antes y después de comer',
-      body: 'いただきます al empezar y ごちそうさまでした al terminar. Se dicen siempre, también en casa.',
+      body: 'いただきます (lo recibo con gratitud) al empezar y ごちそうさまでした (gracias por la comida) al terminar. Se dicen siempre, también en casa.',
     },
   ],
 };
