@@ -338,7 +338,7 @@ export function Session({
           {challenge && status === 'wrong' ? 'Ver resultado' : status !== 'answering' || self ? 'Continuar' : 'Comprobar'}
         </button>
         <p className="kbd-hint desktop-only">
-          <kbd>1</kbd>–<kbd>4</kbd> elegir · <kbd>Enter</kbd> {status === 'answering' && !self ? 'comprobar' : 'continuar'} · <kbd>Esc</kbd> salir
+          <kbd>1</kbd>–<kbd>9</kbd> elegir · <kbd>Enter</kbd> {status === 'answering' && !self ? 'comprobar' : 'continuar'} · <kbd>Esc</kbd> salir
         </p>
       </footer>
 
