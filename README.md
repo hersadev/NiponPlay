@@ -112,6 +112,27 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 Cada unidad tiene una **guía** con la gramática justa (partículas, negación, invitaciones…).
 
+### Primeros pasos (para quien empieza de cero)
+
+En la bienvenida se pregunta **cuánto japonés sabes** y se ajusta la forma de mostrarlo:
+
+| Respuesta | Romaji | Kanji |
+|---|---|---|
+| Nada, empiezo de cero | Sí | No (y se enseñan los tres sistemas de escritura) |
+| Leo hiragana y katakana | No | No |
+| También algo de kanji | No | Sí, con furigana |
+
+La pantalla **Primeros pasos** (`#/basicos`) explica hiragana, katakana, kanji y romaji con una
+frase que se puede desmontar pieza a pieza, **qué sistema se usa en cada situación**, lo que más
+despista de la pronunciación, cuándo hablar de forma educada o de confianza, el camino recomendado
+(con los ajustes de romaji y kanji a mano) y qué significan los kanji decorativos de la app. Se
+ofrece en la ruta a quien empieza de cero y se enlaza desde las líneas de kana, cada guía y el perfil.
+Su contenido está en [src/data/basics.ts](src/data/basics.ts) y `npm run verify` comprueba que cada
+ejemplo está escrito en el sistema que dice.
+
+Mientras no se termine la línea ア, al presentar una frase con palabras en katakana se explica por qué
+lo están (salvo si la nota de la frase ya lo dice).
+
 ### Hiragana y katakana
 
 Encima de la ruta hay dos líneas opcionales para aprender a leer: **あ (hiragana, 12 estaciones)** y

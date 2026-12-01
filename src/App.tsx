@@ -12,6 +12,7 @@ import { Challenge } from './screens/Challenge';
 import { goBack, navigate, useRoute } from './state/router';
 import { useStore } from './state/store';
 import { Achievements } from './screens/Achievements';
+import { Basics } from './screens/Basics';
 import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
 import { Onboarding } from './screens/Onboarding';
@@ -32,6 +33,7 @@ export function App() {
   if (section === 'kana' && param) return <KanaRoute id={param} />;
   if (section === 'practica' && param === 'sesion') return <PracticeRoute />;
   if (section === 'guia' && param) return <Guide unitId={param} />;
+  if (section === 'basicos') return <Basics />;
   if (section === 'historia' && param) return <StoryRoute id={param} />;
   if (section === 'desafio') return <ChallengeRoute />;
 

@@ -1,6 +1,6 @@
 import { JpLine, SpeakButton } from '../components/ui';
 import { UNITS } from '../data';
-import { goBack } from '../state/router';
+import { goBack, navigate } from '../state/router';
 import { useStore } from '../state/store';
 
 export function Guide({ unitId }: { unitId: string }) {
@@ -34,6 +34,15 @@ export function Guide({ unitId }: { unitId: string }) {
         </div>
       ))}
       </div>
+
+      <button type="button" className="card basics-link" onClick={() => navigate('/basicos')}>
+        <span lang="ja">初</span>
+        <span className="grow">
+          <strong>Primeros pasos</strong>
+          <small className="muted">Hiragana, katakana, kanji y qué usar en cada situación</small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </button>
 
       <div className="card">
         <h3>Frases de la unidad</h3>

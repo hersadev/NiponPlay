@@ -60,6 +60,8 @@ export interface Progress {
   name: string;
   /** Ya se le ha preguntado el nombre (en la bienvenida o, si es de antes, en la principal). */
   askedName: boolean;
+  /** Ya ha abierto «Primeros pasos» (o dijo en la bienvenida que no lo necesita). */
+  basicsSeen: boolean;
   dailyGoal: number;
   xp: number;
   completed: Record<string, LessonRecord>;
@@ -106,6 +108,7 @@ export function initialProgress(): Progress {
     onboarded: false,
     name: '',
     askedName: false,
+    basicsSeen: false,
     dailyGoal: 20,
     xp: 0,
     completed: {},

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { recognitionSupported } from '../services/recognition';
 import { StreakWeek } from '../components/StreakWeek';
-import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from '../components/ui';
+import { OmamoriIcon, ProgressBar, Sheet, StreakBadge, Toggle } from '../components/ui';
 import { VoiceCheck } from '../components/VoiceCheck';
 import { LESSONS, learnedPhrases } from '../data';
 import { cleanName, NAME_MAX } from '../engine/cheer';
@@ -13,6 +13,7 @@ import { levelOf, levelProgress, rankOf } from '../engine/xp';
 import { isStandalone, useInstallPrompt } from '../services/install';
 import { exportProgress, importProgress } from '../services/storage';
 import { cachedClips, downloadClips } from '../services/audioCache';
+import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 
 export function Profile() {
@@ -135,6 +136,13 @@ export function Profile() {
         {progress.settings.kanji && (
           <Toggle label="Furigana" detail="La lectura en kana, en pequeño, encima de cada kanji" checked={progress.settings.furigana} onChange={(v) => setSetting('furigana', v)} />
         )}
+        <button type="button" className="setting setting-link" onClick={() => navigate('/basicos')}>
+          <span>
+            <strong>Primeros pasos</strong>
+            <small>Qué son hiragana, katakana y kanji, y cuándo quitar el romaji o activar los kanji</small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </button>
         <Toggle label="Ejercicios de escribir" detail="Escribir frases con el teclado japonés o en romaji" checked={progress.settings.writing} onChange={(v) => setSetting('writing', v)} />
         {recognitionSupported() && (
           <Toggle label="Ejercicios de hablar" detail="Decir frases en voz alta (usa el micrófono y necesita conexión)" checked={progress.settings.speaking} onChange={(v) => setSetting('speaking', v)} />
@@ -303,18 +311,6 @@ const THEMES: [Settings['theme'], string][] = [
 ];
 
 const completedCount = (p: Progress) => LESSONS.filter((l) => p.completed[l.id]).length;
-
-function Toggle({ label, detail, checked, onChange }: { label: string; detail?: ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="setting">
-      <span>
-        <strong>{label}</strong>
-        {detail && <small>{detail}</small>}
-      </span>
-      <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    </label>
-  );
-}
 
 /** Nombre con el que la app se dirige al usuario. Se guarda al salir del campo o con Intro. */
 function NameCard() {

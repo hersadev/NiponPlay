@@ -34,6 +34,8 @@ import { matchesLine, spokenMatches } from '../src/engine/answer';
 import { L, roText } from '../src/data/line';
 import { writable } from '../src/engine/lessonBuilder';
 import type { Line, Token } from '../src/types';
+import { katakanaWords, scriptOf, scriptRuns } from '../src/engine/script';
+import { SAMPLE, SITUATIONS } from '../src/data/basics';
 
 let errors = 0;
 let checks = 0;
@@ -217,6 +219,31 @@ for (const bad of ['わたしはせんせいです', 'わたしはがくせい',
 check(matchesLine(L('ごひゃく|gohyaku えん|en です|desu', ''), '500円です'), 'respuesta libre: los números en cifras deben valer');
 check(spokenMatches(greet, ['えーと', '私は学生です']), 'hablar: debe valer si alguna transcripción coincide');
 check(!spokenMatches(greet, ['私は先生です']), 'hablar: otra palabra no debe valer');
+
+console.log('• Primeros pasos');
+check(scriptOf('あ') === 'hiragana' && scriptOf('ア') === 'katakana' && scriptOf('学') === 'kanji' && scriptOf('a') === 'other' && scriptOf('・') === 'other', 'escritura: scriptOf');
+check(
+  JSON.stringify(scriptRuns('私はコーヒーを飲みます').map((r) => r.text)) === JSON.stringify(['私', 'は', 'コーヒー', 'を', '飲', 'みます']),
+  'escritura: scriptRuns debe separar por sistema (con ー dentro del katakana)',
+);
+check(katakanaWords(L('アレックス|arekkusu です|desu 。', '')).join() === 'アレックス', 'escritura: katakanaWords');
+check(katakanaWords(L('こーひー|koohii です|desu', '')).length === 0, 'escritura: ー en hiragana no es katakana');
+for (const p of SAMPLE.pieces) {
+  const runs = scriptRuns(p.text);
+  check(runs.length === 1 && runs[0].script === p.script, `primeros pasos: «${p.text}» no es ${p.script}`);
+}
+check(SAMPLE.pieces.map((p) => p.reading ?? p.text).join('') === SAMPLE.kana.replaceAll(' ', ''), 'primeros pasos: la lectura de la frase de ejemplo no coincide');
+for (const sit of SITUATIONS) {
+  for (const e of sit.examples) {
+    const scripts = new Set(scriptRuns(e.jp).map((r) => r.script));
+    const ok =
+      sit.script === 'katakana' ? scripts.has('katakana') && !scripts.has('hiragana') && !scripts.has('kanji')
+      : sit.script === 'hiragana' ? scripts.has('hiragana') && !scripts.has('katakana') && !scripts.has('kanji')
+      : sit.script === 'kanji' ? scripts.has('kanji')
+      : true;
+    check(ok, `primeros pasos: el ejemplo «${e.jp}» no está en ${sit.script}`);
+  }
+}
 
 // ---------- 2. Generación de lecciones ----------
 console.log('• Generación de ejercicios');

@@ -200,7 +200,7 @@ export const KANA_LINES: KanaLine[] = [
     badge: 'あ',
     title: 'Hiragana',
     titleJp: 'ひらがな',
-    description: 'El silabario básico: con él está escrito todo el curso.',
+    description: 'El silabario básico: con él está escrito casi todo el curso.',
     color: '#c2410c',
     lessons: HIRAGANA,
   },

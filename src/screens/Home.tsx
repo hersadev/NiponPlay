@@ -52,6 +52,7 @@ export function Home() {
       <aside className="home-side">
       <Greeting />
       {!progress.askedName && <NamePrompt />}
+      {!progress.basicsSeen && <BasicsPrompt />}
 
       {notice && (
         <button type="button" className="notice" onClick={dismissNotice}>
@@ -259,6 +260,28 @@ function NamePrompt() {
         </button>
       </div>
     </form>
+  );
+}
+
+/** Invitación a «Primeros pasos» para quien empieza de cero; se va al abrirla o al descartarla. */
+function BasicsPrompt() {
+  const { update } = useStore();
+  return (
+    <div className="basics-prompt">
+      <span className="basics-prompt-kanji" lang="ja">初</span>
+      <div className="grow">
+        <strong>¿Nuevo en japonés? Empieza por aquí</strong>
+        <p>Qué son el hiragana, el katakana y los kanji, cuándo se usa cada uno y cómo se pronuncia. Cinco minutos de lectura.</p>
+        <div className="row">
+          <button type="button" className="btn btn-ink btn-sm" onClick={() => navigate('/basicos')}>
+            Primeros pasos
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => update((p) => ({ ...p, basicsSeen: true }))}>
+            Ya lo sé
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

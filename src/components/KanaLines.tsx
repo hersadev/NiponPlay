@@ -28,7 +28,10 @@ export function KanaLines() {
   return (
     <>
       <p className="kana-lines-intro muted small">
-        <span lang="ja">かな</span> · Líneas opcionales para aprender a leer. Puedes hacerlas cuando quieras, a la vez que la ruta.
+        <span lang="ja">かな</span> · Líneas opcionales para aprender a leer. Puedes hacerlas cuando quieras, a la vez que la ruta.{' '}
+        <button type="button" className="text-link" onClick={() => navigate('/basicos')}>
+          ¿Hiragana, katakana, kanji? Te lo explicamos
+        </button>
       </p>
       {KANA_LINES.map((line) => {
         const next = nextKanaLesson(line, progress.completed);

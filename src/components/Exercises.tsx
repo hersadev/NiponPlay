@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KANA_LINES } from '../data/kana';
 import { jpText, roText } from '../data/line';
 import { spokenMatches } from '../engine/answer';
 import { PARTICLES } from '../engine/lessonBuilder';
 import { shuffle } from '../engine/random';
+import { katakanaWords } from '../engine/script';
 import { toKana } from '../engine/romaji';
 import { sfx } from '../services/feedback';
 import { scrollAboveFooter } from '../services/scroll';
@@ -57,8 +59,27 @@ export function IntroEx({ ex }: ExerciseProps<'intro'>) {
         <JpLine line={ex.phrase} size="xl" />
         <div className="intro-es">{ex.phrase.es}</div>
         {ex.phrase.note && <p className="intro-note">💡 {ex.phrase.note}</p>}
+        {!ex.phrase.note?.includes('katakana') && <KatakanaHint line={ex.phrase} />}
       </div>
     </div>
+  );
+}
+
+/**
+ * Explica por qué una palabra está en katakana, mientras no se haya terminado la línea ア
+ * (después ya se sabe). Es la duda más habitual de quien empieza: «¿por qué esto se ve distinto?».
+ */
+function KatakanaHint({ line }: { line: Line }) {
+  const { progress } = useStore();
+  const words = katakanaWords(line);
+  const katakana = KANA_LINES.find((l) => l.id === 'katakana')!;
+  if (!words.length || katakana.lessons.every((k) => progress.completed[k.id])) return null;
+  return (
+    <p className="intro-note intro-script">
+      <span className="script-tag script-katakana">Katakana</span>{' '}
+      <span lang="ja">{words.join('・')}</span> {words.length > 1 ? 'están' : 'está'} en katakana: así se escriben las palabras que vienen de otros idiomas y
+      los nombres extranjeros.
+    </p>
   );
 }
 

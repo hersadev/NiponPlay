@@ -218,3 +218,16 @@ export function Segments({ total, done, partial = 0 }: { total: number; done: nu
     </div>
   );
 }
+
+/** Interruptor de ajuste con su explicación. */
+export function Toggle({ label, detail, checked, onChange }: { label: string; detail?: ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="setting">
+      <span>
+        <strong>{label}</strong>
+        {detail && <small>{detail}</small>}
+      </span>
+      <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
