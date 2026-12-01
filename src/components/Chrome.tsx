@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { learnedPhrases } from '../data';
 import { dayKey } from '../engine/dates';
 import { CHALLENGE_LENGTH } from '../engine/lessonBuilder';
-import { CHALLENGE_COOLDOWN_DAYS, challengeStatus } from '../engine/progress';
+import { CHALLENGE_COOLDOWN_DAYS, challengeStatus, duePhrases } from '../engine/progress';
 import { challengeNote } from './omamoriText';
 import { FREEZE_EVERY, MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { levelOf, rankOf } from '../engine/xp';
@@ -88,6 +88,8 @@ const TABS = [
 ];
 
 export function BottomNav({ current }: { current: string }) {
+  const { progress } = useStore();
+  const due = learnedPhrases(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
   return (
     <nav className="bottomnav">
       <div className="nav-brand desktop-only">
@@ -103,6 +105,11 @@ export function BottomNav({ current }: { current: string }) {
         >
           <span className="tab-kanji" lang="ja">{t.kanji}</span>
           <span className="tab-label">{t.label}</span>
+          {t.path === 'practica' && due > 0 && (
+            <span className="tab-badge" aria-label={`${due} para repasar`}>
+              {due > 99 ? '99+' : due}
+            </span>
+          )}
         </button>
       ))}
     </nav>

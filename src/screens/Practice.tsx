@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { JpLine, SpeakButton } from '../components/ui';
-import { LESSON_UNIT, LESSONS, PHRASES, UNITS, learnedPhrases } from '../data';
+import { Vocabulary } from '../components/Vocabulary';
+import { LESSON_UNIT, LESSONS, PHRASES, learnedPhrases } from '../data';
+import { dayKey } from '../engine/dates';
+import { PRACTICE_MAX } from '../engine/lessonBuilder';
+import { duePhrases, nextReview } from '../engine/progress';
+import { dueLabel, mastery, MASTERY_LABEL } from '../engine/srs';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 
@@ -8,7 +13,11 @@ export function Practice() {
   const { progress } = useStore();
   const learned = learnedPhrases(progress.completed);
   const canPractice = learned.length >= 3;
-  const [tab, setTab] = useState<'repaso' | 'frases'>('repaso');
+  const [tab, setTab] = useState<'repaso' | 'vocabulario'>('repaso');
+  const today = dayKey();
+  const due = duePhrases(progress, today).length;
+  const next = due ? null : nextReview(progress, today);
+  const levels = [1, 2, 3].map((m) => learned.filter((id) => mastery(progress.stats[id]) === m).length);
 
   const hardest = learned
     .map((id) => ({ id, s: progress.stats[id] }))
@@ -22,19 +31,33 @@ export function Practice() {
     <div className="page">
       <div className="segmented">
         <button type="button" className={tab === 'repaso' ? 'active' : ''} onClick={() => setTab('repaso')}>Repaso</button>
-        <button type="button" className={tab === 'frases' ? 'active' : ''} onClick={() => setTab('frases')}>Mis frases ({learned.length})</button>
+        <button type="button" className={tab === 'vocabulario' ? 'active' : ''} onClick={() => setTab('vocabulario')}>Vocabulario ({learned.length})</button>
       </div>
 
       {tab === 'repaso' && (
         <div className="practice-cols">
           <div className="card hero-card">
             <span className="page-kanji big" lang="ja">復習</span>
-            <h2>Repaso inteligente</h2>
+            <h2>{!canPractice ? 'Repaso inteligente' : due ? `${due} ${due === 1 ? 'frase' : 'frases'} para repasar hoy` : 'Todo al día'}</h2>
             <p className="muted">
-              Una sesión corta con las frases que más te cuestan y las que hace tiempo que no ves. Cuenta para tu racha.
+              {!canPractice
+                ? 'Cuando completes lecciones, aquí repasarás cada frase justo antes de que se te olvide.'
+                : due
+                  ? `Cada frase vuelve cuando está a punto de olvidarse: si la aciertas, tardará más en volver; si la fallas, vuelve mañana.${due > PRACTICE_MAX ? ` Cada repaso trae ${PRACTICE_MAX}.` : ''}`
+                  : `${next ? `Próximo repaso ${dueLabel(next.day, today)}: ${next.count} ${next.count === 1 ? 'frase' : 'frases'}. ` : ''}Mientras tanto, puedes hacer un repaso extra con las que más te cuestan.`}
             </p>
+            {canPractice && (
+              <div className="mastery-summary">
+                {levels.map((n, i) => (
+                  <div key={i}>
+                    <strong>{n}</strong>
+                    <span className="muted small">{MASTERY_LABEL[i + 1]}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <button type="button" className="btn btn-ink btn-block" disabled={!canPractice} onClick={() => navigate('/practica/sesion')}>
-              {canPractice ? 'Empezar repaso' : 'Completa tu primera lección'}
+              {!canPractice ? 'Completa tu primera lección' : due ? 'Empezar repaso' : 'Repaso extra'}
             </button>
           </div>
 
@@ -74,33 +97,8 @@ export function Practice() {
         </div>
       )}
 
-      {tab === 'frases' &&
-        (learned.length === 0 ? (
-          <p className="muted center pad">Aún no has aprendido ninguna frase.</p>
-        ) : (
-          <div className="phrase-cards">
-          {UNITS.map((u) => {
-            const ids = learned.filter((id) => id.startsWith(u.id + '-'));
-            if (!ids.length) return null;
-            return (
-              <div key={u.id} className="card">
-                <h3 style={{ color: u.color }}>{u.title}</h3>
-                <ul className="phrase-list">
-                  {ids.map((id) => (
-                    <li key={id}>
-                      <SpeakButton line={PHRASES[id]} withSlow={false} />
-                      <div>
-                        <JpLine line={PHRASES[id]} size="sm" />
-                        <div className="muted small">{PHRASES[id].es}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          </div>
-        ))}
+      {tab === 'vocabulario' &&
+        (learned.length === 0 ? <p className="muted center pad">Aún no has aprendido ninguna frase.</p> : <Vocabulary learned={learned} />)}
     </div>
   );
 }

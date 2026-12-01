@@ -4,7 +4,7 @@ import { StreakWeek } from '../components/StreakWeek';
 import { Sheet, StreakBadge } from '../components/ui';
 import { learnedPhrases } from '../data';
 import { STORIES } from '../data/stories';
-import { challengeStatus } from '../engine/progress';
+import { challengeStatus, duePhrases } from '../engine/progress';
 import { MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { OmamoriSlots } from './Challenge';
 import { challengeNote } from '../components/omamoriText';
@@ -38,6 +38,7 @@ export function Home() {
   const currentCode = current ? stationCode(currentUnitIdx, LESSON_UNIT[current.id].lessons.indexOf(current)) : '';
   const todayXp = progress.dayXp[dayKey()] ?? 0;
   const goalPct = Math.min(1, todayXp / progress.dailyGoal);
+  const due = learnedPhrases(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
 
   useEffect(() => {
     if (Object.keys(progress.completed).length > 0) currentRef.current?.scrollIntoView({ block: 'center' });
@@ -80,6 +81,18 @@ export function Home() {
           </button>
         ) : (
           <p className="muted small">Has recorrido todas las líneas. Repasa para no oxidarte.</p>
+        )}
+        {due > 0 && (
+          <button type="button" className="next-stop review-stop" onClick={() => navigate('/practica/sesion')}>
+            <span className="review-kanji" lang="ja">復習</span>
+            <span className="grow">
+              <small>Repaso de hoy</small>
+              <strong>
+                Tienes {due} {due === 1 ? 'frase' : 'frases'} para repasar
+              </strong>
+            </span>
+            <span className="next-go">Repasar →</span>
+          </button>
         )}
       </section>
 

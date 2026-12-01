@@ -9,12 +9,14 @@
 import { LESSONS, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { jpText, wordTokens } from '../src/data/line';
-import { addDays } from '../src/engine/dates';
+import { addDays, diffDays } from '../src/engine/dates';
+import { INTERVALS, isDue, MAX_BOX, reschedule } from '../src/engine/srs';
+import { learnedWords, matchesQuery, phraseSearchText, wordSearchText } from '../src/engine/vocab';
 import { buildChallenge, buildLesson, buildPractice, CHALLENGE_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
 import { applyChallengeWin, CHALLENGE_COOLDOWN_DAYS, challengeStatus } from '../src/engine/progress';
 import { FREEZE_EVERY, MAX_FREEZES } from '../src/engine/streak';
 import { SELF_GRADED } from '../src/types';
-import { applySession, initialProgress, type Progress } from '../src/engine/progress';
+import { applySession, duePhrases, initialProgress, migrate, nextReview, type Progress } from '../src/engine/progress';
 import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak, type StreakState } from '../src/engine/streak';
 import type { Exercise, LineRef } from '../src/types';
@@ -440,6 +442,106 @@ for (const id of ['primeros-pasos', 'primera-charla', 'racha-7', 'educado', 'cha
   check(p.achievements[id], `el logro ${id} no se desbloqueó en el recorrido`);
 check(ACHIEVEMENTS.every((a) => a.progress(p)[1] > 0), 'algún logro no tiene objetivo');
 
+// ---------- 4b. Repaso espaciado y vocabulario ----------
+console.log('• Repaso espaciado');
+{
+  const D = '2026-03-01';
+  const at = (n: number) => addDays(D, n);
+  const fresh = reschedule(undefined, false, D);
+  check(fresh.box === 0 && fresh.due === at(1), 'una frase nueva se repasa al día siguiente');
+  const up = reschedule(fresh, false, at(1));
+  check(up.box === 1 && up.due === at(1 + INTERVALS[1]), 'acertar cuando toca sube de caja');
+  const early = reschedule(up, false, at(1));
+  check(early.box === 1 && early.due === up.due, 'acertar antes de tiempo no adelanta la frase');
+  const down = reschedule({ box: 4, due: at(5), last: at(1) }, true, at(5));
+  check(down.box === 0 && down.due === at(6), 'fallar devuelve la frase a la primera caja');
+  check(reschedule({ box: MAX_BOX, due: D, last: D }, false, D).box === MAX_BOX, 'la caja no pasa de la última');
+  check(isDue(fresh, at(1)) && !isDue(fresh, D) && isDue(fresh, at(9)), 'isDue: toca desde su día en adelante');
+
+  // Una frase acertada siempre a tiempo se espacia cada vez más.
+  let sch = reschedule(undefined, false, D);
+  const gaps: number[] = [];
+  for (let i = 0; i < INTERVALS.length + 1; i++) {
+    const next = reschedule(sch, false, sch.due);
+    gaps.push(diffDays(sch.due, next.due));
+    sch = next;
+  }
+  check(gaps.every((g, i) => i === 0 || g >= gaps[i - 1]), `los intervalos deben crecer (${gaps.join(', ')})`);
+
+  // Sesiones reales: aprender una lección programa sus frases para mañana.
+  const learnAt = new Date(2026, 2, 1, 12);
+  const lesson = LESSONS.find((l) => l.kind === 'learn' && (l.phrases?.length ?? 0) >= 3)!;
+  const ids = lesson.phrases!;
+  let pr: Progress = { ...initialProgress(), onboarded: true };
+  pr = applySession(pr, {
+    kind: 'learn',
+    lessonId: lesson.id,
+    graded: 10,
+    mistakes: 1,
+    phrases: Object.fromEntries(ids.map((id, i) => [id, { seen: 2, wrong: i === 0 ? 1 : 0 }])),
+    finishedAt: learnAt,
+  }).progress;
+  check(ids.every((id) => pr.stats[id].due === at(1)), 'tras la lección, sus frases tocan mañana');
+  check(duePhrases(pr, D).length === 0, 'el mismo día no hay nada que repasar');
+  check(duePhrases(pr, at(1)).length === ids.length, 'al día siguiente tocan todas');
+  check(nextReview(pr, D)?.day === at(1) && nextReview(pr, D)?.count === ids.length, 'nextReview: mañana, todas');
+  // Repaso al día siguiente acertándolas todas: dejan de tocar y vuelven más tarde.
+  pr = applySession(pr, {
+    kind: 'practice',
+    graded: ids.length,
+    mistakes: 0,
+    phrases: Object.fromEntries(ids.map((id) => [id, { seen: 1, wrong: 0 }])),
+    finishedAt: new Date(2026, 2, 2, 12),
+  }).progress;
+  check(duePhrases(pr, at(1)).length === 0, 'tras repasarlas, ya no tocan hoy');
+  check(ids.every((id) => pr.stats[id].box === 1 && pr.stats[id].due === at(1 + INTERVALS[1])), 'tras acertarlas suben a la caja 1');
+
+  // El repaso empieza por las que tocan, las más atrasadas primero.
+  const all = LESSONS.filter((l) => l.kind === 'learn').slice(0, 8);
+  const completed = Object.fromEntries(all.map((l) => [l.id, { times: 1, best: 1, firstAt: '', lastAt: '' }]));
+  const learnedIds = all.flatMap((l) => l.phrases ?? []);
+  const stats: Progress['stats'] = {};
+  learnedIds.forEach((id, i) => (stats[id] = { seen: 3, wrong: 0, box: 2, last: D, due: i < 12 ? addDays(D, -i) : at(5) }));
+  const practice = buildPractice(completed, stats, { audio: false, speak: false, write: false, rng: seeded(7) }, D);
+  const practiced = new Set(practice.flatMap((ex) => ('phraseId' in ex && ex.phraseId ? [ex.phraseId] : [])));
+  const mostOverdue = learnedIds.slice(2, 12); // las 10 más atrasadas (i = 11…2)
+  check(mostOverdue.every((id) => practiced.has(id)), 'el repaso debe incluir las frases más atrasadas');
+  check(duePhrases({ completed, stats }, D)[0] === learnedIds[11], 'duePhrases: la más atrasada primero');
+
+  // Progreso de una versión anterior: se le pone calendario a lo ya aprendido.
+  const old = migrate({ version: 1, xp: 50, completed: { [lesson.id]: { times: 1, best: 1, firstAt: '2026-02-01T10:00:00.000Z', lastAt: '2026-02-01T10:00:00.000Z' } }, stats: { [ids[0]]: { seen: 4, wrong: 2 } } });
+  check(ids.every((id) => old.stats[id]?.due === '2026-02-02' && old.stats[id].box === 0), 'migrate debe programar las frases ya aprendidas');
+  check(old.stats[ids[0]].seen === 4 && old.stats[ids[0]].wrong === 2, 'migrate conserva vistas y fallos');
+  check(JSON.stringify(migrate(old).stats) === JSON.stringify(old.stats), 'migrate dos veces no cambia nada');
+}
+
+console.log('• Vocabulario');
+{
+  const allIds = Object.keys(PHRASES).filter((id) => /^u\d+-/.test(id));
+  const words = learnedWords(allIds);
+  check(words.length > 50, `pocas palabras extraídas (${words.length})`);
+  check(new Set(words.map((w) => w.jp)).size === words.length, 'palabras repetidas en el vocabulario');
+  check(words.every((w) => w.phrases.length > 0 && !PARTICLES[w.jp]), 'cada palabra debe venir de alguna frase y no ser partícula');
+  const withMeaning = words.filter((w) => w.es).length;
+  console.log(`    ${words.length} palabras, ${withMeaning} con significado`);
+
+  const find = (q: string) => allIds.filter((id) => matchesQuery(q, phraseSearchText(id)));
+  const arigatou = allIds.find((id) => jpText(PHRASES[id]).startsWith('ありがとう'))!;
+  check(!!arigatou, 'falta una frase con ありがとう para probar la búsqueda');
+  for (const q of ['gracias', 'GRACIAS', 'arigatou', 'ariga', 'ありがとう', 'アリガトウ'])
+    check(find(q).includes(arigatou), `buscar «${q}» debe encontrar ありがとう`);
+  check(find('').length === allIds.length, 'sin búsqueda se ve todo');
+  check(find('camion').length === find('camión').length, 'la búsqueda no distingue tildes');
+  const onegai = allIds.find((id) => roText(PHRASES[id]).includes('onegaishimasu'));
+  if (onegai) check(find('onegai shimasu').includes(onegai), 'buscar en romaji con espacios');
+  // Escribir en letras latinas no debe buscar en kana: «casa» no es かさ.
+  const kasa = allIds.filter((id) => jpText(PHRASES[id]).includes('かさ'));
+  check(kasa.every((id) => !find('casa').includes(id) || /casa/i.test(PHRASES[id].es)), '«casa» no debe encontrar かさ');
+  // Con kanji: si alguna palabra tiene forma en kanji, buscarla así la encuentra.
+  const kw = words.find((w) => kanjiOf(w));
+  if (kw) check(words.some((w) => w.jp === kw.jp && matchesQuery(kanjiOf(kw)!, wordSearchText(w))), `buscar ${kanjiOf(kw)} debe encontrar ${kw.jp}`);
+}
+
 // ---------- 5. Copias de seguridad ----------
 console.log('• Copias');
 const backup = (data: unknown) => new File([typeof data === 'string' ? data : JSON.stringify(data)], 'copia.json');
@@ -456,6 +558,8 @@ for (const [bad, why] of [
   [{ ...p, completed: { 'u1-l1': { times: 'mucho' } } }, 'una lección mal formada'],
   [{ ...p, streak: { ...p.streak, lastDay: 'ayer' } }, 'una fecha de racha inválida'],
   [{ ...p, stats: [] }, 'estadísticas que no son un objeto'],
+  [{ ...p, stats: { x: { seen: 1, wrong: 0, due: 'mañana' } } }, 'una fecha de repaso inválida'],
+  [{ ...p, stats: { x: { seen: 1, wrong: 0, box: -1 } } }, 'una caja de repaso negativa'],
 ] as const)
   check(!(await accepts(bad)), `se acepta una copia con ${why}`);
 

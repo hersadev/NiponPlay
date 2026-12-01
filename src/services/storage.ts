@@ -48,7 +48,7 @@ function isBackup(d: unknown): boolean {
   if (!isObject(d) || d.version !== 1 || !isCount(d.xp)) return false;
   if (!optional(d.dailyGoal, isCount) || !optional(d.onboarded, (v) => typeof v === 'boolean')) return false;
   if (!optional(d.completed, (c) => isObject(c) && Object.values(c).every((r) => isObject(r) && isCount(r.times) && isCount(r.best)))) return false;
-  if (!optional(d.stats, (s) => isObject(s) && Object.values(s).every((r) => isObject(r) && isCount(r.seen) && isCount(r.wrong)))) return false;
+  if (!optional(d.stats, (s) => isObject(s) && Object.values(s).every((r) => isObject(r) && isCount(r.seen) && isCount(r.wrong) && optional(r.box, isCount) && isDay(r.due) && isDay(r.last)))) return false;
   if (!optional(d.dayXp, (x) => isObject(x) && Object.values(x).every(isCount))) return false;
   if (!optional(d.achievements, isObject) || !optional(d.counters, isObject) || !optional(d.settings, isObject)) return false;
   if (!optional(d.streak, (s) => isObject(s) && isCount(s.current) && isCount(s.best) && isCount(s.freezes) && isDay(s.lastDay))) return false;

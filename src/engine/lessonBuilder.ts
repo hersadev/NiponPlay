@@ -3,7 +3,9 @@ import { jpText, wordTokens } from '../data/line';
 import type { Conversation, Exercise, Lesson, Line, Phrase, ResolvedConversation, Respond, Token } from '../types';
 import { matchesLine } from './answer';
 import type { PhraseStat } from './progress';
+import { dayKey } from './dates';
 import { sample, shuffle, weightedSample, type Rng } from './random';
+import { isDue, overdue } from './srs';
 
 export interface BuildOptions {
   /** Hay voz japonesa disponible: se añaden ejercicios de escucha. */
@@ -129,7 +131,7 @@ const SYNONYMS = [
 let texts: Set<string> | null = null;
 const phraseTexts = () => (texts ??= new Set(Object.values(PHRASES).map(jpText)));
 
-const isContentWord = (t: Token) => !t.punct && !isParticle(t) && !STOP_WORDS.has(t.jp);
+export const isContentWord = (t: Token) => !t.punct && !isParticle(t) && !STOP_WORDS.has(t.jp);
 
 function word(p: Phrase, preferred: Phrase[], rng: Rng): Exercise | null {
   if (wordTokens(p).length < 2) return null;
@@ -277,25 +279,36 @@ export function buildLesson(lesson: Lesson, opts: BuildOptions): Exercise[] {
   return [...intro, ...shuffle(practice, rng), ...(pairs.type === 'match' && pairs.pairs.length >= 3 ? [pairs] : []), ...respond];
 }
 
+/** Frases por sesión de repaso: al menos PRACTICE_MIN y, si hay muchas pendientes, hasta PRACTICE_MAX. */
+export const PRACTICE_MIN = 7;
+export const PRACTICE_MAX = 10;
+
 /**
- * Sesión de repaso: prioriza las frases con más fallos y las menos vistas,
- * y añade un par de situaciones de diálogo de lecciones completadas.
+ * Sesión de repaso: primero las frases a las que les toca (repaso espaciado), las más
+ * atrasadas antes; si faltan, completa con las que más se fallan y las menos vistas.
+ * Añade un par de situaciones de diálogo de lecciones completadas.
  */
 export function buildPractice(
   completed: Record<string, unknown>,
   stats: Record<string, PhraseStat>,
   opts: BuildOptions,
+  today = dayKey(),
 ): Exercise[] {
   const rng = opts.rng ?? Math.random;
   const done = LESSONS.filter((l) => completed[l.id]);
   const learned = done.flatMap((l) => l.phrases ?? []).map(phrase);
   if (learned.length < 3) return [];
 
+  const due = learned
+    .filter((p) => isDue(stats[p.id], today))
+    .sort((a, b) => overdue(stats[b.id], today) - overdue(stats[a.id], today) || (stats[a.id]?.box ?? 0) - (stats[b.id]?.box ?? 0));
+  const chosen = due.slice(0, PRACTICE_MAX);
   const weight = (p: Phrase) => {
     const s = stats[p.id] ?? { seen: 0, wrong: 0 };
     return 1 + (3 * (s.wrong + 1)) / (s.seen + 2) + (s.seen < 3 ? 1 : 0);
   };
-  const chosen = weightedSample(learned, weight, 7, rng);
+  const rest = learned.filter((p) => !chosen.includes(p));
+  chosen.push(...weightedSample(rest, weight, PRACTICE_MIN - chosen.length, rng));
   const exercises = chosen.map((p) => practiceExercise(p, learned, opts, rng));
   const responds = done.flatMap((l) => l.respond ?? []);
   for (const r of sample(responds, 2, rng)) exercises.push(resolveRespond(r, rng));

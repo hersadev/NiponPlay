@@ -1,6 +1,7 @@
-import { UNITS } from '../data';
+import { LESSONS, UNITS, learnedPhrases } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { addDays, dayKey, diffDays } from './dates';
+import { isDue, overdue, reschedule, type Schedule } from './srs';
 import { addFreeze, emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
 import { levelOf, XP } from './xp';
 
@@ -45,7 +46,7 @@ export interface LessonRecord {
   lastAt: string;
 }
 
-export interface PhraseStat {
+export interface PhraseStat extends Partial<Schedule> {
   seen: number;
   wrong: number;
 }
@@ -133,11 +134,54 @@ export function migrate(raw: unknown): Progress {
   return {
     ...base,
     ...p,
+    stats: backfillSchedule(p.completed ?? {}, p.stats ?? {}),
     streak: { ...base.streak, ...p.streak },
     counters: { ...base.counters, ...p.counters },
     settings: { ...base.settings, ...p.settings },
     version: 1,
   };
+}
+
+/**
+ * Frases aprendidas con una versión sin repaso espaciado: se les pone calendario
+ * como si se hubieran aprendido el último día que se hizo su lección.
+ */
+function backfillSchedule(completed: Record<string, LessonRecord>, stats: Record<string, PhraseStat>): Record<string, PhraseStat> {
+  let out = stats;
+  for (const lesson of LESSONS) {
+    const rec = completed[lesson.id];
+    if (!rec) continue;
+    const at = new Date(rec.lastAt);
+    const day = Number.isNaN(at.getTime()) ? dayKey() : dayKey(at);
+    for (const id of lesson.phrases ?? []) {
+      if (out[id]?.due) continue;
+      if (out === stats) out = { ...stats };
+      out[id] = { ...(out[id] ?? { seen: 0, wrong: 0 }), ...reschedule(undefined, false, day) };
+    }
+  }
+  return out;
+}
+
+/** Frases aprendidas a las que les toca repaso hoy, las más atrasadas primero. */
+export function duePhrases(p: Pick<Progress, 'completed' | 'stats'>, today = dayKey()): string[] {
+  return learnedPhrases(p.completed)
+    .filter((id) => isDue(p.stats[id], today))
+    .sort((a, b) => overdue(p.stats[b], today) - overdue(p.stats[a], today) || (p.stats[a].box ?? 0) - (p.stats[b].box ?? 0));
+}
+
+/** Próximo día con repasos pendientes (después de hoy) y cuántas frases tocan ese día. */
+export function nextReview(p: Pick<Progress, 'completed' | 'stats'>, today = dayKey()): { day: string; count: number } | null {
+  let day: string | null = null;
+  let count = 0;
+  for (const id of learnedPhrases(p.completed)) {
+    const due = p.stats[id]?.due;
+    if (!due || diffDays(today, due) <= 0) continue;
+    if (!day || diffDays(due, day) > 0) {
+      day = due;
+      count = 1;
+    } else if (due === day) count++;
+  }
+  return day ? { day, count } : null;
 }
 
 export interface SessionResult {
@@ -179,7 +223,7 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
   const stats = { ...p.stats };
   for (const [id, s] of Object.entries(r.phrases)) {
     const old = stats[id] ?? { seen: 0, wrong: 0 };
-    stats[id] = { seen: old.seen + s.seen, wrong: old.wrong + s.wrong };
+    stats[id] = { seen: old.seen + s.seen, wrong: old.wrong + s.wrong, ...reschedule(old, s.wrong > 0, today) };
   }
 
   const completed = { ...p.completed };
