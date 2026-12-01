@@ -33,20 +33,43 @@ export function configureSpeech(opts: { enabled: boolean; rate: number; recorded
 
 // ---------- Audios grabados ----------
 let current: HTMLAudioElement | null = null;
+/** Archivo que suena ahora: su blob no se libera aunque sea el más antiguo. */
+let currentFile: string | null = null;
+
+/**
+ * Audios descargados, del menos al más usado (el orden de inserción del Map). Se guardan
+ * los últimos MAX_BLOBS (~8 KB cada uno) y se liberan los demás, para que una sesión larga
+ * con voces grabadas no acabe reteniendo en memoria todos los audios de la app.
+ */
+const MAX_BLOBS = 60;
 const blobs = new Map<string, Promise<string>>();
+
+function evictOld() {
+  for (const [file, p] of blobs) {
+    if (blobs.size <= MAX_BLOBS) return;
+    if (file === currentFile) continue;
+    blobs.delete(file);
+    void p.then(URL.revokeObjectURL, () => {});
+  }
+}
 
 function blobUrl(file: string): Promise<string> {
   let p = blobs.get(file);
-  if (!p) {
+  if (p) {
+    // Recién usado: pasa al final de la cola.
+    blobs.delete(file);
+  } else {
     p = fetch(clipUrl(file))
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.blob();
       })
       .then((b) => URL.createObjectURL(b));
-    p.catch(() => blobs.delete(file));
-    blobs.set(file, p);
+    const failed = p;
+    p.catch(() => blobs.get(file) === failed && blobs.delete(file));
   }
+  blobs.set(file, p);
+  evictOld();
   return p;
 }
 
@@ -80,6 +103,7 @@ function playClip(text: string, voice: Voice, slow: boolean): Promise<void> | nu
           if (id === playId) resolve();
         };
         current = a;
+        currentFile = file;
         return a.play();
       })
       .catch(() => {
@@ -104,6 +128,7 @@ export function stop() {
   release();
   current?.pause();
   current = null;
+  currentFile = null;
   if (supported) window.speechSynthesis.cancel();
 }
 
