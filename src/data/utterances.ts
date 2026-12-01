@@ -2,6 +2,7 @@ import type { Line, Token, Voice } from '../types';
 import { LESSONS, PHRASES, resolve } from './index';
 import { jpText } from './line';
 import { STORIES } from './stories';
+import { CURIOSITIES } from './curiosities';
 
 /** Texto que se pronuncia para una ficha suelta: las partículas は y へ suenan «wa» y «e». */
 export function tokenSpeech(t: Token): string {
@@ -58,6 +59,9 @@ export function collectUtterances(): Utterance[] {
           addLine(o.reply.line, story.cast[o.reply.who].voice);
         }
     }
+
+  // Vocabulario de las curiosidades: cada palabra se oye sola.
+  for (const c of CURIOSITIES) for (const w of c.words) addLine({ tokens: [{ jp: w.jp, ro: w.ro }], es: w.es }, 'f');
 
   for (const [text, t] of tokens) {
     const key = audioKey('f', text);

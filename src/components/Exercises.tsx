@@ -773,6 +773,88 @@ export function KanaEx({ ex, locked, value, onChange, onSkipAudio }: ExercisePro
   );
 }
 
+export function KanjiIntroEx({ ex }: ExerciseProps<'kanjiIntro'>) {
+  const { audioOn, progress } = useStore();
+  return (
+    <div className="ex ex-intro">
+      <div className="ex-kicker"><span lang="ja">新</span> {ex.chars.length > 1 ? 'Kanji nuevos' : 'Kanji nuevo'}</div>
+      <div className="kanji-cards">
+        {ex.chars.map((c) => (
+          <div key={c.jp} className="kanji-card">
+            <span className="kanji-glyph" lang="ja">{c.jp}</span>
+            <div className="kanji-info">
+              <strong>{c.es}</strong>
+              <dl className="kanji-readings">
+                {c.on && (
+                  <div>
+                    <dt>on</dt>
+                    <dd lang="ja">{c.on}</dd>
+                  </div>
+                )}
+                {c.kun && (
+                  <div>
+                    <dt>kun</dt>
+                    <dd lang="ja">{c.kun}</dd>
+                  </div>
+                )}
+              </dl>
+              {c.example && (
+                <button
+                  type="button"
+                  className="kanji-example"
+                  onClick={() => audioOn && void speakText(c.example!.kana)}
+                  disabled={!audioOn}
+                >
+                  <span lang="ja">{c.example.jp}</span> <span lang="ja" className="muted">({c.example.kana}{progress.settings.romaji ? ` · ${c.example.ro}` : ''})</span>{' '}
+                  <span className="muted">{c.example.es}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {audioOn && <p className="tap-hint">Toca una palabra de ejemplo para oírla.</p>}
+      {ex.note && <p className="intro-note">💡 {ex.note}</p>}
+    </div>
+  );
+}
+
+export function KanjiEx({ ex, locked, value, onChange }: ExerciseProps<'kanji'>) {
+  const { progress } = useStore();
+  const title = { meaning: '¿Qué significa?', find: 'Busca el kanji', reading: '¿Cómo se lee esta palabra?' }[ex.mode];
+  const pickKanji = ex.mode === 'find';
+  return (
+    <div className="ex">
+      <h2 className="ex-title">{title}</h2>
+      {ex.mode === 'find' ? (
+        <p className="kana-prompt-ro">«{ex.prompt}»</p>
+      ) : (
+        <p className={`kana-prompt ${ex.mode === 'reading' && ex.prompt.length > 1 ? 'kana-prompt-word' : ''}`} lang="ja">
+          {ex.prompt}
+        </p>
+      )}
+      {ex.hint && <p className="kanji-hint muted center">{ex.hint}</p>}
+      <div className={`opts ${pickKanji ? 'opts-kana' : 'opts-romaji'}`}>
+        {ex.options.map((o, i) => (
+          <button
+            key={o}
+            type="button"
+            className={optionClass(o, value, ex.answer, locked) + (pickKanji ? ' opt-kana' : '')}
+            disabled={locked}
+            onClick={() => {
+              sfx.tap();
+              onChange(o);
+            }}
+          >
+            <span lang={ex.mode === 'meaning' ? undefined : 'ja'}>{o}</span>
+            {ex.optionsRo && progress.settings.romaji && <small className="opt-ro">{ex.optionsRo[i]}</small>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ExerciseView(props: ExerciseProps) {
   const { ex } = props;
   switch (ex.type) {
@@ -792,6 +874,8 @@ export function ExerciseView(props: ExerciseProps) {
     case 'speak': return <SpeakEx {...(props as ExerciseProps<'speak'>)} />;
     case 'kanaIntro': return <KanaIntroEx {...(props as ExerciseProps<'kanaIntro'>)} />;
     case 'kana': return <KanaEx {...(props as ExerciseProps<'kana'>)} />;
+    case 'kanjiIntro': return <KanjiIntroEx {...(props as ExerciseProps<'kanjiIntro'>)} />;
+    case 'kanji': return <KanjiEx {...(props as ExerciseProps<'kanji'>)} />;
   }
 }
 

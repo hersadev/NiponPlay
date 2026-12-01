@@ -113,11 +113,47 @@ export type Exercise =
    * - listen: se oye y se elige el kana
    * - word: se lee una palabra entera y se elige su romaji
    */
-  | { type: 'kana'; mode: 'read' | 'find' | 'listen' | 'word'; line: Line; options: string[]; answer: string; phraseId?: string };
+  | { type: 'kana'; mode: 'read' | 'find' | 'listen' | 'word'; line: Line; options: string[]; answer: string; phraseId?: string }
+  /** Presentación de kanji nuevos: significado, lecturas y una palabra de ejemplo. */
+  | { type: 'kanjiIntro'; chars: KanjiInfo[]; note?: string }
+  /**
+   * Práctica de kanji:
+   * - meaning: se ve el kanji y se elige su significado
+   * - find: se ve el significado y se elige el kanji
+   * - reading: se ve una palabra con kanji y se elige su lectura en kana
+   */
+  | {
+      type: 'kanji';
+      mode: 'meaning' | 'find' | 'reading';
+      /** Lo que se muestra: el kanji, el significado o la palabra. */
+      prompt: string;
+      /** Ayuda bajo el enunciado (el significado de la palabra, en `reading`). */
+      hint?: string;
+      options: string[];
+      /** Romaji de cada opción (solo en `reading`), en el mismo orden. */
+      optionsRo?: string[];
+      answer: string;
+      /** Texto de la solución que se enseña al fallar. */
+      solution: string;
+      phraseId?: string;
+    };
 
 export interface KanaChar {
   jp: string;
   ro: string;
+}
+
+/** Un kanji con lo que hace falta para presentarlo. */
+export interface KanjiInfo {
+  jp: string;
+  /** Significado en español. */
+  es: string;
+  /** Lecturas on (de origen chino), en katakana; vacío si no se usan en el N5. */
+  on: string;
+  /** Lecturas kun (japonesas), en hiragana, con la terminación entre paréntesis. */
+  kun: string;
+  /** Una palabra del nivel que lo usa. */
+  example?: { jp: string; kana: string; ro: string; es: string };
 }
 
 export type ResolvedTurn =
@@ -131,10 +167,10 @@ export interface ResolvedConversation {
 }
 
 /** Ejercicios que no se corrigen con «Comprobar» (se completan solos). */
-export const SELF_GRADED: Exercise['type'][] = ['intro', 'kanaIntro', 'match', 'conversation', 'speak'];
+export const SELF_GRADED: Exercise['type'][] = ['intro', 'kanaIntro', 'kanjiIntro', 'match', 'conversation', 'speak'];
 
 /** Ejercicios que se pueden continuar sin hacer nada (solo presentan algo). */
-export const PRESENTATION: Exercise['type'][] = ['intro', 'kanaIntro'];
+export const PRESENTATION: Exercise['type'][] = ['intro', 'kanaIntro', 'kanjiIntro'];
 
 // ---------- Historias ----------
 

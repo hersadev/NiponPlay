@@ -379,6 +379,7 @@ export function isCorrect(ex: Exercise, value: unknown): boolean {
       return value === ex.line.tokens[ex.blank].jp;
     case 'trueFalse':
     case 'kana':
+    case 'kanji':
       return value === ex.answer;
     case 'write':
       return typeof value === 'string' && matchesLine(ex.line, value);
@@ -408,6 +409,8 @@ export function solutionOf(ex: Exercise): Line | string | null {
     case 'trueFalse':
     case 'write':
       return ex.line;
+    case 'kanji':
+      return ex.solution;
     case 'kana': {
       const { jp, ro } = ex.line.tokens[0];
       if (ex.mode === 'find' || ex.mode === 'listen') return `«${ro}» se escribe ${jp}`;

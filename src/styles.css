@@ -642,6 +642,15 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .conv-item small { color: var(--muted); }
 .conv-avatar { font-size: 1.7rem; }
 .chev { font-size: 1.5rem; color: var(--muted); }
+.curio-done { font-weight: 900; color: var(--unit-text); font-size: 1.1rem; }
+.curiosity .card { border-left: 4px solid var(--unit); }
+.curiosity-emoji { display: block; font-size: 2.8rem; line-height: 1; margin-bottom: 8px; }
+.curiosity-text p { line-height: 1.6; margin: 0 0 12px; }
+.curiosity-text p:last-child { margin-bottom: 0; }
+@media (min-width: 900px) {
+  .curiosity { max-width: 1000px; }
+  .curiosity-cols { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+}
 
 /* ---------- Guía ---------- */
 .guide-top { display: flex; align-items: center; gap: 8px; margin: var(--safe-top) 0 14px; }
@@ -997,6 +1006,19 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
 .kana-card:disabled { cursor: default; color: inherit; }
 .kana-glyph { font-size: 2.6rem; line-height: 1.1; }
 .kana-ro { font-weight: 700; color: var(--muted); }
+.kanji-cards { display: flex; flex-direction: column; gap: 10px; }
+.kanji-card { display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.kanji-glyph { font-size: 3.2rem; line-height: 1; flex: none; min-width: 1.1em; text-align: center; }
+.kanji-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.kanji-info > strong { font-size: 1.05rem; }
+.kanji-readings { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.95rem; }
+.kanji-readings div { display: flex; gap: 6px; align-items: baseline; }
+.kanji-readings dt { font-size: 0.72rem; font-weight: 800; color: var(--unit-text, var(--muted)); text-transform: uppercase; letter-spacing: 0.04em; }
+.kanji-readings dd { margin: 0; }
+.kanji-example { background: none; border: 0; padding: 0; text-align: left; font: inherit; font-size: 0.9rem; color: var(--ink); }
+.kanji-example:disabled { cursor: default; }
+.kanji-hint { margin: -4px 0 12px; }
+.opt-ro { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .kana-prompt { font-size: 5rem; line-height: 1.1; text-align: center; margin: 6px 0 10px; }
 .kana-prompt-word { font-size: 3rem; letter-spacing: 0.04em; }
 .kana-prompt-ro { font-size: 2.2rem; font-weight: 800; text-align: center; margin: 6px 0 10px; }
@@ -1015,6 +1037,8 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
 }
 .kana-chart-cell [lang='ja'] { font-size: 1.35rem; line-height: 1.2; }
 .kana-chart-cell small { color: var(--muted); font-size: 0.7rem; }
+.kanji-chart .kana-chart-cell { width: 76px; }
+.kanji-chart .kana-chart-cell small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (min-width: 900px) {
   .session-body .opts-kana .opt, .session-body .opts-romaji .opt { padding-left: 16px; padding-top: 30px; }
   .session-body .opts-kana .opt::before, .session-body .opts-romaji .opt::before { top: 8px; left: 50%; transform: translateX(-50%); }

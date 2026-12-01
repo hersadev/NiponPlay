@@ -14,7 +14,7 @@ export interface Cheer {
   es: string;
 }
 
-export type CheerEvent = 'learn' | 'kana' | 'conversation' | 'practice' | 'story';
+export type CheerEvent = 'learn' | 'kana' | 'conversation' | 'practice' | 'story' | 'curiosity';
 
 /** Largo máximo del nombre: cabe en los títulos sin romper la maqueta. */
 export const NAME_MAX = 20;
@@ -49,6 +49,11 @@ const POOLS: Record<CheerEvent, Cheer[]> = {
     { jp: '継続は力なり', ro: 'keizoku wa chikara nari', es: 'La constancia es poder{n}. Esas frases ya no se te escapan.' },
     { jp: 'お疲れさま', ro: 'otsukaresama', es: '¡Buen trabajo{n}! Lo que repasas hoy, lo recuerdas mañana.' },
     { es: '¡Repaso hecho{n}! La memoria se entrena como un músculo.' },
+  ],
+  curiosity: [
+    { jp: 'なるほど', ro: 'naruhodo', es: 'Ahora ya lo sabes{n}: una curiosidad más y unas palabras nuevas.' },
+    { jp: 'へえ', ro: 'hē', es: '¡Japón ya te sorprende un poco menos{n}!' },
+    { es: 'Cultura y vocabulario en el mismo viaje{n}. ¡Muy bien!' },
   ],
   story: [
     { jp: '読めた！', ro: 'yometa!', es: '¡Has leído una historia entera en japonés{n}!' },

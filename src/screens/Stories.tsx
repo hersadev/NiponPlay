@@ -1,16 +1,65 @@
 import { Hanko } from '../components/ui';
 import { LESSON_UNIT, lineLetter, UNITS } from '../data';
+import { CURIOSITIES, CURIOSITY_COLOR } from '../data/curiosities';
 import { STORIES } from '../data/stories';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 import { unitVars } from '../engine/contrast';
 
+/** Pestaña de lectura: historias y curiosidades de Japón. */
+export function Stories({ view }: { view: 'historias' | 'curiosidades' }) {
+  return (
+    <div className="page">
+      <div className="segmented">
+        <button type="button" className={view === 'historias' ? 'active' : ''} onClick={() => navigate('/historias', { replace: true })}>
+          Historias
+        </button>
+        <button type="button" className={view === 'curiosidades' ? 'active' : ''} onClick={() => navigate('/historias/curiosidades', { replace: true })}>
+          Curiosidades
+        </button>
+      </div>
+      {view === 'historias' ? <Library /> : <Curiosities />}
+    </div>
+  );
+}
+
+/** Curiosidades de Japón: todas abiertas desde el principio. */
+function Curiosities() {
+  const { progress } = useStore();
+  const done = CURIOSITIES.filter((c) => progress.completed[c.id]).length;
+  return (
+    <>
+      <header className="page-head">
+        <span className="page-kanji" lang="ja">豆知識</span>
+        <div>
+          <h1>Curiosidades</h1>
+          <p className="muted small">
+            Costumbres y rarezas de Japón, cada una con cuatro palabras para practicar. {done}/{CURIOSITIES.length} practicadas.
+          </p>
+        </div>
+      </header>
+      <div className="conv-list curio-list" style={unitVars(CURIOSITY_COLOR)}>
+        {CURIOSITIES.map((c) => (
+          <button key={c.id} type="button" className="conv-item" onClick={() => navigate(`/curiosidad/${c.id}`)}>
+            <span className="conv-avatar" aria-hidden="true">{c.emoji}</span>
+            <span>
+              <strong>{c.title}</strong>
+              <small>{c.summary}</small>
+            </span>
+            {progress.completed[c.id] ? <span className="curio-done" aria-label="Practicada">✓</span> : <span className="chev">›</span>}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** Biblioteca de historias: se desbloquean al terminar cada línea de la ruta. */
-export function Stories() {
+function Library() {
   const { progress } = useStore();
   const read = STORIES.filter((s) => progress.completed[s.id]).length;
   return (
-    <div className="page">
+    <>
       <header className="page-head">
         <span className="page-kanji" lang="ja">物語</span>
         <div>
@@ -52,6 +101,6 @@ export function Stories() {
           );
         })}
       </div>
-    </div>
+    </>
   );
 }

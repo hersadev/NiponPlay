@@ -29,6 +29,10 @@ import { importProgress } from '../src/services/storage';
 import { KANJI, kanjiOf, readingOf, rubyParts } from '../src/data/kanji';
 import { KANA_LESSONS, KANA_LINES, kanaWordsUpTo } from '../src/data/kana';
 import { buildKanaLesson } from '../src/engine/kanaBuilder';
+import { isKanji, KANJI_LESSONS } from '../src/data/kanjiLine';
+import { buildKanjiLesson } from '../src/engine/kanjiBuilder';
+import { CURIOSITIES } from '../src/data/curiosities';
+import { buildCuriosityPractice } from '../src/engine/curiosityBuilder';
 import { expandLongVowels, toHiragana, toKana } from '../src/engine/romaji';
 import { matchesLine, spokenMatches } from '../src/engine/answer';
 import { L, roText } from '../src/data/line';
@@ -205,6 +209,60 @@ for (const line of KANA_LINES) {
   }
 }
 
+// ---------- 1e2. Kanji del N5 ----------
+console.log('• Kanji del N5');
+{
+  const learned = new Set<string>();
+  const meanings = new Set<string>();
+  const wordJp = new Set<string>();
+  for (const lesson of KANJI_LESSONS) {
+    check(!kanaIds.has(lesson.id) && !LESSONS.some((l) => l.id === lesson.id), `kanji: id repetido ${lesson.id}`);
+    kanaIds.add(lesson.id);
+    check(lesson.words.length >= 3, `${lesson.id}: necesita al menos 3 palabras`);
+    for (const c of lesson.chars) {
+      check(isKanji(c.jp) && c.jp.length === 1, `${lesson.id}: «${c.jp}» no es un kanji`);
+      check(!learned.has(c.jp), `${lesson.id}: ${c.jp} ya se presentó antes`);
+      check(!meanings.has(c.es), `${lesson.id}: el significado «${c.es}» se repite en la línea`);
+      check(!c.on || /^[\u30a0-\u30ff・]+$/.test(c.on), `${lesson.id}: la lectura on de ${c.jp} debe ir en katakana`);
+      check(!c.kun || /^[\u3040-\u309f・()]+$/.test(c.kun), `${lesson.id}: la lectura kun de ${c.jp} debe ir en hiragana`);
+      check(c.on || c.kun, `${lesson.id}: ${c.jp} no tiene lecturas`);
+      learned.add(c.jp);
+      meanings.add(c.es);
+      check(lesson.words.some((w) => w.jp.includes(c.jp)), `${lesson.id}: ninguna palabra de la estación usa ${c.jp}`);
+    }
+    for (const w of lesson.words) {
+      const unknown = [...w.jp].filter((x) => isKanji(x) && !learned.has(x));
+      check(!unknown.length, `${lesson.id}: «${w.jp}» usa ${unknown.join(' ')} antes de aprenderlo`);
+      check(toKana(w.ro) === w.kana && /^[\u3040-\u309f]+$/.test(w.kana), `${lesson.id}: «${w.kana}» no se lee «${w.ro}»`);
+      // Lo que va en kana dentro de la palabra (okurigana) tiene que estar en su lectura.
+      check([...w.jp].filter((x) => !isKanji(x)).every((x) => w.kana.includes(x)), `${lesson.id}: el kana de «${w.jp}» no aparece en «${w.kana}»`);
+      check(!wordJp.has(w.jp), `${lesson.id}: la palabra «${w.jp}» está repetida en la línea`);
+      wordJp.add(w.jp);
+    }
+  }
+}
+
+// ---------- 1e3. Curiosidades ----------
+console.log('• Curiosidades');
+{
+  const ids = new Set<string>();
+  const wordEs = new Set<string>();
+  const wordJp = new Set<string>();
+  for (const c of CURIOSITIES) {
+    check(!ids.has(c.id) && !kanaIds.has(c.id) && !LESSONS.some((l) => l.id === c.id) && !STORIES.some((st) => st.id === c.id), `curiosidad: id repetido ${c.id}`);
+    ids.add(c.id);
+    check(c.body.length >= 1 && c.body.every((p) => p.length > 40), `${c.id}: el texto está vacío o es muy corto`);
+    check(c.words.length >= 4, `${c.id}: necesita al menos 4 palabras`);
+    for (const w of c.words) {
+      check(/^[a-z]+$/.test(w.ro) && sameSound(w.jp, w.ro), `${c.id}: «${w.jp}» no se lee «${w.ro}»`);
+      check(!wordEs.has(w.es), `${c.id}: el significado «${w.es}» ya está en otra curiosidad`);
+      check(!wordJp.has(w.jp), `${c.id}: la palabra «${w.jp}» ya está en otra curiosidad`);
+      wordEs.add(w.es);
+      wordJp.add(w.jp);
+    }
+  }
+}
+
 // ---------- 1f. Romaji y respuestas libres ----------
 console.log('• Escribir y hablar');
 for (const [ro, kana] of [
@@ -255,7 +313,7 @@ function correctValue(ex: Exercise): unknown {
     case 'pickJapanese': case 'listen': case 'respond': return ex.answer;
     case 'fill': case 'word': return ex.line.tokens[ex.blank].jp;
     case 'build': case 'dictation': return wordTokens(ex.line);
-    case 'trueFalse': case 'kana': return ex.answer;
+    case 'trueFalse': case 'kana': case 'kanji': return ex.answer;
     case 'write': return jpText(ex.line);
     default: return undefined;
   }
@@ -329,6 +387,16 @@ function checkExercise(ex: Exercise, where: string) {
       }
       break;
     }
+    case 'kanji':
+      check(new Set(ex.options).size === ex.options.length && ex.options.length >= 3, `${where} kanji: opciones repetidas o escasas`);
+      check(ex.options.includes(ex.answer), `${where} kanji: falta la respuesta`);
+      check(ex.mode !== 'reading' || ex.optionsRo?.length === ex.options.length, `${where} kanji: faltan los romaji de las opciones`);
+      if (ex.mode === 'meaning') {
+        // Ninguna otra opción puede ser el significado de este mismo kanji.
+        const all = KANJI_LESSONS.flatMap((l) => l.chars);
+        check(ex.options.filter((o) => o !== ex.answer).every((o) => all.find((c) => c.es === o)?.jp !== ex.prompt), `${where} kanji: dos opciones valen`);
+      }
+      break;
     case 'match':
       check(ex.pairs.length >= 3, `${where} match: pocas parejas`);
       check(new Set(ex.pairs.map((p) => p.es)).size === ex.pairs.length, `${where} match: parejas ambiguas`);
@@ -379,6 +447,29 @@ for (const l of KANA_LESSONS) {
     check(exs.some((e) => e.type === 'kana' && e.mode === 'word'), `${l.id}: no hay palabras para leer`);
     check(exs.every((e) => e.type !== 'kana' || e.mode !== 'word' || kanaWordsUpTo(l.id).some((w) => w.jp === e.line.tokens[0].jp)), `${l.id}: palabra de otra lección`);
     exs.forEach((ex, i) => checkExercise(ex, `${l.id}#${i}`));
+    generated += exs.length;
+  }
+}
+
+// Estaciones de kanji
+for (const l of KANJI_LESSONS) {
+  for (let seed = 1; seed <= 40; seed++) {
+    const exs = buildKanjiLesson(l, { rng: seeded(seed) });
+    check(exs.length >= 8 && exs.length <= 26, `${l.id}: ${exs.length} ejercicios (esperado 8–26)`);
+    check(exs.filter((e) => e.type === 'kanjiIntro').flatMap((e) => (e.type === 'kanjiIntro' ? e.chars : [])).length === l.chars.length, `${l.id}: no se presentan todos los kanji`);
+    check(exs.some((e) => e.type === 'kanji' && e.mode === 'reading'), `${l.id}: no hay palabras para leer`);
+    exs.forEach((ex, i) => checkExercise(ex, `${l.id}#${i}`));
+    generated += exs.length;
+  }
+}
+
+// Práctica de las curiosidades
+for (const c of CURIOSITIES) {
+  for (let seed = 1; seed <= 40; seed++) {
+    const exs = buildCuriosityPractice(c, { audio: seed % 2 === 0, rng: seeded(seed) });
+    check(exs.length >= 8 && exs.length <= 26, `${c.id}: ${exs.length} ejercicios (esperado 8–26)`);
+    check(exs.filter((e) => e.type === 'intro').length === c.words.length, `${c.id}: no se presentan todas las palabras`);
+    exs.forEach((ex, i) => checkExercise(ex, `${c.id}#${i}`));
     generated += exs.length;
   }
 }
@@ -517,6 +608,20 @@ for (const l of LESSONS) {
     check(r.summary.milestones.some((m) => m.kind === 'kanaLine' && m.id === hira.id) === (l === hira.lessons.at(-1)), `${l.id}: hito de ${hira.title} mal puesto`);
     k = r.progress;
   }
+}
+
+{
+  let k: Progress = { ...initialProgress(), onboarded: true };
+  for (const l of KANJI_LESSONS) {
+    const r = applySession(k, { kind: 'learn', lessonId: l.id, graded: 5, mistakes: 0, phrases: {}, finishedAt: new Date() });
+    check(r.summary.kana, `${l.id}: debe contar como lección de lectura`);
+    check(r.summary.milestones.some((m) => m.kind === 'kanjiLine') === (l === KANJI_LESSONS.at(-1)), `${l.id}: hito de kanji mal puesto`);
+    k = r.progress;
+  }
+  check(k.achievements['kanji'], 'el sello de kanji no se desbloquea');
+  for (const c of CURIOSITIES) k = applySession(k, { kind: 'curiosity', lessonId: c.id, graded: 8, mistakes: 0, phrases: {}, finishedAt: new Date() }).progress;
+  check(k.achievements['curioso'] && k.achievements['japonologo'], 'los sellos de curiosidades no se desbloquean');
+  check(!LESSONS.some((l) => k.completed[l.id]), 'kanji y curiosidades no deben completar lecciones de la ruta');
 }
 
 console.log('• Mensajes de ánimo');

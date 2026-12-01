@@ -2,6 +2,8 @@ import type { Progress } from '../engine/progress';
 import { LESSONS, UNITS } from './index';
 import { KANA_LINES } from './kana';
 import { STORIES } from './stories';
+import { CURIOSITIES } from './curiosities';
+import { KANJI_LESSONS } from './kanjiLine';
 
 export interface Achievement {
   id: string;
@@ -29,6 +31,8 @@ const unitDone = (p: Progress, unitId: string) =>
   UNITS.find((u) => u.id === unitId)!.lessons.every((l) => p.completed[l.id]) ? 1 : 0;
 const storiesDone = (p: Progress) => STORIES.filter((s) => p.completed[s.id]).length;
 const kanaDone = (p: Progress, id: string) => (KANA_LINES.find((l) => l.id === id)!.lessons.every((l) => p.completed[l.id]) ? 1 : 0);
+const kanjiDone = (p: Progress) => (KANJI_LESSONS.every((l) => p.completed[l.id]) ? 1 : 0);
+const curiositiesDone = (p: Progress) => CURIOSITIES.filter((c) => p.completed[c.id]).length;
 const unitsDone = (p: Progress) => UNITS.filter((u) => u.lessons.every((l) => p.completed[l.id])).length;
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -46,6 +50,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   goal('charlatan', '🗣️', 'Gran conversador/a', 'Completa 5 conversaciones distintas.', conversationsDone, 5),
   goal('hiragana', '🖌️', 'Pincel de hiragana', 'Completa la línea de hiragana.', (p) => kanaDone(p, 'hiragana'), 1),
   goal('katakana', '✒️', 'Pluma de katakana', 'Completa la línea de katakana.', (p) => kanaDone(p, 'katakana'), 1),
+  goal('kanji', '📜', 'Rollo de kanji', 'Completa la línea de kanji del N5.', kanjiDone, 1),
+  goal('curioso', '🧭', 'Mente curiosa', 'Practica 5 curiosidades de Japón.', curiositiesDone, 5),
+  goal('japonologo', '🗾', 'Experto/a en Japón', 'Practica todas las curiosidades de Japón.', curiositiesDone, CURIOSITIES.length),
   goal('primera-historia', '📖', 'Primera historia', 'Lee tu primera historia.', storiesDone, 1),
   goal('cuentacuentos', '📚', 'Biblioteca de Edo', 'Lee todas las historias.', storiesDone, STORIES.length),
   goal('guardian', '⛩️', 'Guardián del templo', 'Consigue un omamori superando el desafío de 10 seguidas.', (p) => p.counters.challenges, 1),

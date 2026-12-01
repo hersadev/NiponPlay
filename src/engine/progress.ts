@@ -1,6 +1,7 @@
 import { LESSONS, UNITS, learnedPhrases } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { KANA_LINES } from '../data/kana';
+import { KANJI_LESSONS } from '../data/kanjiLine';
 import { STORIES } from '../data/stories';
 import { addDays, dayKey, diffDays } from './dates';
 import { isDue, overdue, reschedule, type Schedule } from './srs';
@@ -196,7 +197,7 @@ export function nextReview(p: Pick<Progress, 'completed' | 'stats'>, today = day
 }
 
 export interface SessionResult {
-  kind: 'learn' | 'conversation' | 'practice' | 'story';
+  kind: 'learn' | 'conversation' | 'practice' | 'story' | 'curiosity';
   lessonId?: string;
   /** Preguntas corregidas (incluye cada turno de una conversación). */
   graded: number;
@@ -222,17 +223,18 @@ export interface SessionSummary {
   newAchievements: string[];
   /** Hitos que se han alcanzado con esta sesión (solo la primera vez). */
   milestones: Milestone[];
-  /** Era una lección de hiragana o katakana. */
+  /** Era una lección de hiragana, katakana o kanji. */
   kana: boolean;
 }
 
 /**
  * - unit: todas las estaciones de una línea de la ruta.
  * - kanaLine: todas las lecciones de hiragana o de katakana.
+ * - kanjiLine: todas las estaciones de kanji.
  * - route: todas las líneas de la ruta.
  * - stories: todas las historias.
  */
-export type Milestone = { kind: 'unit'; id: string } | { kind: 'kanaLine'; id: string } | { kind: 'route' } | { kind: 'stories' };
+export type Milestone = { kind: 'unit'; id: string } | { kind: 'kanaLine'; id: string } | { kind: 'kanjiLine' } | { kind: 'route' } | { kind: 'stories' };
 
 const allDone = (ids: { id: string }[], completed: Record<string, unknown>) => ids.every((l) => completed[l.id]);
 
@@ -241,6 +243,7 @@ export function newMilestones(before: Record<string, unknown>, after: Record<str
   const out: Milestone[] = [];
   for (const u of UNITS) if (!allDone(u.lessons, before) && allDone(u.lessons, after)) out.push({ kind: 'unit', id: u.id });
   for (const k of KANA_LINES) if (!allDone(k.lessons, before) && allDone(k.lessons, after)) out.push({ kind: 'kanaLine', id: k.id });
+  if (!allDone(KANJI_LESSONS, before) && allDone(KANJI_LESSONS, after)) out.push({ kind: 'kanjiLine' });
   if (!allDone(LESSONS, before) && allDone(LESSONS, after)) out.push({ kind: 'route' });
   if (!allDone(STORIES, before) && allDone(STORIES, after)) out.push({ kind: 'stories' });
   return out;
@@ -318,7 +321,7 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
       levelAfter: levelOf(next.xp),
       newAchievements: unlocked.ids,
       milestones: newMilestones(p.completed, completed),
-      kana: !!r.lessonId && KANA_LINES.some((k) => k.lessons.some((l) => l.id === r.lessonId)),
+      kana: !!r.lessonId && (KANA_LINES.some((k) => k.lessons.some((l) => l.id === r.lessonId)) || KANJI_LESSONS.some((l) => l.id === r.lessonId)),
     },
   };
 }

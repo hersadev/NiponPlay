@@ -21,6 +21,10 @@ import { Profile } from './screens/Profile';
 import { Session } from './screens/Session';
 import { Stories } from './screens/Stories';
 import { StoryReader } from './screens/StoryReader';
+import { CuriosityReader } from './screens/Curiosity';
+import { curiosityById } from './data/curiosities';
+import { buildKanjiLesson } from './engine/kanjiBuilder';
+import { KANJI_LINE, kanjiLessonById, kanjiUnlocked } from './data/kanjiLine';
 import { STORIES } from './data/stories';
 
 export function App() {
@@ -31,6 +35,8 @@ export function App() {
 
   if (section === 'leccion' && param) return <LessonRoute id={param} />;
   if (section === 'kana' && param) return <KanaRoute id={param} />;
+  if (section === 'kanji' && param) return <KanjiRoute id={param} />;
+  if (section === 'curiosidad' && param && curiosityById(param)) return <CuriosityReader key={param} id={param} onExit={() => goBack('/historias/curiosidades')} />;
   if (section === 'practica' && param === 'sesion') return <PracticeRoute />;
   if (section === 'guia' && param) return <Guide unitId={param} />;
   if (section === 'basicos') return <Basics />;
@@ -43,7 +49,7 @@ export function App() {
       <TopBar />
       <TabPane current={tab}>
         {tab === '' && <Home />}
-        {tab === 'historias' && <Stories />}
+        {tab === 'historias' && <Stories view={param === 'curiosidades' ? 'curiosidades' : 'historias'} />}
         {tab === 'practica' && <Practice />}
         {tab === 'logros' && <Achievements />}
         {tab === 'perfil' && <Profile />}
@@ -103,6 +109,30 @@ function KanaRoute({ id }: { id: string }) {
       lessonId={id}
       color={KANA_LINE_OF[id].color}
       title={`${KANA_LINE_OF[id].title} · ${lesson.title}`}
+      onExit={() => goBack('/')}
+      onRestart={() => setAttempt((a) => a + 1)}
+    />
+  );
+}
+
+function KanjiRoute({ id }: { id: string }) {
+  const { progress } = useStore();
+  const lesson = kanjiLessonById(id);
+  const [attempt, setAttempt] = useState(0);
+  // Una vez por intento, como las lecciones.
+  const exercises = useMemo(() => (lesson ? buildKanjiLesson(lesson, { stats: progress.stats }) : []), [id, attempt]);
+  if (!lesson || !kanjiUnlocked(id, progress.completed)) {
+    navigate('/', { replace: true });
+    return null;
+  }
+  return (
+    <Session
+      key={`${id}-${attempt}`}
+      exercises={exercises}
+      kind="learn"
+      lessonId={id}
+      color={KANJI_LINE.color}
+      title={`Kanji · ${lesson.title}`}
       onExit={() => goBack('/')}
       onRestart={() => setAttempt((a) => a + 1)}
     />

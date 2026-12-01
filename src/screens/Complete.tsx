@@ -4,6 +4,7 @@ import { Hanko, OmamoriIcon } from '../components/ui';
 import { lineLetter, UNITS } from '../data';
 import { achievementById } from '../data/achievements';
 import { KANA_LINES } from '../data/kana';
+import { KANJI_LINE } from '../data/kanjiLine';
 import { personalize, sessionCheer, streakCheer } from '../engine/cheer';
 import type { Milestone, SessionResult, SessionSummary } from '../engine/progress';
 import { FULL_XP_TIMES, rankOf } from '../engine/xp';
@@ -18,6 +19,7 @@ const KIND_LABEL: Record<SessionResult['kind'], string> = {
   conversation: 'Conversación superada',
   practice: 'Repaso terminado',
   story: 'Historia leída',
+  curiosity: 'Curiosidad repasada',
 };
 
 export function Complete({
@@ -105,7 +107,7 @@ export function Complete({
               <p className="note-line">
                 {kind === 'practice'
                   ? 'No tenías frases pendientes de repaso: este repaso da la mitad de puntos.'
-                  : `Desde la ${FULL_XP_TIMES + 1}.ª vez, repetir ${kind === 'story' ? 'una historia' : 'una lección'} da la mitad de puntos.`}
+                  : `Desde la ${FULL_XP_TIMES + 1}.ª vez, repetir ${kind === 'story' ? 'una historia' : kind === 'curiosity' ? 'una curiosidad' : 'una lección'} da la mitad de puntos.`}
               </p>
             )}
             {summary.goalReachedNow &&<p className="note-line">{personalize('Objetivo del día cumplido{n}.', name)}</p>}
@@ -204,6 +206,21 @@ function MilestoneView({ milestone: m, name }: { milestone: Milestone; name: str
       </div>
     );
   }
+  if (m.kind === 'kanjiLine')
+    return (
+      <div className="milestone" style={unitVars(KANJI_LINE.color)}>
+        <span className="milestone-badge hanko-in" lang="ja">
+          {KANJI_LINE.badge}
+        </span>
+        <small className="milestone-kicker" lang="ja">
+          {KANJI_LINE.titleJp} · 完成
+        </small>
+        <h1>{personalize('¡Kanji del N5 completados{n}!', name)}</h1>
+        <p className="muted">
+          Ya reconoces los kanji del JLPT N5: su significado y cómo se leen en las palabras más comunes. Activa «Mostrar kanji» en tu perfil para verlos en las lecciones.
+        </p>
+      </div>
+    );
   if (m.kind === 'route')
     return (
       <div className="milestone">

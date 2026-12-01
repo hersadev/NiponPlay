@@ -1,27 +1,49 @@
 import { useState } from 'react';
 import { LESSONS } from '../data';
-import { KANA_LINES, nextKanaLesson, type KanaLesson, type KanaLine } from '../data/kana';
+import { KANA_LINES } from '../data/kana';
+import { KANJI_LINE } from '../data/kanjiLine';
 import { speakText } from '../services/speech';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 import { Sheet } from './ui';
 import { unitTextStyle, unitVars } from '../engine/contrast';
 
-const code = (line: KanaLine, i: number) => `${line.badge}${String(i + 1).padStart(2, '0')}`;
+/** Una línea de lectura (hiragana, katakana o kanji) tal como se pinta en el plano. */
+interface ReadingLine {
+  id: string;
+  badge: string;
+  title: string;
+  titleJp: string;
+  description: string;
+  color: string;
+  /** Ruta de sus estaciones: /kana/kh1, /kanji/kj1. */
+  route: 'kana' | 'kanji';
+  /** En la tabla, debajo de cada carácter: la lectura (kana) o el significado (kanji). */
+  lessons: { id: string; title: string; chars: { jp: string; sub: string }[] }[];
+}
 
-/** Líneas de hiragana y katakana en el plano: opcionales y en paralelo a la ruta. */
+const LINES: ReadingLine[] = [
+  ...KANA_LINES.map((l) => ({ ...l, route: 'kana' as const, lessons: l.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, sub: c.ro })) })) })),
+  { ...KANJI_LINE, route: 'kanji', lessons: KANJI_LINE.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, sub: c.es })) })) },
+];
+
+type Lesson = ReadingLine['lessons'][number];
+const nextLesson = (line: ReadingLine, completed: Record<string, unknown>) => line.lessons.find((l) => !completed[l.id]) ?? null;
+const code = (line: ReadingLine, i: number) => `${line.badge}${String(i + 1).padStart(2, '0')}`;
+
+/** Líneas de hiragana, katakana y kanji en el plano: opcionales y en paralelo a la ruta. */
 export function KanaLines() {
   const { progress } = useStore();
-  const [open, setOpen] = useState<{ line: KanaLine; lesson: KanaLesson; i: number } | null>(null);
-  const [chart, setChart] = useState<KanaLine | null>(null);
+  const [open, setOpen] = useState<{ line: ReadingLine; lesson: Lesson; i: number } | null>(null);
+  const [chart, setChart] = useState<ReadingLine | null>(null);
   const [folded, setFolded] = useState<Record<string, boolean>>(() => {
     // Empiezan plegadas para no tapar la ruta: las terminadas y, si ya has empezado
     // la ruta principal, las que aún no has empezado. Las que estás haciendo, abiertas.
     const onRoute = LESSONS.some((l) => progress.completed[l.id]);
     const out: Record<string, boolean> = {};
-    for (const l of KANA_LINES) {
+    for (const l of LINES) {
       const started = l.lessons.some((k) => progress.completed[k.id]);
-      out[l.id] = !nextKanaLesson(l, progress.completed) || (!started && onRoute);
+      out[l.id] = !nextLesson(l, progress.completed) || (!started && onRoute);
     }
     return out;
   });
@@ -29,13 +51,13 @@ export function KanaLines() {
   return (
     <>
       <p className="kana-lines-intro muted small">
-        <span lang="ja">かな</span> · Líneas opcionales para aprender a leer. Puedes hacerlas cuando quieras, a la vez que la ruta.{' '}
+        <span lang="ja">かな・漢字</span> · Líneas opcionales para aprender a leer. Puedes hacerlas cuando quieras, a la vez que la ruta.{' '}
         <button type="button" className="text-link" onClick={() => navigate('/basicos')}>
           ¿Hiragana, katakana, kanji? Te lo explicamos
         </button>
       </p>
-      {KANA_LINES.map((line) => {
-        const next = nextKanaLesson(line, progress.completed);
+      {LINES.map((line) => {
+        const next = nextLesson(line, progress.completed);
         const done = line.lessons.filter((l) => progress.completed[l.id]).length;
         const isFolded = folded[line.id];
         return (
@@ -70,7 +92,7 @@ export function KanaLines() {
                           type="button"
                           className="station-body"
                           disabled={state === 'locked'}
-                          onClick={() => (state === 'current' ? navigate(`/kana/${lesson.id}`) : setOpen({ line, lesson, i }))}
+                          onClick={() => (state === 'current' ? navigate(`/${line.route}/${lesson.id}`) : setOpen({ line, lesson, i }))}
                         >
                           <span className="station-code" lang="ja">{code(line, i)}</span>
                           <span className="grow">
@@ -107,7 +129,7 @@ export function KanaLines() {
             className="btn btn-ink btn-block"
             onClick={() => {
               setOpen(null);
-              navigate(`/kana/${open.lesson.id}`);
+              navigate(`/${open.line.route}/${open.lesson.id}`);
             }}
           >
             Repetir lección
@@ -120,28 +142,30 @@ export function KanaLines() {
   );
 }
 
-/** Tabla de la línea: lo aprendido en color, lo pendiente atenuado. Tocar un carácter lo pronuncia. */
-function KanaChart({ line, onClose }: { line: KanaLine; onClose: () => void }) {
+/** Tabla de la línea: lo aprendido en color, lo pendiente atenuado. Tocar un kana lo pronuncia. */
+function KanaChart({ line, onClose }: { line: ReadingLine; onClose: () => void }) {
   const { progress, audioOn } = useStore();
+  // Un kanji suelto tiene varias lecturas: no se pronuncia.
+  const speaks = audioOn && line.route === 'kana';
   return (
     <Sheet onClose={onClose}>
       <div className="sheet-kicker" style={unitTextStyle(line.color)} lang="ja">
         {line.titleJp}
       </div>
-      <h3>Tabla de {line.title.toLowerCase()}</h3>
-      <div className="kana-chart">
+      <h3>{line.route === 'kana' ? `Tabla de ${line.title.toLowerCase()}` : line.title}</h3>
+      <div className={`kana-chart ${line.route === 'kanji' ? 'kanji-chart' : ''}`}>
         {line.lessons.map((lesson) => (
           <div key={lesson.id} className={`kana-chart-row ${progress.completed[lesson.id] ? 'learned' : ''}`}>
             {lesson.chars.map((c) => (
-              <button key={c.jp} type="button" className="kana-chart-cell" onClick={() => audioOn && void speakText(c.jp)}>
+              <button key={c.jp} type="button" className="kana-chart-cell" onClick={() => speaks && void speakText(c.jp)}>
                 <span lang="ja">{c.jp}</span>
-                <small>{c.ro}</small>
+                <small>{c.sub}</small>
               </button>
             ))}
           </div>
         ))}
       </div>
-      {audioOn && <p className="tap-hint">Toca un carácter para oírlo.</p>}
+      {speaks && <p className="tap-hint">Toca un carácter para oírlo.</p>}
       <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>
         Cerrar
       </button>
