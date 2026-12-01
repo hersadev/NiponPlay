@@ -6,6 +6,7 @@ import { storyById } from '../data/stories';
 import type { SessionSummary } from '../engine/progress';
 import { shuffle } from '../engine/random';
 import { sfx } from '../services/feedback';
+import { scrollAboveFooter } from '../services/scroll';
 import { digitOf, useKeys } from '../services/keyboard';
 import { preload, speakLine, speakToken, stop } from '../services/speech';
 import { useStore } from '../state/store';
@@ -37,19 +38,8 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
   const mistakes = useRef(0);
   const startedAt = useRef(Date.now());
   const endRef = useRef<HTMLDivElement>(null);
-  const footRef = useRef<HTMLElement>(null);
-
-  /**
-   * Baja hasta lo último que ha salido. La barra de abajo es fija y tapa el final de la
-   * pantalla, así que se deja a la vista por encima de ella (scrollIntoView no la tiene en cuenta).
-   */
-  const scrollToEnd = () => {
-    const end = endRef.current;
-    if (!end) return;
-    const covered = (footRef.current?.offsetHeight ?? 0) + 12;
-    const top = window.scrollY + end.getBoundingClientRect().bottom - (window.innerHeight - covered);
-    if (top > window.scrollY + 1) window.scrollTo({ top, behavior: 'smooth' });
-  };
+  /** Baja hasta lo último que ha salido, sin que lo tape la barra de abajo. */
+  const scrollToEnd = () => scrollAboveFooter(endRef.current);
 
   /** Orden barajado de las opciones de cada pregunta (la correcta es la 0 en los datos). */
   const order = useMemo(() => steps.map((st) => (st.kind === 'question' ? shuffle(st.options.map((_, i) => i)) : [])), [steps]);
@@ -273,7 +263,7 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
         </div>
       )}
 
-      <footer className="session-foot" ref={footRef}>
+      <footer className="session-foot">
         <button type="button" className="btn btn-ink btn-block" disabled={!stepDone} onClick={next}>
           {!stepDone ? (step.kind === 'question' ? 'Responde para seguir' : 'Elige qué decir') : isLast ? 'Terminar la historia' : 'Seguir'}
         </button>

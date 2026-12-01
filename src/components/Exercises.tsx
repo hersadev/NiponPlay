@@ -5,6 +5,7 @@ import { PARTICLES } from '../engine/lessonBuilder';
 import { shuffle } from '../engine/random';
 import { toKana } from '../engine/romaji';
 import { sfx } from '../services/feedback';
+import { scrollAboveFooter } from '../services/scroll';
 import { recognitionMessage, recognize, RecognitionError } from '../services/recognition';
 import { speakLine, speakText, speakToken } from '../services/speech';
 import { useStore } from '../state/store';
@@ -439,9 +440,10 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
+  // Se baja hasta el final del ejercicio (último mensaje y, si toca, las respuestas) sin que lo tape la barra de abajo.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [log, typing, step]);
+    scrollAboveFooter(endRef.current);
+  }, [log, typing, step, hint]);
 
   const choose = (i: number) => {
     if (!turn || !('me' in turn)) return;
@@ -502,7 +504,6 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
             <span className="bubble typing"><i /><i /><i /></span>
           </div>
         )}
-        <div ref={endRef} />
       </div>
 
       {turn && 'me' in turn && (
@@ -518,6 +519,7 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
         </div>
       )}
       {!turn && <p className="conv-end">🎉 ¡Conversación completada! Toca cualquier mensaje para repasar su traducción.</p>}
+      <div ref={endRef} />
     </div>
   );
 }
