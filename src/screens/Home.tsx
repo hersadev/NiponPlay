@@ -9,16 +9,16 @@ import { challengeStatus, duePhrases } from '../engine/progress';
 import { MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { OmamoriSlots } from './Challenge';
 import { challengeNote } from '../components/omamoriText';
-import { LESSON_UNIT, LESSONS, UNITS } from '../data';
+import { LESSON_UNIT, LESSONS, lineLetter, UNITS } from '../data';
+import { cleanName, greeting, NAME_MAX } from '../engine/cheer';
 import { dayKey } from '../engine/dates';
 import type { Lesson } from '../types';
 import { useInstallPrompt } from '../services/install';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 
-/** Cada unidad es una línea de metro con su letra, y cada lección una estación numerada. */
-const LINE_LETTERS = 'ABCDEFGHIJKLMNOP';
-export const stationCode = (unitIdx: number, lessonIdx: number) => `${LINE_LETTERS[unitIdx]}${String(lessonIdx + 1).padStart(2, '0')}`;
+/** Cada lección es una estación numerada de su línea. */
+export const stationCode = (unitIdx: number, lessonIdx: number) => `${lineLetter(unitIdx)}${String(lessonIdx + 1).padStart(2, '0')}`;
 
 function lessonSubtitle(l: Lesson) {
   if (l.kind === 'conversation') return `Conversación con ${l.conversation!.partner.name}`;
@@ -50,6 +50,9 @@ export function Home() {
   return (
     <div className="home">
       <aside className="home-side">
+      <Greeting />
+      {!progress.askedName && <NamePrompt />}
+
       {notice && (
         <button type="button" className="notice" onClick={dismissNotice}>
           <span>{notice.emoji}</span>
@@ -128,10 +131,10 @@ export function Home() {
         return (
           <section key={unit.id} className="line" style={{ ['--unit' as string]: unit.color }}>
             <header className="line-head">
-              <span className="line-badge">{LINE_LETTERS[ui]}</span>
+              <span className="line-badge">{lineLetter(ui)}</span>
               <div className="grow">
                 <div className="line-name">
-                  Línea {LINE_LETTERS[ui]} · <span lang="ja">{unit.titleJp}</span>
+                  Línea {lineLetter(ui)} · <span lang="ja">{unit.titleJp}</span>
                 </div>
                 <h2>{unit.title}</h2>
                 <p className="muted small">{unit.description}</p>
@@ -206,6 +209,56 @@ export function Home() {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** Saludo según la hora del día, con el nombre si lo hay. */
+function Greeting() {
+  const { progress } = useStore();
+  const g = greeting(progress.name);
+  return (
+    <p className="greeting">
+      <b lang="ja">{g.jp}</b>
+      <span>{g.es}</span>
+    </p>
+  );
+}
+
+/** Para quien empezó antes de que se preguntara el nombre: se le pregunta una vez. */
+function NamePrompt() {
+  const { update } = useStore();
+  const [draft, setDraft] = useState('');
+  const name = cleanName(draft);
+  return (
+    <form
+      className="name-prompt"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name) update((p) => ({ ...p, name, askedName: true }));
+      }}
+    >
+      <strong>¿Cómo te llamas?</strong>
+      <p className="muted small">Lo usaremos para saludarte y animarte cuando completes lecciones, líneas e historias.</p>
+      <input
+        className="name-input"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        maxLength={NAME_MAX}
+        placeholder="Tu nombre"
+        aria-label="Tu nombre"
+        autoComplete="given-name"
+        autoCapitalize="words"
+        enterKeyHint="done"
+      />
+      <div className="row">
+        <button type="submit" className="btn btn-ink btn-sm" disabled={!name}>
+          Guardar
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => update((p) => ({ ...p, askedName: true }))}>
+          Ahora no
+        </button>
+      </div>
+    </form>
   );
 }
 

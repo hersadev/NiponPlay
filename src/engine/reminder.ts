@@ -2,6 +2,7 @@
  * Recordatorio de racha dentro de la app: sin servidor no hay notificaciones, así que
  * se avisa al abrirla si hoy todavía no se ha practicado y hay una racha en juego.
  */
+import { personalize } from './cheer';
 import { dayKey } from './dates';
 import { practicedToday, reconcile, type StreakState } from './streak';
 
@@ -30,9 +31,9 @@ export function streakAtRisk(s: StreakState, now = new Date()): StreakRisk | nul
 const days = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
 const hours = (n: number) => (n === 1 ? 'Queda 1 hora' : `Quedan ${n} horas`);
 
-/** Textos del aviso según los omamori que queden y la hora. */
-export function reminderText(r: StreakRisk): { title: string; body: string } {
-  const title = `Tu racha de ${days(r.streak)} está en juego`;
+/** Textos del aviso según los omamori que queden y la hora, con el nombre si lo hay. */
+export function reminderText(r: StreakRisk, name = ''): { title: string; body: string } {
+  const title = personalize(`¡Ojo{n}! Tu racha de ${days(r.streak)} está en juego`, name);
   const when = r.hoursLeft <= LATE_HOURS ? `${hours(r.hoursLeft)} para medianoche: si no practicas antes` : 'Si hoy no practicas';
   if (r.freezes > 0) return { title, body: `${when}, se gastará ${r.freezes === 1 ? 'tu único omamori' : `uno de tus ${r.freezes} omamori`}.` };
   return { title, body: `${when}, la perderás. Basta con una lección o un repaso.` };

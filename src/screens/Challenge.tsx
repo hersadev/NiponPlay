@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Hanko, OmamoriIcon } from '../components/ui';
 import { achievementById } from '../data/achievements';
+import { personalize } from '../engine/cheer';
 import { buildChallenge, CHALLENGE_LENGTH } from '../engine/lessonBuilder';
 import { CHALLENGE_COOLDOWN_DAYS } from '../engine/progress';
 import { MAX_FREEZES } from '../engine/streak';
@@ -35,7 +36,7 @@ export function Challenge({ onExit }: { onExit: () => void }) {
           {result.won ? (
             <>
               <Hanko text="守" size={110} tone="ai" animate />
-              <h1>¡Omamori conseguido!</h1>
+              <h1>{personalize('¡Omamori conseguido{n}!', progress.name)}</h1>
               <p className="muted">
                 {CHALLENGE_LENGTH} de {CHALLENGE_LENGTH} sin fallar. Protegerá tu racha el próximo día que no puedas practicar. El siguiente desafío estará
                 disponible cuando no te quede ningún omamori y hayan pasado {CHALLENGE_COOLDOWN_DAYS} días.
@@ -53,7 +54,7 @@ export function Challenge({ onExit }: { onExit: () => void }) {
           ) : (
             <>
               <span className="page-kanji big" lang="ja">惜</span>
-              <h1>¡Casi!</h1>
+              <h1>{personalize('¡Casi{n}!', progress.name)}</h1>
               <p className="muted">
                 Has acertado {result.streak} de {CHALLENGE_LENGTH} seguidas. Para ganar el omamori tienes que llegar a {CHALLENGE_LENGTH} sin fallar.
               </p>

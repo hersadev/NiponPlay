@@ -13,7 +13,8 @@ import { addDays, diffDays } from '../src/engine/dates';
 import { INTERVALS, isDue, MAX_BOX, reschedule } from '../src/engine/srs';
 import { learnedWords, matchesQuery, phraseSearchText, wordSearchText } from '../src/engine/vocab';
 import { buildChallenge, buildLesson, buildPractice, CHALLENGE_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
-import { applyChallengeWin, CHALLENGE_COOLDOWN_DAYS, challengeStatus } from '../src/engine/progress';
+import { applyChallengeWin, CHALLENGE_COOLDOWN_DAYS, challengeStatus, type Milestone } from '../src/engine/progress';
+import { cleanName, greeting, personalize, sessionCheer, streakCheer, type CheerEvent } from '../src/engine/cheer';
 import { FREEZE_EVERY, MAX_FREEZES } from '../src/engine/streak';
 import { SELF_GRADED } from '../src/types';
 import { applySession, duePhrases, initialProgress, migrate, nextReview, type Progress } from '../src/engine/progress';
@@ -420,6 +421,7 @@ check(registerActivity(s, addDays(last, 60)).streak.best === 18, 'la mejor racha
 console.log('• Recorrido completo');
 let p: Progress = { ...initialProgress(), onboarded: true };
 let day = '2026-02-01';
+const reached: Milestone[] = [];
 for (const [i, l] of LESSONS.entries()) {
   if (i > 0 && i % 2 === 0) day = addDays(day, 1);
   const [y, m, d] = day.split('-').map(Number);
@@ -432,10 +434,53 @@ for (const [i, l] of LESSONS.entries()) {
     finishedAt: new Date(y, m - 1, d, 18),
   });
   check(r.summary.xp > 0, `${l.id}: no da XP`);
+  const unit = UNITS.find((u) => u.lessons.includes(l))!;
+  const closesUnit = unit.lessons.at(-1) === l;
+  check(r.summary.milestones.some((m) => m.kind === 'unit' && m.id === unit.id) === closesUnit, `${l.id}: hito de línea ${closesUnit ? 'que falta' : 'antes de tiempo'}`);
+  reached.push(...r.summary.milestones);
   p = r.progress;
 }
-for (const st of STORIES)
-  p = applySession(p, { kind: 'story', lessonId: st.id, graded: 3, mistakes: 0, phrases: {}, finishedAt: new Date(`${day}T19:00:00`) }).progress;
+for (const st of STORIES) {
+  const r = applySession(p, { kind: 'story', lessonId: st.id, graded: 3, mistakes: 0, phrases: {}, finishedAt: new Date(`${day}T19:00:00`) });
+  reached.push(...r.summary.milestones);
+  p = r.progress;
+}
+check(reached.filter((m) => m.kind === 'unit').length === UNITS.length, 'cada línea debe celebrarse una vez');
+check(reached.filter((m) => m.kind === 'route').length === 1 && reached.filter((m) => m.kind === 'stories').length === 1, 'la ruta y las historias deben celebrarse una vez');
+check(!reached.some((m) => m.kind === 'kanaLine'), 'sin hacer kana no debe celebrarse el kana');
+// Repetir una lección ya hecha no vuelve a celebrar nada.
+check(!applySession(p, { kind: LESSONS[0].kind, lessonId: LESSONS[0].id, graded: 5, mistakes: 0, phrases: {}, finishedAt: new Date() }).summary.milestones.length, 'repetir una lección no es un hito');
+{
+  let k: Progress = { ...initialProgress(), onboarded: true };
+  const hira = KANA_LINES[0];
+  for (const l of hira.lessons) {
+    const r = applySession(k, { kind: 'learn', lessonId: l.id, graded: 5, mistakes: 0, phrases: {}, finishedAt: new Date() });
+    check(r.summary.kana, `${l.id}: debe contar como lección de kana`);
+    check(r.summary.milestones.some((m) => m.kind === 'kanaLine' && m.id === hira.id) === (l === hira.lessons.at(-1)), `${l.id}: hito de ${hira.title} mal puesto`);
+    k = r.progress;
+  }
+}
+
+console.log('• Mensajes de ánimo');
+check(personalize('¡Bien hecho{n}!', 'Ana') === '¡Bien hecho, Ana!' && personalize('¡Bien hecho{n}!', '') === '¡Bien hecho!', 'el vocativo no se rellena bien');
+check(cleanName('  Ana   María ') === 'Ana María' && cleanName('x'.repeat(50)).length === 20, 'el nombre no se limpia bien');
+{
+  const rng = seeded(7);
+  for (const ev of ['learn', 'kana', 'conversation', 'practice', 'story'] as CheerEvent[])
+    for (const acc of [1, 0.9, 0.5])
+      for (let i = 0; i < 20; i++)
+        for (const name of ['Ana', '']) {
+          const c = sessionCheer(ev, acc, name, rng);
+          check(c.es && !c.es.includes('{') && !c.es.includes(' ,') && !c.es.includes(',,'), `mensaje mal formado (${ev}): ${c.es}`);
+          check(!name || c.es.includes(name), `el mensaje (${ev}) no usa el nombre: ${c.es}`);
+        }
+  for (const d of [1, 2, 7, 14, 30, 100, 101])
+    for (const name of ['Ana', '']) {
+      const t = streakCheer(d, name);
+      check(!t.includes('{') && (!name || t.includes(name)), `racha ${d}: ${t}`);
+    }
+  for (const h of [3, 8, 15, 22]) check(greeting('Ana', new Date(2026, 0, 1, h)).es.endsWith(', Ana'), `saludo de las ${h}`);
+}
 check(LESSONS.every((l) => p.completed[l.id]), 'no se completaron todas las lecciones');
 check(p.counters.stories === STORIES.length && p.achievements['cuentacuentos'], 'las historias no cuentan para sus sellos');
 check(p.streak.current === p.streak.best && p.streak.current > 7, `racha final inesperada: ${p.streak.current}`);
@@ -536,6 +581,7 @@ console.log('• Recordatorio de racha');
   check(reminderText(streakAtRisk(streak({ freezes: 1 }), at(T, 10))!).body.includes('tu único omamori'), 'con un omamori lo dice');
   check(reminderText(streakAtRisk(streak({ freezes: 2 }), at(T, 10))!).body.includes('uno de tus 2 omamori'), 'con varios omamori los cuenta');
   check(reminderText(streakAtRisk(streak({ current: 1 }), at(T, 10))!).title.includes('1 día '), 'singular: «1 día»');
+  check(reminderText(morning, 'Ana').title.startsWith('¡Ojo, Ana!') && reminderText(morning).title.startsWith('¡Ojo!'), 'el aviso usa el nombre si lo hay');
   // Un día saltado cubierto por un omamori: la racha sigue en juego, ya sin omamori.
   const covered = streakAtRisk(streak({ lastDay: addDays(T, -2), freezes: 1 }), at(T, 10));
   check(covered?.streak === 5 && covered.freezes === 0, 'tras gastar el omamori la racha sigue en juego');
@@ -576,11 +622,13 @@ const restored = await importProgress(backup({ ...p, settings: { ...p.settings, 
 check(restored.xp === p.xp && Object.keys(restored.completed).length === Object.keys(p.completed).length, 'una copia válida no se importa entera');
 check(restored.settings.audioPausedUntil === 0, 'la pausa de audio no debe venir de la copia');
 check(await accepts({ version: 1, xp: 0 }), 'una copia mínima (versión antigua) debe aceptarse');
+check((await importProgress(backup({ ...p, name: 'Ana' }))).name === 'Ana', 'el nombre debe venir en la copia');
 for (const [bad, why] of [
   ['no es json', 'texto que no es JSON'],
   [[], 'un array'],
   [{ ...p, version: 2 }, 'otra versión'],
   [{ ...p, xp: -5 }, 'puntos negativos'],
+  [{ ...p, name: 42 }, 'un nombre que no es texto'],
   [{ ...p, completed: { 'u1-l1': { times: 'mucho' } } }, 'una lección mal formada'],
   [{ ...p, streak: { ...p.streak, lastDay: 'ayer' } }, 'una fecha de racha inválida'],
   [{ ...p, stats: [] }, 'estadísticas que no son un objeto'],

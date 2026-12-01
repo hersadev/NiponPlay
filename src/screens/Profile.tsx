@@ -4,6 +4,7 @@ import { StreakWeek } from '../components/StreakWeek';
 import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from '../components/ui';
 import { VoiceCheck } from '../components/VoiceCheck';
 import { LESSONS, learnedPhrases } from '../data';
+import { cleanName, NAME_MAX } from '../engine/cheer';
 import { dayKey } from '../engine/dates';
 import { GOALS, initialProgress, reconcileOnOpen, type Progress, type Settings } from '../engine/progress';
 import { practicedToday } from '../engine/streak';
@@ -58,7 +59,7 @@ export function Profile() {
       <div className="card profile-head">
         <span className="rank-seal" lang="ja">{rank.jp}</span>
         <div className="grow">
-          <small className="muted">Rango actual · {rank.ro}</small>
+          <small className="muted">{progress.name ? `${progress.name} · ` : ''}Rango actual · {rank.ro}</small>
           <h2>Nivel {level}</h2>
           <ProgressBar value={inLevel / levelSize} />
           <small className="muted">
@@ -88,6 +89,8 @@ export function Profile() {
 
       </div>
       <div className="profile-col">
+      <NameCard />
+
       <div className="card">
         <h3>Objetivo diario</h3>
         <div className="goal-options">
@@ -310,5 +313,48 @@ function Toggle({ label, detail, checked, onChange }: { label: string; detail?: 
       </span>
       <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
+  );
+}
+
+/** Nombre con el que la app se dirige al usuario. Se guarda al salir del campo o con Intro. */
+function NameCard() {
+  const { progress, update } = useStore();
+  const [draft, setDraft] = useState(progress.name);
+  const [saved, setSaved] = useState(false);
+  const save = () => {
+    const name = cleanName(draft);
+    setDraft(name);
+    if (name === progress.name) return;
+    update((p) => ({ ...p, name, askedName: true }));
+    setSaved(true);
+  };
+  return (
+    <div className="card">
+      <h3>Tu nombre</h3>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+          (document.activeElement as HTMLElement | null)?.blur();
+        }}
+      >
+        <input
+          className="name-input"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setSaved(false);
+          }}
+          onBlur={save}
+          maxLength={NAME_MAX}
+          placeholder="¿Cómo te llamamos?"
+          aria-label="Tu nombre"
+          autoComplete="given-name"
+          autoCapitalize="words"
+          enterKeyHint="done"
+        />
+      </form>
+      <p className="muted small">{saved ? 'Guardado.' : 'Aparece en los saludos y en los mensajes de ánimo. Déjalo vacío si prefieres que no se use.'}</p>
+    </div>
   );
 }

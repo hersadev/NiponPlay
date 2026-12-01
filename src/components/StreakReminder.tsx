@@ -33,7 +33,7 @@ export function StreakReminder() {
   const today = dayKey(now);
   if (!risk || hiddenOn === today) return null;
 
-  const { title, body } = reminderText(risk);
+  const { title, body } = reminderText(risk, progress.name);
   // Lo más corto que cuenta para la racha: un repaso; si aún no se puede, la siguiente lección.
   const canReview = learnedPhrases(progress.completed).length >= 3;
   const next = LESSONS.find((l) => !progress.completed[l.id]);

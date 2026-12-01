@@ -1,10 +1,8 @@
 import { Hanko } from '../components/ui';
-import { LESSON_UNIT, UNITS } from '../data';
+import { LESSON_UNIT, lineLetter, UNITS } from '../data';
 import { STORIES } from '../data/stories';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
-
-const LINE_LETTERS = 'ABCDEFGHIJKLMNOP';
 
 /** Biblioteca de historias: se desbloquean al terminar cada línea de la ruta. */
 export function Stories() {
@@ -27,7 +25,7 @@ export function Stories() {
           const unit = LESSON_UNIT[s.unlockAfter];
           const unlocked = !!progress.completed[s.unlockAfter];
           const done = progress.completed[s.id];
-          const letter = LINE_LETTERS[UNITS.indexOf(unit)];
+          const letter = lineLetter(UNITS.indexOf(unit));
           return (
             <button
               key={s.id}

@@ -1,5 +1,7 @@
 import { LESSONS, UNITS, learnedPhrases } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { KANA_LINES } from '../data/kana';
+import { STORIES } from '../data/stories';
 import { addDays, dayKey, diffDays } from './dates';
 import { isDue, overdue, reschedule, type Schedule } from './srs';
 import { addFreeze, emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
@@ -54,6 +56,10 @@ export interface PhraseStat extends Partial<Schedule> {
 export interface Progress {
   version: 1;
   onboarded: boolean;
+  /** Cómo quiere que le llamen (vacío si no lo ha dicho). */
+  name: string;
+  /** Ya se le ha preguntado el nombre (en la bienvenida o, si es de antes, en la principal). */
+  askedName: boolean;
   dailyGoal: number;
   xp: number;
   completed: Record<string, LessonRecord>;
@@ -98,6 +104,8 @@ export function initialProgress(): Progress {
   return {
     version: 1,
     onboarded: false,
+    name: '',
+    askedName: false,
     dailyGoal: 20,
     xp: 0,
     completed: {},
@@ -207,6 +215,30 @@ export interface SessionSummary {
   levelBefore: number;
   levelAfter: number;
   newAchievements: string[];
+  /** Hitos que se han alcanzado con esta sesión (solo la primera vez). */
+  milestones: Milestone[];
+  /** Era una lección de hiragana o katakana. */
+  kana: boolean;
+}
+
+/**
+ * - unit: todas las estaciones de una línea de la ruta.
+ * - kanaLine: todas las lecciones de hiragana o de katakana.
+ * - route: todas las líneas de la ruta.
+ * - stories: todas las historias.
+ */
+export type Milestone = { kind: 'unit'; id: string } | { kind: 'kanaLine'; id: string } | { kind: 'route' } | { kind: 'stories' };
+
+const allDone = (ids: { id: string }[], completed: Record<string, unknown>) => ids.every((l) => completed[l.id]);
+
+/** Hitos que se cumplen con `after` y no se cumplían con `before`. */
+export function newMilestones(before: Record<string, unknown>, after: Record<string, unknown>): Milestone[] {
+  const out: Milestone[] = [];
+  for (const u of UNITS) if (!allDone(u.lessons, before) && allDone(u.lessons, after)) out.push({ kind: 'unit', id: u.id });
+  for (const k of KANA_LINES) if (!allDone(k.lessons, before) && allDone(k.lessons, after)) out.push({ kind: 'kanaLine', id: k.id });
+  if (!allDone(LESSONS, before) && allDone(LESSONS, after)) out.push({ kind: 'route' });
+  if (!allDone(STORIES, before) && allDone(STORIES, after)) out.push({ kind: 'stories' });
+  return out;
 }
 
 export function applySession(p: Progress, r: SessionResult): { progress: Progress; summary: SessionSummary } {
@@ -274,6 +306,8 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
       levelBefore: levelOf(p.xp),
       levelAfter: levelOf(next.xp),
       newAchievements: unlocked.ids,
+      milestones: newMilestones(p.completed, completed),
+      kana: !!r.lessonId && KANA_LINES.some((k) => k.lessons.some((l) => l.id === r.lessonId)),
     },
   };
 }

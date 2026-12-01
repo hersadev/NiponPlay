@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { StreakWeek } from '../components/StreakWeek';
 import { Hanko, OmamoriIcon } from '../components/ui';
+import { lineLetter, UNITS } from '../data';
 import { achievementById } from '../data/achievements';
-import type { SessionResult, SessionSummary } from '../engine/progress';
+import { KANA_LINES } from '../data/kana';
+import { personalize, sessionCheer, streakCheer } from '../engine/cheer';
+import type { Milestone, SessionResult, SessionSummary } from '../engine/progress';
 import { rankOf } from '../engine/xp';
 import { sfx } from '../services/feedback';
 import { useStore } from '../state/store';
 
-type Step = 'ticket' | 'streak' | 'stamps';
+type Step = 'ticket' | { milestone: Milestone } | 'streak' | 'stamps';
 
 const KIND_LABEL: Record<SessionResult['kind'], string> = {
   learn: 'Lección completada',
@@ -30,14 +33,18 @@ export function Complete({
   onContinue: () => void;
 }) {
   const { progress } = useStore();
+  const name = progress.name;
   const steps: Step[] = ['ticket'];
+  for (const m of summary.milestones) steps.push({ milestone: m });
   if (summary.streakExtended) steps.push('streak');
   if (summary.newAchievements.length) steps.push('stamps');
   const [i, setI] = useState(0);
   const step = steps[i];
+  // Se elige una vez: si cambiara al volver a pintar, el mensaje bailaría.
+  const [cheer] = useState(() => sessionCheer(kind === 'learn' && summary.kana ? 'kana' : kind, summary.accuracy, name));
 
   useEffect(() => {
-    if (step === 'stamps') sfx.achievement();
+    if (step === 'stamps' || typeof step === 'object') sfx.achievement();
   }, [step]);
 
   const next = () => (i + 1 < steps.length ? setI(i + 1) : onContinue());
@@ -46,7 +53,7 @@ export function Complete({
 
   return (
     <div className="complete">
-      <div className="complete-body" key={step}>
+      <div className="complete-body" key={i}>
         {step === 'ticket' && (
           <>
             <div className="ticket">
@@ -85,7 +92,15 @@ export function Complete({
                 </>
               )}
             </p>
-            {summary.goalReachedNow && <p className="note-line">Objetivo del día cumplido.</p>}
+            <div className="cheer">
+              {cheer.jp && (
+                <span className="cheer-jp">
+                  <b lang="ja">{cheer.jp}</b> {cheer.ro}
+                </span>
+              )}
+              <p>{cheer.es}</p>
+            </div>
+            {summary.goalReachedNow && <p className="note-line">{personalize('Objetivo del día cumplido{n}.', name)}</p>}
             {summary.levelAfter > summary.levelBefore && (
               <p className="note-line">
                 Nuevo rango: <b lang="ja">{rankOf(summary.levelAfter).jp}</b> ({rankOf(summary.levelAfter).ro})
@@ -102,7 +117,7 @@ export function Complete({
               <span className="streak-hero-unit">日</span>
             </div>
             <h1>{summary.streak === 1 ? 'Primer día del viaje' : `${summary.streak} días seguidos`}</h1>
-            <p className="muted">{summary.streak === 1 ? 'Vuelve mañana para empezar tu racha.' : 'Cada día que practicas suma un sello más.'}</p>
+            <p className="muted">{streakCheer(summary.streak, name)}</p>
             <StreakWeek />
             {summary.earnedFreeze && (
               <p className="note-line">
@@ -111,6 +126,8 @@ export function Complete({
             )}
           </>
         )}
+
+        {typeof step === 'object' && <MilestoneView milestone={step.milestone} name={name} />}
 
         {step === 'stamps' && (
           <>
@@ -136,6 +153,66 @@ export function Complete({
           Continuar
         </button>
       </footer>
+    </div>
+  );
+}
+
+/** Celebración al terminar una línea entera, la ruta o todas las historias. */
+function MilestoneView({ milestone: m, name }: { milestone: Milestone; name: string }) {
+  if (m.kind === 'unit') {
+    const idx = UNITS.findIndex((u) => u.id === m.id);
+    const unit = UNITS[idx];
+    const next = UNITS[idx + 1];
+    return (
+      <div className="milestone" style={{ ['--unit' as string]: unit.color }}>
+        <span className="milestone-badge hanko-in">{lineLetter(idx)}</span>
+        <small className="milestone-kicker" lang="ja">
+          {unit.titleJp} · 完走
+        </small>
+        <h1>{personalize(`¡Línea ${lineLetter(idx)} completada{n}!`, name)}</h1>
+        <p className="muted">Has recorrido todas las estaciones de «{unit.title}». Lo que has aprendido aquí ya viaja contigo.</p>
+        {next ? (
+          <p className="note-line">
+            Siguiente parada: Línea {lineLetter(idx + 1)} · {next.title}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+  if (m.kind === 'kanaLine') {
+    const line = KANA_LINES.find((k) => k.id === m.id)!;
+    return (
+      <div className="milestone" style={{ ['--unit' as string]: line.color }}>
+        <span className="milestone-badge hanko-in" lang="ja">
+          {line.badge}
+        </span>
+        <small className="milestone-kicker" lang="ja">
+          {line.titleJp} · 完成
+        </small>
+        <h1>{personalize(`¡${line.title} completado{n}!`, name)}</h1>
+        <p className="muted">
+          Ya conoces todos los caracteres de <span lang="ja">{line.titleJp}</span>. Ahora puedes leer cualquier palabra escrita con ellos.
+        </p>
+      </div>
+    );
+  }
+  if (m.kind === 'route')
+    return (
+      <div className="milestone">
+        <Hanko text="完走" size={110} animate />
+        <h1>{personalize('¡Has recorrido todas las líneas{n}!', name)}</h1>
+        <p className="muted">
+          <b lang="ja">おめでとう</b> (omedetō): ¡enhorabuena! Has completado la ruta entera. Sigue repasando y leyendo historias para no oxidarte.
+        </p>
+      </div>
+    );
+  return (
+    <div className="milestone">
+      <Hanko text="読破" size={110} tone="ai" animate />
+      <h1>{personalize('¡Has leído todas las historias{n}!', name)}</h1>
+      <p className="muted">
+        <b lang="ja">読破</b> (dokuha): leer algo de principio a fin. Puedes volver a cualquiera cuando quieras para escucharla otra vez.
+      </p>
     </div>
   );
 }

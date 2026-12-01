@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { VoiceCheck } from '../components/VoiceCheck';
+import { cleanName, NAME_MAX } from '../engine/cheer';
 import { GOALS } from '../engine/progress';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
@@ -8,11 +9,14 @@ export function Onboarding() {
   const { progress, update } = useStore();
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState(progress.dailyGoal);
+  const [name, setName] = useState(progress.name);
+  const LAST = 3;
 
   const finish = () => {
-    update((p) => ({ ...p, dailyGoal: goal, onboarded: true }));
+    update((p) => ({ ...p, name: cleanName(name), askedName: true, dailyGoal: goal, onboarded: true }));
     navigate('/', { replace: true });
   };
+  const next = () => (step < LAST ? setStep(step + 1) : finish());
 
   return (
     <div className="onboarding">
@@ -33,6 +37,37 @@ export function Onboarding() {
         )}
         {step === 1 && (
           <>
+            <span className="page-kanji big" lang="ja">名前</span>
+            <h1>¿Cómo te llamas?</h1>
+            <p className="muted">Lo usaremos para animarte por el camino. Puedes cambiarlo desde tu perfil.</p>
+            <form
+              className="name-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                next();
+              }}
+            >
+              <input
+                className="name-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={NAME_MAX}
+                placeholder="Tu nombre"
+                aria-label="Tu nombre"
+                autoComplete="given-name"
+                autoCapitalize="words"
+                enterKeyHint="next"
+              />
+            </form>
+            {cleanName(name) && (
+              <p className="onb-jp" lang="ja">
+                よろしく、{cleanName(name)}さん！
+              </p>
+            )}
+          </>
+        )}
+        {step === 2 && (
+          <>
             <span className="page-kanji big" lang="ja">目標</span>
             <h1>¿Qué ritmo de viaje quieres?</h1>
             <p className="muted">Puedes cambiarlo cuando quieras desde tu perfil.</p>
@@ -46,7 +81,7 @@ export function Onboarding() {
             </div>
           </>
         )}
-        {step === 2 && (
+        {step === 3 && (
           <>
             <span className="page-kanji big" lang="ja">音</span>
             <h1>Escucha el japonés</h1>
@@ -58,12 +93,12 @@ export function Onboarding() {
       </div>
       <footer className="onb-foot">
         <div className="dots">
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2, 3].map((i) => (
             <i key={i} className={i === step ? 'on' : ''} />
           ))}
         </div>
-        <button type="button" className="btn btn-ink btn-block" onClick={() => (step < 2 ? setStep(step + 1) : finish())}>
-          {step < 2 ? 'Continuar' : 'Empezar el viaje'}
+        <button type="button" className="btn btn-ink btn-block" onClick={next}>
+          {step === 1 && !cleanName(name) ? 'Prefiero no decirlo' : step < LAST ? 'Continuar' : 'Empezar el viaje'}
         </button>
       </footer>
     </div>
