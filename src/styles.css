@@ -499,6 +499,9 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .ticket-head { padding: 18px 18px 16px; padding-right: 110px; }
 .ticket-head small { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; }
 .ticket-kind { display: block; color: var(--shu); font-weight: 800; font-size: 0.85rem; margin-top: 8px; }
+.error-details { max-width: 380px; width: 100%; margin-top: 8px; color: var(--muted); font-size: 0.85rem; text-align: left; }
+.error-details summary { cursor: pointer; text-align: center; }
+.error-details code { display: block; margin-top: 8px; padding: 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ticket-head h2 { margin: 2px 0 0; font-size: 1.35rem; }
 .ticket-tear { position: relative; border-top: 2px dashed var(--line-strong); margin: 0 14px; }
 .ticket-tear::before, .ticket-tear::after {
