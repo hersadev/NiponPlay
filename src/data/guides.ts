@@ -24,6 +24,7 @@ const GUIDES: Record<string, () => Promise<{ default: GuideSection[] }>> = {
   u17: () => import('./guides/u17'),
   u18: () => import('./guides/u18'),
   u19: () => import('./guides/u19'),
+  u20: () => import('./guides/u20'),
 };
 
 export const hasGuide = (unitId: string) => unitId in GUIDES;

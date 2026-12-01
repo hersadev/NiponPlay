@@ -20,8 +20,9 @@ import { u16 } from './units/u16';
 import { u17 } from './units/u17';
 import { u18 } from './units/u18';
 import { u19 } from './units/u19';
+import { u20 } from './units/u20';
 
-export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u19];
+export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u19, u20];
 
 /** Cada unidad es una línea de metro con su letra (A, B, C…). */
 const LINE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -54,6 +55,7 @@ const TEXT: Record<string, () => Promise<{ default: LineText }>> = {
   u17: () => import('./units/u17.text'),
   u18: () => import('./units/u18.text'),
   u19: () => import('./units/u19.text'),
+  u20: () => import('./units/u20.text'),
 };
 
 let loading: Promise<void> | null = null;

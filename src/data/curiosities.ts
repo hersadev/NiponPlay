@@ -172,6 +172,66 @@ export const CURIOSITIES: Curiosity[] = [
     ],
     words: words('ねこ|neko|gato, みぎ|migi|derecha, ひだり|hidari|izquierda, おきゃくさん|okyakusan|cliente'),
   },
+  {
+    id: 'c13',
+    emoji: '♻️',
+    title: 'La basura tiene calendario',
+    titleJp: 'ぶんべつ',
+    summary: 'Cada tipo de basura sale un día concreto… y bien separada.',
+    body: [
+      'Cada ayuntamiento reparte un calendario: la basura que se quema suele salir dos días por semana, y el plástico, las latas, las botellas y el papel tienen sus propios días. Se saca por la mañana temprano, a menudo antes de las 8:30, en el punto de recogida del barrio, y muchas ciudades obligan a usar sus bolsas oficiales, que se compran en el súper o en el konbini.',
+      'Si algo está mal separado, puede que no se lo lleven y lo dejen allí con una pegatina que explica el error. Las botellas de plástico (ペットボトル) van sin tapón y sin etiqueta, y para tirar un mueble o una bici hay que pedir día y pagar una pegatina de «basura grande» (そだいごみ).',
+    ],
+    words: words('ぶんべつ|bunbetsu|separar los residuos, ペットボトル|pettobotoru|botella de plástico, かん|kan|lata, そだいごみ|sodaigomi|basura grande'),
+  },
+  {
+    id: 'c14',
+    emoji: '🎁',
+    title: 'Los regalos del viaje',
+    titleJp: 'おみやげ',
+    summary: 'Si te vas de viaje, vuelves con dulces para todos.',
+    body: [
+      'Cuando alguien en Japón se va de viaje, aunque sea un fin de semana, al volver trae omiyage para la familia, los amigos y los compañeros de trabajo. Lo típico son dulces o galletas de la zona, envueltos uno a uno para poder repartirlos en la oficina.',
+      'Cada región presume de los suyos, muchos solo se venden allí y las estaciones están llenas de tiendas de omiyage. Más que un recuerdo, es una forma de dar las gracias a quien te cubrió mientras no estabas. Y si te invitan a una casa, también se lleva un detalle: el てみやげ.',
+    ],
+    words: words('おみやげ|omiyage|regalo del viaje, おかし|okashi|dulces, りょこう|ryokou|viaje, かいしゃ|kaisha|empresa'),
+  },
+  {
+    id: 'c15',
+    emoji: '📵',
+    title: 'Silencio en el tren',
+    titleJp: 'マナーモード',
+    summary: 'El móvil en silencio y nada de llamadas.',
+    body: [
+      'En los trenes japoneses no se habla por teléfono. Los avisos piden poner el móvil en «modo modales» (マナーモード, el modo silencio) y, si te llaman, se contesta en voz baja que estás en el tren y se cuelga. En los trenes de cercanías tampoco se habla alto ni se come.',
+      'Hay más normas no escritas: la mochila se lleva delante o en la rejilla, se hace cola en las marcas del andén y se deja salir antes de entrar. Junto a las puertas hay asientos reservados (ゆうせんせき) para mayores, embarazadas o personas con discapacidad, y muchas líneas tienen vagones solo para mujeres en hora punta.',
+    ],
+    words: words('マナーモード|manaamoodo|modo silencio, でんわ|denwa|teléfono, ゆうせんせき|yuusenseki|asiento reservado, しずか|shizuka|tranquilo'),
+  },
+  {
+    id: 'c16',
+    emoji: '🔴',
+    title: 'El sello que firma por ti',
+    titleJp: 'はんこ',
+    summary: 'En Japón muchos papeles no se firman: se sellan.',
+    body: [
+      'Muchos documentos japoneses no se firman: se sellan con un hanko (o inkan), un sello pequeño con el apellido grabado que se moja en tinta roja. Se ha usado para recibir paquetes, abrir una cuenta en el banco, firmar contratos o dar el visto bueno a un papel en la oficina.',
+      'Hay uno sencillo para el día a día y otro registrado en el ayuntamiento para lo importante, como comprar una casa. El gobierno lleva años reduciendo su uso y cada vez más trámites aceptan la firma, pero todavía es fácil verlo. Los extranjeros pueden encargar uno con su nombre en katakana.',
+    ],
+    words: words('はんこ|hanko|sello personal, なまえ|namae|nombre, ぎんこう|ginkou|banco, あか|aka|rojo'),
+  },
+  {
+    id: 'c17',
+    emoji: '🎍',
+    title: 'Año Nuevo, la gran fiesta',
+    titleJp: 'おしょうがつ',
+    summary: 'Campanadas en el templo, fideos largos y sobres con dinero.',
+    body: [
+      'El Año Nuevo (おしょうがつ) es la fiesta más importante de Japón: mucha gente vuelve a casa de sus padres y muchas empresas y oficinas cierran varios días. La noche del 31 se cenan toshikoshi soba, unos fideos largos que desean una vida larga, y los templos budistas tocan la campana 108 veces, una por cada deseo terrenal del que hay que librarse.',
+      'En los primeros días se va a un santuario o templo a pedir por el año (はつもうで), se come osechi, la comida de Año Nuevo en cajas, y los niños reciben dinero en sobres (おとしだま). Además se mandan postales de Año Nuevo, y correos las guarda para repartirlas todas la mañana del 1 de enero.',
+    ],
+    words: words('おしょうがつ|oshougatsu|Año Nuevo, そば|soba|fideos de alforfón, おとしだま|otoshidama|dinero de Año Nuevo, じんじゃ|jinja|santuario'),
+  },
 ];
 
 /** Color de las curiosidades en la app. */

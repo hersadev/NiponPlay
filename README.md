@@ -4,7 +4,7 @@ Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, his
 rachas diarias y un cuaderno de sellos. Pensada para Android: se instala como app desde el navegador
 y funciona sin conexión.
 
-**19 líneas · 95 estaciones · 257 frases · 11 historias · 12 curiosidades**, más dos líneas para
+**20 líneas · 100 estaciones · 273 frases · 11 historias · 17 curiosidades**, más dos líneas para
 aprender a leer kana y otras dos con los kanji del JLPT N5 y N4.
 
 La ruta de aprendizaje es un plano de metro: cada unidad es una **línea** (A, B, C…) y cada lección
@@ -123,7 +123,7 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 ## Cómo se aprende
 
-La ruta tiene **19 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
+La ruta tiene **20 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
 **conversación** final, y una **guía** con la gramática justa (partículas, negación, invitaciones…)
 y los puntos del JLPT N5 que trabaja.
 
@@ -148,6 +148,7 @@ y los puntos del JLPT N5 que trabaja.
 | Q | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
 | R | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
 | S | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
+| T | レジで | Entender lo que te preguntan al pagar en el konbini: bolsa, calentar, palillos, puntos, cambio |
 
 ### Saltar líneas con un examen
 
@@ -234,8 +235,8 @@ historia está bloqueada, la portada sale en gris y difuminada.
 
 ### Curiosidades
 
-En la pestaña **Historias → Curiosidades** hay 12 textos cortos sobre costumbres de Japón (sorber
-los fideos, el genkan, el número que se evita…), cada uno con cuatro palabras para practicar que
+En la pestaña **Historias → Curiosidades** hay 17 textos cortos sobre costumbres de Japón (sorber
+los fideos, el genkan, el número que se evita, la basura, el Año Nuevo…), cada uno con cuatro palabras para practicar que
 después entran en el repaso. Están en [src/data/curiosities.ts](src/data/curiosities.ts).
 
 ### Lo del día
