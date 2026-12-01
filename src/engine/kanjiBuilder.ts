@@ -1,4 +1,5 @@
-import { exampleFor, kanjiBefore, kanjiWordsUpTo, KANJI_LINE_OF, similarKanji, type KanjiLesson, type KanjiWord } from '../data/kanjiLine';
+import { exampleFor, kanjiBefore, kanjiWordsUpTo, KANJI_LESSONS, KANJI_LINE_OF, similarKanji, type KanjiLesson, type KanjiWord } from '../data/kanjiLine';
+import { kanjiStatId } from './reviewItems';
 import type { Exercise, KanjiInfo } from '../types';
 import type { PhraseStat } from './progress';
 import { sample, shuffle, weightedSample, type Rng } from './random';
@@ -10,7 +11,7 @@ export interface KanjiBuildOptions {
 
 type Kanji = KanjiLesson['chars'][number];
 
-export const kanjiStatId = (jp: string) => `kanji:${jp}`;
+export { kanjiStatId };
 
 /** Kanji para opciones incorrectas: distintos, con otro significado y que no se parezcan en él. */
 function others(target: Kanji, pools: Kanji[][], n: number, rng: Rng): Kanji[] {
@@ -106,4 +107,21 @@ export function buildKanjiLesson(lesson: KanjiLesson, opts: KanjiBuildOptions = 
 
   const match = pairs(fresh, rng);
   return [...intro, ...shuffle(practice, rng), ...(match ? [match] : [])];
+}
+
+/**
+ * Un ejercicio de repaso para un kanji o una palabra con kanji (id `kanji:…`), o null
+ * si el id no es de ninguna línea de kanji.
+ */
+export function kanjiReviewExercise(id: string, rng: Rng = Math.random): Exercise | null {
+  const jp = id.slice('kanji:'.length);
+  const charLesson = KANJI_LESSONS.find((l) => l.chars.some((c) => c.jp === jp));
+  if (charLesson) {
+    const c = charLesson.chars.find((x) => x.jp === jp)!;
+    const pools = [KANJI_LINE_OF[charLesson.id].lessons.flatMap((l) => l.chars)];
+    return rng() < 0.5 ? meaning(c, pools, rng) : find(c, pools, rng);
+  }
+  const wordLesson = KANJI_LESSONS.find((l) => l.words.some((w) => w.jp === jp));
+  if (!wordLesson) return null;
+  return reading(wordLesson.words.find((w) => w.jp === jp)!, KANJI_LINE_OF[wordLesson.id].lessons.flatMap((l) => l.words), rng);
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { KanaLines } from '../components/KanaLines';
 import { reminderShown, StreakReminder } from '../components/StreakReminder';
+import { BackupReminder } from '../components/BackupReminder';
 import { StreakWeek } from '../components/StreakWeek';
 import { Sheet, StreakBadge } from '../components/ui';
 import { learnedPhrases } from '../data';
+import { reviewIds } from '../engine/reviewItems';
 import { STORIES } from '../data/stories';
 import { challengeStatus, duePhrases } from '../engine/progress';
 import { MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
@@ -41,7 +43,7 @@ export function Home() {
   const currentCode = current ? stationCode(currentUnitIdx, LESSON_UNIT[current.id].lessons.indexOf(current)) : '';
   const todayXp = progress.dayXp[dayKey()] ?? 0;
   const goalPct = Math.min(1, todayXp / progress.dailyGoal);
-  const due = learnedPhrases(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
+  const due = reviewIds(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
 
   useEffect(() => {
     // Con el aviso de racha a la vista, la página se queda arriba para que se vea.
@@ -65,6 +67,7 @@ export function Home() {
       )}
 
       <StreakReminder />
+      <BackupReminder />
 
       <section className="today">
         <div className="today-head">
@@ -97,7 +100,7 @@ export function Home() {
             <span className="grow">
               <small>Repaso de hoy</small>
               <strong>
-                Tienes {due} {due === 1 ? 'frase' : 'frases'} para repasar
+                Tienes {due} {due === 1 ? 'repaso pendiente' : 'repasos pendientes'}
               </strong>
             </span>
             <span className="next-go">Repasar →</span>

@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applyChallengeWin, applySession, audioActive, AUDIO_PAUSE_MINUTES, micActive, reconcileOnOpen, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
+import { applyChallengeWin, applySession, applyStats, audioActive, AUDIO_PAUSE_MINUTES, micActive, reconcileOnOpen, type PhraseStat, type Progress, type SessionResult, type SessionSummary } from '../engine/progress';
 import { dayKey } from '../engine/dates';
 import { configureFeedback } from '../services/feedback';
 import { configureSpeech } from '../services/speech';
 import { applyTheme, watchSystemTheme } from '../services/theme';
-import { loadProgress, requestPersistence, saveProgress, watchOtherTabs } from '../services/storage';
+import { exportProgress, loadProgress, requestPersistence, saveProgress, watchOtherTabs } from '../services/storage';
 
 export interface Notice {
   emoji: string;
@@ -15,6 +15,10 @@ interface Store {
   progress: Progress;
   update: (fn: (p: Progress) => Progress) => void;
   finishSession: (r: SessionResult) => SessionSummary;
+  /** Descarga una copia del progreso y apunta la fecha (para el aviso de copia). */
+  backupNow: () => void;
+  /** Guarda lo practicado en una sesión sin terminar, para que llegue al repaso. */
+  recordStats: (phrases: Record<string, PhraseStat>) => void;
   notice: Notice | null;
   dismissNotice: () => void;
   /** Voz activada y no en pausa. */
@@ -108,6 +112,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return summary;
   }, []);
 
+  const backupNow = useCallback(() => {
+    const next = { ...ref.current, lastBackupAt: new Date().toISOString() };
+    ref.current = next;
+    setProgress(next);
+    exportProgress(next);
+  }, []);
+
+  const recordStats = useCallback((phrases: Record<string, PhraseStat>) => {
+    const next = applyStats(ref.current, phrases);
+    if (next === ref.current) return;
+    ref.current = next;
+    setProgress(next);
+    // Se guarda ya: puede llamarse justo antes de cerrar la app.
+    saveProgress(next);
+  }, []);
+
   const winChallenge = useCallback(() => {
     const r = applyChallengeWin(ref.current);
     ref.current = r.progress;
@@ -140,8 +160,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ progress, update, finishSession, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio, micOn, pauseMic, resumeMic, winChallenge, startChallenge }),
-    [progress, update, finishSession, notice, audioOn, pauseAudio, resumeAudio, micOn, pauseMic, resumeMic, winChallenge, startChallenge],
+    () => ({ progress, update, finishSession, recordStats, backupNow, notice, dismissNotice: () => setNotice(null), audioOn, pauseAudio, resumeAudio, micOn, pauseMic, resumeMic, winChallenge, startChallenge }),
+    [progress, update, finishSession, recordStats, backupNow, notice, audioOn, pauseAudio, resumeAudio, micOn, pauseMic, resumeMic, winChallenge, startChallenge],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

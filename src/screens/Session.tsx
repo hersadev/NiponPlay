@@ -49,7 +49,7 @@ export function Session({
   color?: string;
   onExit: () => void;
 }) {
-  const { finishSession, progress, audioOn, pauseAudio, resumeAudio, pauseMic } = useStore();
+  const { finishSession, recordStats, progress, audioOn, pauseAudio, resumeAudio, pauseMic } = useStore();
   const [queue, setQueue] = useState<Item[]>(() => exercises.map((ex, origin) => ({ ex, origin, retry: false })));
   const [pos, setPos] = useState(0);
   const [value, setValue] = useState<unknown>(null);
@@ -101,6 +101,31 @@ export function Session({
     if (wrong) s.wrong++;
   };
 
+  /**
+   * Guarda lo practicado hasta ahora (y lo vacía, para no contarlo dos veces). Así lo
+   * fallado llega al repaso aunque la sesión no se termine: sin vidas, saliendo a
+   * mitad, cerrando la app o en el desafío.
+   */
+  const drainStats = () => {
+    const phrases = stats.current.phrases;
+    if (!Object.keys(phrases).length) return;
+    stats.current.phrases = {};
+    recordStats(phrases);
+  };
+
+  useEffect(() => {
+    window.addEventListener('pagehide', drainStats);
+    return () => {
+      window.removeEventListener('pagehide', drainStats);
+      drainStats();
+    };
+    // drainStats solo usa refs y recordStats, que no cambia.
+  }, []);
+
+  useEffect(() => {
+    if (out) drainStats();
+  }, [out]);
+
   const finish = () => {
     sfx.complete();
     const s = stats.current;
@@ -114,13 +139,18 @@ export function Session({
         finishedAt: new Date(),
       }),
     );
+    s.phrases = {};
   };
 
   const advance = () => {
-    if (challenge && status === 'wrong') return onChallengeEnd!(false, done.size);
+    if (challenge && status === 'wrong') {
+      drainStats();
+      return onChallengeEnd!(false, done.size);
+    }
     if (lives && fails >= MAX_FAILS) return setOut(true);
     if (challenge && pos + 1 >= queue.length) {
       sfx.complete();
+      drainStats();
       return onChallengeEnd!(true, done.size + 1);
     }
     const nextDone = new Set(done);

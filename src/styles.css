@@ -186,6 +186,9 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .streak-reminder strong { display: block; font-size: 0.95rem; }
 .streak-reminder p { margin: 3px 0 10px; font-size: 0.88rem; color: var(--muted); }
 .streak-reminder .icon-btn { flex: none; margin: -6px -6px 0 0; }
+.backup-reminder { border-left-color: var(--ai); }
+.backup-reminder .streak-reminder-kanji { background: var(--ai); }
+.backup-reminder .row { gap: 8px; }
 .install-banner p { margin: 0; font-size: 0.9rem; }
 .install-banner .row { margin: 0; }
 

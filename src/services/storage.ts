@@ -88,6 +88,7 @@ function isBackup(d: unknown): boolean {
   if (!optional(d.dayXp, (x) => isObject(x) && Object.values(x).every(isCount))) return false;
   if (!optional(d.achievements, isObject) || !optional(d.counters, isObject) || !optional(d.settings, isObject)) return false;
   if (!optional(d.streak, (s) => isObject(s) && isCount(s.current) && isCount(s.best) && isCount(s.freezes) && isDay(s.lastDay))) return false;
+  if (!optional(d.lastBackupAt, (v) => v === null || (typeof v === 'string' && !Number.isNaN(new Date(v).getTime())))) return false;
   return isDay(d.challengeFailedOn) && isDay(d.challengeWonOn);
 }
 

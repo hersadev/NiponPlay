@@ -11,13 +11,14 @@ import { practicedToday } from '../engine/streak';
 import { MAX_FREEZES, visibleStreak } from '../engine/streak';
 import { levelOf, levelProgress, rankOf } from '../engine/xp';
 import { isStandalone, useInstallPrompt } from '../services/install';
-import { exportProgress, importProgress } from '../services/storage';
+import { importProgress } from '../services/storage';
+import { lastBackupLabel } from '../engine/backup';
 import { cachedClips, downloadClips } from '../services/audioCache';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 
 export function Profile() {
-  const { progress, update, audioOn, resumeAudio, micOn, resumeMic } = useStore();
+  const { progress, update, audioOn, resumeAudio, micOn, resumeMic, backupNow } = useStore();
   const micPaused = progress.settings.speaking && !micOn;
   const paused = progress.settings.voice && !audioOn;
   const install = useInstallPrompt();
@@ -240,9 +241,12 @@ export function Profile() {
           </button>
         ) : null}
         {recorded && downloadError && <p className="small danger-text">{downloadError}</p>}
-        <p className="muted small">Tu progreso se guarda solo en este dispositivo. Haz una copia si vas a cambiar de móvil.</p>
+        <p className="muted small">
+          Tu progreso se guarda solo en este dispositivo. Haz una copia de vez en cuando y guárdala fuera del móvil (en la nube o en el correo).
+          Última copia: <b>{lastBackupLabel(progress)}</b>.
+        </p>
         <div className="row">
-          <button type="button" className="btn btn-secondary grow" onClick={() => exportProgress(progress)}>Exportar copia</button>
+          <button type="button" className="btn btn-secondary grow" onClick={backupNow}>Exportar copia</button>
           <button type="button" className="btn btn-secondary grow" onClick={() => fileRef.current?.click()}>Importar copia</button>
         </div>
         <input

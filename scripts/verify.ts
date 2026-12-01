@@ -32,6 +32,9 @@ import { buildKanaLesson } from '../src/engine/kanaBuilder';
 import { isKanji, KANJI_LESSONS, KANJI_LINE_OF, KANJI_LINES, kanjiUnlocked } from '../src/data/kanjiLine';
 import { buildKanjiLesson } from '../src/engine/kanjiBuilder';
 import { CURIOSITIES } from '../src/data/curiosities';
+import { reviewIds } from '../src/engine/reviewItems';
+import { applyStats } from '../src/engine/progress';
+import { backupDue, BACKUP_EVERY_DAYS, lastBackupLabel } from '../src/engine/backup';
 import { buildCuriosityPractice } from '../src/engine/curiosityBuilder';
 import { expandLongVowels, toHiragana, toKana } from '../src/engine/romaji';
 import { matchesLine, spokenMatches } from '../src/engine/answer';
@@ -747,6 +750,55 @@ console.log('• Repaso espaciado');
   check(JSON.stringify(migrate(old).stats) === JSON.stringify(old.stats), 'migrate dos veces no cambia nada');
 }
 
+console.log('• Repaso de todo lo aprendido');
+{
+  const rec = { times: 1, best: 1, firstAt: '2026-03-01T10:00:00.000Z', lastAt: '2026-03-01T10:00:00.000Z' };
+  const everything = Object.fromEntries([...LESSONS, ...KANA_LESSONS, ...KANJI_LESSONS, ...CURIOSITIES].map((l) => [l.id, rec]));
+  const ids = reviewIds(everything);
+  check(ids.some((id) => id.startsWith('kana:')) && ids.some((id) => id.startsWith('kanji:')) && ids.some((id) => /^c\d+-\d+$/.test(id)), 'el repaso debe incluir kana, kanji y curiosidades');
+  check(new Set(ids).size === ids.length, 'el repaso no debe repetir ids');
+  // Cada cosa que puede repasarse tiene un ejercicio que se puede resolver.
+  for (const [i, id] of ids.entries()) {
+    const stats = { [id]: { seen: 2, wrong: 1, box: 0, last: '2026-03-01', due: '2026-03-02' } };
+    const exs = buildPractice(everything, stats, { audio: i % 2 === 0, speak: false, write: false, rng: seeded(i + 1) }, '2026-03-02');
+    check(exs.some((ex) => 'phraseId' in ex && ex.phraseId === id), `repaso: ${id} toca hoy y no sale en el repaso`);
+    exs.forEach((ex, n) => checkExercise(ex, `repaso ${id}#${n}`));
+  }
+
+  // Solo con kana hecho (sin ninguna lección de la ruta) ya se puede repasar.
+  const onlyKana = { [KANA_LESSONS[0].id]: rec };
+  const kanaPractice = buildPractice(onlyKana, {}, { audio: false, rng: seeded(3) }, '2026-03-02');
+  check(kanaPractice.length >= 3 && kanaPractice.every((ex) => ex.type === 'kana'), 'con solo kana, el repaso debe ser de kana');
+
+  // Un kana y un kanji fallados en su lección tocan al día siguiente.
+  let pr: Progress = { ...initialProgress(), onboarded: true };
+  for (const [lesson, id] of [[KANA_LESSONS[0], 'kana:あ'], [KANJI_LESSONS[0], 'kanji:一']] as const) {
+    pr = applySession(pr, { kind: 'learn', lessonId: lesson.id, graded: 8, mistakes: 1, phrases: { [id]: { seen: 2, wrong: 1 } }, finishedAt: new Date(2026, 2, 1, 12) }).progress;
+    check(duePhrases(pr, '2026-03-02').includes(id), `${id} fallado debe tocar en el repaso de mañana`);
+  }
+
+  // Sesión sin terminar: lo fallado llega al repaso, pero no da puntos ni completa nada.
+  const before = pr;
+  const stopped = applyStats(before, { 'u1-konnichiwa': { seen: 1, wrong: 1 } }, new Date(2026, 2, 1, 12));
+  check(stopped.xp === before.xp && JSON.stringify(stopped.completed) === JSON.stringify(before.completed) && stopped.streak === before.streak, 'una sesión sin terminar no debe dar puntos ni racha');
+  check(stopped.stats['u1-konnichiwa']?.due === '2026-03-02' && stopped.stats['u1-konnichiwa'].wrong === 1, 'una sesión sin terminar debe programar lo fallado para mañana');
+  check(applyStats(before, {}) === before, 'sin nada practicado, no cambia nada');
+}
+
+console.log('• Aviso de copia');
+{
+  const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
+  const started = { completed: { 'u1-l1': { times: 1, best: 1, firstAt: at(2026, 3, 1).toISOString(), lastAt: '' } } };
+  check(backupDue({ completed: {}, lastBackupAt: null }, at(2026, 6, 1)) === null, 'sin progreso no se avisa');
+  check(backupDue({ ...started, lastBackupAt: null }, at(2026, 3, 1 + BACKUP_EVERY_DAYS - 1)) === null, 'antes de 10 días no se avisa');
+  const never = backupDue({ ...started, lastBackupAt: null }, at(2026, 3, 1 + BACKUP_EVERY_DAYS));
+  check(never?.never === true && never.days === BACKUP_EVERY_DAYS, 'sin copia, a los 10 días de empezar se avisa');
+  check(backupDue({ ...started, lastBackupAt: at(2026, 5, 28).toISOString() }, at(2026, 6, 1)) === null, 'con una copia reciente no se avisa');
+  const old = backupDue({ ...started, lastBackupAt: at(2026, 5, 20).toISOString() }, at(2026, 6, 1));
+  check(old?.never === false && old.days === 12, 'con una copia de hace 12 días se avisa');
+  check(lastBackupLabel({ lastBackupAt: null }) === 'nunca' && lastBackupLabel({ lastBackupAt: at(2026, 5, 29).toISOString() }, at(2026, 6, 1)) === 'hace 3 días', 'etiqueta de la última copia');
+}
+
 console.log('• Recordatorio de racha');
 {
   const at = (day: string, h: number, m = 0) => {
@@ -807,6 +859,7 @@ const accepts = (data: unknown) => importProgress(backup(data)).then(() => true,
 const restored = await importProgress(backup({ ...p, settings: { ...p.settings, audioPausedUntil: Date.now() + 60_000 } }));
 check(restored.xp === p.xp && Object.keys(restored.completed).length === Object.keys(p.completed).length, 'una copia válida no se importa entera');
 check(restored.settings.audioPausedUntil === 0, 'la pausa de audio no debe venir de la copia');
+check((await importProgress(backup({ ...p, lastBackupAt: '2026-05-01T10:00:00.000Z' }))).lastBackupAt === '2026-05-01T10:00:00.000Z', 'la fecha de la última copia debe venir en la copia');
 check(await accepts({ version: 1, xp: 0 }), 'una copia mínima (versión antigua) debe aceptarse');
 check((await importProgress(backup({ ...p, name: 'Ana' }))).name === 'Ana', 'el nombre debe venir en la copia');
 for (const [bad, why] of [
@@ -820,6 +873,7 @@ for (const [bad, why] of [
   [{ ...p, stats: [] }, 'estadísticas que no son un objeto'],
   [{ ...p, stats: { x: { seen: 1, wrong: 0, due: 'mañana' } } }, 'una fecha de repaso inválida'],
   [{ ...p, stats: { x: { seen: 1, wrong: 0, box: -1 } } }, 'una caja de repaso negativa'],
+  [{ ...p, lastBackupAt: 'ayer' }, 'una fecha de copia inválida'],
 ] as const)
   check(!(await accepts(bad)), `se acepta una copia con ${why}`);
 

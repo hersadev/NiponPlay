@@ -6,6 +6,10 @@ import type { PhraseStat } from './progress';
 import { dayKey } from './dates';
 import { sample, shuffle, weightedSample, type Rng } from './random';
 import { isDue, overdue } from './srs';
+import { reviewIds } from './reviewItems';
+import { kanaReviewExercise } from './kanaBuilder';
+import { kanjiReviewExercise } from './kanjiBuilder';
+import { curiosityReviewExercise } from './curiosityBuilder';
 
 export interface BuildOptions {
   /** Hay voz japonesa disponible: se añaden ejercicios de escucha. */
@@ -285,9 +289,10 @@ export const PRACTICE_MIN = 7;
 export const PRACTICE_MAX = 10;
 
 /**
- * Sesión de repaso: primero las frases a las que les toca (repaso espaciado), las más
- * atrasadas antes; si faltan, completa con las que más se fallan y las menos vistas.
- * Añade un par de situaciones de diálogo de lecciones completadas.
+ * Sesión de repaso: primero lo que toca (repaso espaciado), lo más atrasado antes; si
+ * falta, completa con lo que más se falla y lo menos visto. Entra todo lo aprendido:
+ * frases de la ruta, kana, kanji y vocabulario de las curiosidades. Si hay frases de
+ * la ruta, añade un par de situaciones de diálogo y unas parejas.
  */
 export function buildPractice(
   completed: Record<string, unknown>,
@@ -298,23 +303,32 @@ export function buildPractice(
   const rng = opts.rng ?? Math.random;
   const done = LESSONS.filter((l) => completed[l.id]);
   const learned = done.flatMap((l) => l.phrases ?? []).map(phrase);
-  if (learned.length < 3) return [];
+  const ids = reviewIds(completed);
+  if (ids.length < 3) return [];
 
-  const due = learned
-    .filter((p) => isDue(stats[p.id], today))
-    .sort((a, b) => overdue(stats[b.id], today) - overdue(stats[a.id], today) || (stats[a.id]?.box ?? 0) - (stats[b.id]?.box ?? 0));
+  const due = ids
+    .filter((id) => isDue(stats[id], today))
+    .sort((a, b) => overdue(stats[b], today) - overdue(stats[a], today) || (stats[a]?.box ?? 0) - (stats[b]?.box ?? 0));
   const chosen = due.slice(0, PRACTICE_MAX);
-  const weight = (p: Phrase) => {
-    const s = stats[p.id] ?? { seen: 0, wrong: 0 };
+  const weight = (id: string) => {
+    const s = stats[id] ?? { seen: 0, wrong: 0 };
     return 1 + (3 * (s.wrong + 1)) / (s.seen + 2) + (s.seen < 3 ? 1 : 0);
   };
-  const rest = learned.filter((p) => !chosen.includes(p));
+  const rest = ids.filter((id) => !chosen.includes(id));
   chosen.push(...weightedSample(rest, weight, PRACTICE_MIN - chosen.length, rng));
-  const exercises = chosen.map((p) => practiceExercise(p, learned, opts, rng));
+  const exercises = chosen.map((id) => reviewExercise(id, learned, opts, rng)).filter((ex): ex is Exercise => !!ex);
   const responds = done.flatMap((l) => l.respond ?? []);
   for (const r of sample(responds, 2, rng)) exercises.push(resolveRespond(r, rng));
-  const pairs = match(sample(learned, 5, rng), rng);
-  return [...shuffle(exercises, rng), pairs];
+  const pairs = learned.length >= 3 ? match(sample(learned, 5, rng), rng) : null;
+  return [...shuffle(exercises, rng), ...(pairs && pairs.type === 'match' && pairs.pairs.length >= 3 ? [pairs] : [])];
+}
+
+/** El ejercicio de repaso de cualquier cosa aprendida, según su id. */
+function reviewExercise(id: string, learned: Phrase[], opts: BuildOptions, rng: Rng): Exercise | null {
+  if (PHRASES[id]) return practiceExercise(PHRASES[id], learned, opts, rng);
+  if (id.startsWith('kana:')) return kanaReviewExercise(id, rng);
+  if (id.startsWith('kanji:')) return kanjiReviewExercise(id, rng);
+  return curiosityReviewExercise(id, { audio: opts.audio, rng });
 }
 
 /** Preguntas seguidas que hay que acertar para ganar un omamori. */

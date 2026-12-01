@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { LESSONS, learnedPhrases } from '../data';
+import { LESSONS } from '../data';
+import { reviewIds } from '../engine/reviewItems';
 import { dayKey } from '../engine/dates';
 import { reminderText, streakAtRisk } from '../engine/reminder';
 import type { StreakState } from '../engine/streak';
@@ -36,7 +37,7 @@ export function StreakReminder() {
 
   const { title, body } = reminderText(risk, progress.name);
   // Lo más corto que cuenta para la racha: un repaso; si aún no se puede, la siguiente lección.
-  const canReview = learnedPhrases(progress.completed).length >= 3;
+  const canReview = reviewIds(progress.completed).length >= 3;
   const next = LESSONS.find((l) => !progress.completed[l.id]);
   const action = canReview
     ? { label: 'Repaso rápido', go: () => navigate('/practica/sesion') }

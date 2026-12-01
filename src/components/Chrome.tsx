@@ -1,5 +1,6 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { learnedPhrases } from '../data';
+import { reviewIds } from '../engine/reviewItems';
 import { dayKey } from '../engine/dates';
 import { CHALLENGE_LENGTH } from '../engine/lessonBuilder';
 import { CHALLENGE_COOLDOWN_DAYS, challengeStatus, duePhrases } from '../engine/progress';
@@ -183,7 +184,7 @@ function useTabSwipe(area: RefObject<HTMLElement | null>, current: string) {
 
 export function BottomNav({ current }: { current: string }) {
   const { progress } = useStore();
-  const due = learnedPhrases(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
+  const due = reviewIds(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
   return (
     <nav className="bottomnav">
       <div className="nav-brand desktop-only">

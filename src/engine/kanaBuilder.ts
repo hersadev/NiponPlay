@@ -1,4 +1,5 @@
-import { KANA_LINE_OF, kanaBefore, kanaWordsUpTo, type KanaLesson, type KanaWord } from '../data/kana';
+import { KANA_LESSONS, KANA_LINE_OF, kanaBefore, kanaWordsUpTo, type KanaLesson, type KanaWord } from '../data/kana';
+import { kanaStatId } from './reviewItems';
 import type { Exercise, KanaChar, Line } from '../types';
 import type { PhraseStat } from './progress';
 import { sample, shuffle, weightedSample, type Rng } from './random';
@@ -10,7 +11,7 @@ export interface KanaBuildOptions {
   rng?: Rng;
 }
 
-export const kanaStatId = (jp: string) => `kana:${jp}`;
+export { kanaStatId };
 const charLine = (c: KanaChar): Line => ({ tokens: [{ jp: c.jp, ro: c.ro }], es: '' });
 const wordLine = (w: KanaWord): Line => ({ tokens: [{ jp: w.jp, ro: w.ro }], es: w.es });
 
@@ -89,4 +90,21 @@ export function buildKanaLesson(lesson: KanaLesson, opts: KanaBuildOptions): Exe
 
   const match = pairs(fresh.length >= 3 ? fresh : [...fresh, ...before], rng);
   return [...intro, ...shuffle(practice, rng), ...(match ? [match] : [])];
+}
+
+/**
+ * Un ejercicio de repaso para un kana o una palabra en kana (id `kana:…`), o null si
+ * el id no es de ninguna línea de kana.
+ */
+export function kanaReviewExercise(id: string, rng: Rng = Math.random): Exercise | null {
+  const jp = id.slice('kana:'.length);
+  const charLesson = KANA_LESSONS.find((l) => l.chars.some((c) => c.jp === jp));
+  if (charLesson) {
+    const c = charLesson.chars.find((x) => x.jp === jp)!;
+    const pools = [KANA_LINE_OF[charLesson.id].lessons.flatMap((l) => l.chars)];
+    return rng() < 0.5 ? read(c, pools, rng) : find(c, pools, rng);
+  }
+  const wordLesson = KANA_LESSONS.find((l) => l.words.some((w) => w.jp === jp));
+  if (!wordLesson) return null;
+  return word(wordLesson.words.find((w) => w.jp === jp)!, KANA_LINE_OF[wordLesson.id].lessons.flatMap((l) => l.words), rng);
 }

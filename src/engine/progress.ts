@@ -1,4 +1,5 @@
-import { LESSONS, UNITS, learnedPhrases } from '../data';
+import { LESSONS, UNITS } from '../data';
+import { reviewIds } from './reviewItems';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { KANA_LINES } from '../data/kana';
 import { KANJI_LESSONS, KANJI_LINES } from '../data/kanjiLine';
@@ -66,6 +67,8 @@ export interface Progress {
   askedName: boolean;
   /** Ya ha abierto «Primeros pasos» (o dijo en la bienvenida que no lo necesita). */
   basicsSeen: boolean;
+  /** Cuándo se exportó la última copia (ISO), o null si nunca. */
+  lastBackupAt: string | null;
   dailyGoal: number;
   xp: number;
   completed: Record<string, LessonRecord>;
@@ -113,6 +116,7 @@ export function initialProgress(): Progress {
     name: '',
     askedName: false,
     basicsSeen: false,
+    lastBackupAt: null,
     dailyGoal: 20,
     xp: 0,
     completed: {},
@@ -178,18 +182,18 @@ function backfillSchedule(completed: Record<string, LessonRecord>, stats: Record
   return out;
 }
 
-/** Frases aprendidas a las que les toca repaso hoy, las más atrasadas primero. */
+/** Lo aprendido (frases, kana, kanji, palabras) a lo que le toca repaso hoy, lo más atrasado primero. */
 export function duePhrases(p: Pick<Progress, 'completed' | 'stats'>, today = dayKey()): string[] {
-  return learnedPhrases(p.completed)
+  return reviewIds(p.completed)
     .filter((id) => isDue(p.stats[id], today))
     .sort((a, b) => overdue(p.stats[b], today) - overdue(p.stats[a], today) || (p.stats[a].box ?? 0) - (p.stats[b].box ?? 0));
 }
 
-/** Próximo día con repasos pendientes (después de hoy) y cuántas frases tocan ese día. */
+/** Próximo día con repasos pendientes (después de hoy) y cuántos tocan ese día. */
 export function nextReview(p: Pick<Progress, 'completed' | 'stats'>, today = dayKey()): { day: string; count: number } | null {
   let day: string | null = null;
   let count = 0;
-  for (const id of learnedPhrases(p.completed)) {
+  for (const id of reviewIds(p.completed)) {
     const due = p.stats[id]?.due;
     if (!due || diffDays(today, due) <= 0) continue;
     if (!day || diffDays(due, day) > 0) {
@@ -269,11 +273,7 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
   const goalReachedNow = prevToday < p.dailyGoal && todayXp >= p.dailyGoal;
 
 
-  const stats = { ...p.stats };
-  for (const [id, s] of Object.entries(r.phrases)) {
-    const old = stats[id] ?? { seen: 0, wrong: 0 };
-    stats[id] = { seen: old.seen + s.seen, wrong: old.wrong + s.wrong, ...reschedule(old, s.wrong > 0, today) };
-  }
+  const stats = mergeStats(p.stats, r.phrases, today);
 
   const completed = { ...p.completed };
   if (r.lessonId) {
@@ -328,6 +328,26 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
       kana: !!r.lessonId && (KANA_LINES.some((k) => k.lessons.some((l) => l.id === r.lessonId)) || KANJI_LESSONS.some((l) => l.id === r.lessonId)),
     },
   };
+}
+
+/** Suma lo visto y fallado en una sesión y vuelve a programar el repaso de cada cosa. */
+function mergeStats(base: Record<string, PhraseStat>, phrases: Record<string, PhraseStat>, today: string): Record<string, PhraseStat> {
+  const stats = { ...base };
+  for (const [id, s] of Object.entries(phrases)) {
+    const old = stats[id] ?? { seen: 0, wrong: 0 };
+    stats[id] = { seen: old.seen + s.seen, wrong: old.wrong + s.wrong, ...reschedule(old, s.wrong > 0, today) };
+  }
+  return stats;
+}
+
+/**
+ * Sesión que no se ha terminado (sin vidas, abandonada o el desafío): no da puntos ni
+ * cuenta para la racha, pero lo que se ha practicado (y sobre todo lo que se ha
+ * fallado) sí llega al repaso.
+ */
+export function applyStats(p: Progress, phrases: Record<string, PhraseStat>, at = new Date()): Progress {
+  if (!Object.keys(phrases).length) return p;
+  return { ...p, stats: mergeStats(p.stats, phrases, dayKey(at)) };
 }
 
 /** Marca como conseguidos los logros que ya se cumplen. */

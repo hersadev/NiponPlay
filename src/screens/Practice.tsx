@@ -5,6 +5,7 @@ import { LESSON_UNIT, LESSONS, PHRASES, learnedPhrases } from '../data';
 import { dayKey } from '../engine/dates';
 import { PRACTICE_MAX } from '../engine/lessonBuilder';
 import { duePhrases, nextReview } from '../engine/progress';
+import { reviewIds } from '../engine/reviewItems';
 import { dueLabel, mastery, MASTERY_LABEL } from '../engine/srs';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
@@ -13,12 +14,14 @@ import { unitVars } from '../engine/contrast';
 export function Practice() {
   const { progress } = useStore();
   const learned = learnedPhrases(progress.completed);
-  const canPractice = learned.length >= 3;
+  // El repaso abarca todo lo aprendido: frases, kana, kanji y vocabulario de curiosidades.
+  const reviewable = reviewIds(progress.completed);
+  const canPractice = reviewable.length >= 3;
   const [tab, setTab] = useState<'repaso' | 'vocabulario'>('repaso');
   const today = dayKey();
   const due = duePhrases(progress, today).length;
   const next = due ? null : nextReview(progress, today);
-  const levels = [1, 2, 3].map((m) => learned.filter((id) => mastery(progress.stats[id]) === m).length);
+  const levels = [1, 2, 3].map((m) => reviewable.filter((id) => mastery(progress.stats[id]) === m).length);
 
   const hardest = learned
     .map((id) => ({ id, s: progress.stats[id] }))
@@ -39,13 +42,13 @@ export function Practice() {
         <div className="practice-cols">
           <div className="card hero-card">
             <span className="page-kanji big" lang="ja">復習</span>
-            <h2>{!canPractice ? 'Repaso inteligente' : due ? `${due} ${due === 1 ? 'frase' : 'frases'} para repasar hoy` : 'Todo al día'}</h2>
+            <h2>{!canPractice ? 'Repaso inteligente' : due ? `${due} ${due === 1 ? 'repaso' : 'repasos'} para hoy` : 'Todo al día'}</h2>
             <p className="muted">
               {!canPractice
-                ? 'Cuando completes lecciones, aquí repasarás cada frase justo antes de que se te olvide.'
+                ? 'Cuando completes lecciones, aquí repasarás cada frase, kana o kanji justo antes de que se te olvide.'
                 : due
-                  ? `Cada frase vuelve cuando está a punto de olvidarse: si la aciertas, tardará más en volver; si la fallas, vuelve mañana.${due > PRACTICE_MAX ? ` Cada repaso trae ${PRACTICE_MAX}.` : ''}`
-                  : `${next ? `Próximo repaso ${dueLabel(next.day, today)}: ${next.count} ${next.count === 1 ? 'frase' : 'frases'}. ` : ''}Mientras tanto, puedes hacer un repaso extra con las que más te cuestan.`}
+                  ? `Frases, kana, kanji y palabras vuelven cuando están a punto de olvidarse: si aciertas, tardan más en volver; si fallas, vuelven mañana.${due > PRACTICE_MAX ? ` Cada repaso trae ${PRACTICE_MAX}.` : ''}`
+                  : `${next ? `Próximo repaso ${dueLabel(next.day, today)}: ${next.count} ${next.count === 1 ? 'repaso' : 'repasos'}. ` : ''}Mientras tanto, puedes hacer un repaso extra con lo que más te cuesta.`}
             </p>
             {canPractice && (
               <div className="mastery-summary">

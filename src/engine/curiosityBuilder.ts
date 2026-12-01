@@ -1,4 +1,5 @@
 import { CURIOSITIES, type Curiosity } from '../data/curiosities';
+import { curiosityStatId } from './reviewItems';
 import type { Exercise, Phrase } from '../types';
 import { sample, shuffle, type Rng } from './random';
 
@@ -10,7 +11,7 @@ export interface CuriosityBuildOptions {
 
 /** Las palabras de una curiosidad como frases de una sola ficha (con id para el repaso). */
 export const curiosityPhrases = (c: Curiosity): Phrase[] =>
-  c.words.map((w, i) => ({ id: `${c.id}-${i + 1}`, tokens: [{ jp: w.jp, ro: w.ro }], es: w.es }));
+  c.words.map((w, i) => ({ id: curiosityStatId(c.id, i), tokens: [{ jp: w.jp, ro: w.ro }], es: w.es }));
 
 /** Palabras para opciones incorrectas: primero las de la misma curiosidad, luego el resto. */
 function others(target: Phrase, own: Phrase[], n: number, rng: Rng): Phrase[] {
@@ -56,4 +57,23 @@ export function buildCuriosityPractice(c: Curiosity, opts: CuriosityBuildOptions
 
   const pairs: Exercise = { type: 'match', pairs: shuffle(own, rng).map((p) => ({ jp: p, es: p.es, phraseId: p.id })) };
   return [...intro, ...shuffle(practice, rng), pairs];
+}
+
+/** Un ejercicio de repaso para una palabra de una curiosidad, o null si el id no es de ninguna. */
+export function curiosityReviewExercise(id: string, opts: CuriosityBuildOptions): Exercise | null {
+  const rng = opts.rng ?? Math.random;
+  const c = CURIOSITIES.find((x) => id.startsWith(`${x.id}-`));
+  const own = c ? curiosityPhrases(c) : [];
+  const p = own.find((x) => x.id === id);
+  if (!p) return null;
+  const kinds = ['meaning', 'japanese', ...(opts.audio ? ['listen'] : [])];
+  const kind = kinds[Math.floor(rng() * kinds.length)];
+  if (kind === 'meaning') {
+    const options = shuffle([p.es, ...others(p, own, 3, rng).map((o) => o.es)], rng);
+    return { type: 'pickMeaning', line: p, options, answer: p.es, phraseId: p.id };
+  }
+  const options = shuffle([p, ...others(p, own, 2, rng)], rng);
+  return kind === 'listen'
+    ? { type: 'listen', line: p, options, answer: options.indexOf(p), phraseId: p.id }
+    : { type: 'pickJapanese', es: p.es, options, answer: options.indexOf(p), phraseId: p.id };
 }
