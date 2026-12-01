@@ -27,7 +27,13 @@ export function TopBar() {
         <button type="button" className="topbar-item" onClick={() => navigateTab('/perfil')} aria-label={`Racha de ${streak} días`}>
           <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
         </button>
-        <button type="button" className="topbar-item topbar-omamori" onClick={() => setOmamori(true)} aria-label="Omamori: protectores de racha">
+        <button
+          type="button"
+          className="topbar-item topbar-omamori"
+          onClick={() => setOmamori(true)}
+          title={`Tienes ${progress.streak.freezes} de ${MAX_FREEZES} omamori. Si un día no practicas, se gasta uno y tu racha sigue viva.`}
+          aria-label={`Omamori: tienes ${progress.streak.freezes} de ${MAX_FREEZES} protectores de racha`}
+        >
           <OmamoriIcon /> {progress.streak.freezes}
         </button>
         <button type="button" className="topbar-item topbar-rank" lang="ja" onClick={() => navigateTab('/perfil')} title={`Rango ${rank.ro}`}>
@@ -50,6 +56,13 @@ function OmamoriSheet({ onClose }: { onClose: () => void }) {
       </div>
       <h3>Protectores de racha</h3>
       <OmamoriSlots count={progress.streak.freezes} />
+      <p className="center">
+        Tienes{' '}
+        <b>
+          {progress.streak.freezes} de {MAX_FREEZES}
+        </b>
+        : es el número que ves junto al omamori arriba.
+      </p>
       <p className="muted">
         Si un día no practicas, se gasta un omamori solo y tu racha sigue viva. Puedes tener hasta {MAX_FREEZES}. Tras completar las líneas A y B, ganas uno
         cada {FREEZE_EVERY} días seguidos, y cuando no te queda ninguno puedes conseguirlo con el desafío (como mucho uno cada {CHALLENGE_COOLDOWN_DAYS} días).
