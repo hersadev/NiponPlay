@@ -48,7 +48,7 @@ export function Home() {
   }, []);
 
   return (
-    <div className="home">
+    <div className={`home ${progress.basicsSeen ? '' : 'has-float'}`}>
       <aside className="home-side">
       <Greeting />
       {!progress.askedName && <NamePrompt />}
@@ -263,15 +263,18 @@ function NamePrompt() {
   );
 }
 
-/** Invitación a «Primeros pasos» para quien empieza de cero; se va al abrirla o al descartarla. */
+/**
+ * Invitación a «Primeros pasos» para quien empieza de cero. En el móvil flota sobre la barra
+ * inferior y acompaña al scroll hasta que se elige una opción; después se abre desde Perfil → Ajustes.
+ */
 function BasicsPrompt() {
   const { update } = useStore();
   return (
-    <div className="basics-prompt">
+    <div className="basics-prompt" role="region" aria-label="Primeros pasos">
       <span className="basics-prompt-kanji" lang="ja">初</span>
       <div className="grow">
         <strong>¿Nuevo en japonés? Empieza por aquí</strong>
-        <p>Qué son el hiragana, el katakana y los kanji, cuándo se usa cada uno y cómo se pronuncia. Cinco minutos de lectura.</p>
+        <p>Qué son el hiragana, el katakana y los kanji y cuándo se usa cada uno. Cinco minutos de lectura.</p>
         <div className="row">
           <button type="button" className="btn btn-ink btn-sm" onClick={() => navigate('/basicos')}>
             Primeros pasos

@@ -1083,13 +1083,25 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
   display: flex; align-items: flex-start; gap: 12px; background: var(--card); border: 1px solid var(--line);
   border-left: 4px solid var(--kata); border-radius: 10px; padding: 12px; margin-bottom: 14px;
 }
-.basics-prompt-kanji, .basics-link > [lang='ja'] {
+.basics-prompt-kanji, .basics-link > [lang='ja'], .basics-link-icon {
   flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px;
   background: var(--kata); color: #fff; font-weight: 700; font-size: 1.1rem;
 }
 .basics-prompt strong { display: block; font-size: 0.95rem; }
 .basics-prompt p { margin: 3px 0 10px; font-size: 0.88rem; color: var(--muted); }
 .basics-prompt .row { margin: 0; }
+/* En el móvil flota sobre la barra inferior; en escritorio va en la columna lateral, que ya es fija. */
+@media (max-width: 899px) {
+  .basics-prompt {
+    position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(72px + var(--safe-bottom));
+    width: calc(100% - 24px); max-width: 536px; margin: 0; padding: 10px 12px;
+    box-shadow: 0 6px 24px rgba(20, 18, 14, 0.18); animation: float-in 0.3s ease-out;
+  }
+  .basics-prompt p { margin: 2px 0 8px; font-size: 0.84rem; }
+  .home.has-float { padding-bottom: 170px; }
+}
+@media (min-width: 600px) and (max-width: 899px) { .basics-prompt { max-width: 696px; } }
+@keyframes float-in { from { opacity: 0; transform: translate(-50%, 16px); } }
 .basics-link { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
 .guide .basics-link { border-left-color: var(--kata); }
 .basics-link .grow { display: flex; flex-direction: column; }
@@ -1098,5 +1110,7 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
   text-decoration: underline; text-underline-offset: 2px; text-align: left;
 }
 .setting-link { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
+.setting-link .grow { display: flex; flex-direction: column; }
+.setting-link .basics-link-icon { display: grid; }
 .level-opt { flex-direction: column; align-items: flex-start; gap: 3px; }
 .intro-script { border-left-color: var(--kata); }

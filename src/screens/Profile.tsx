@@ -106,6 +106,14 @@ export function Profile() {
 
       <div className="card">
         <h3>Ajustes</h3>
+        <button type="button" className="setting setting-link" onClick={() => navigate('/basicos')}>
+          <span className="basics-link-icon" lang="ja" aria-hidden="true">初</span>
+          <span className="grow">
+            <strong>Primeros pasos</strong>
+            <small>Hiragana, katakana y kanji, qué usar en cada situación y cuándo quitar el romaji</small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </button>
         <div className="setting">
           <span>
             <strong>Tema</strong>
@@ -136,13 +144,6 @@ export function Profile() {
         {progress.settings.kanji && (
           <Toggle label="Furigana" detail="La lectura en kana, en pequeño, encima de cada kanji" checked={progress.settings.furigana} onChange={(v) => setSetting('furigana', v)} />
         )}
-        <button type="button" className="setting setting-link" onClick={() => navigate('/basicos')}>
-          <span>
-            <strong>Primeros pasos</strong>
-            <small>Qué son hiragana, katakana y kanji, y cuándo quitar el romaji o activar los kanji</small>
-          </span>
-          <span aria-hidden="true">→</span>
-        </button>
         <Toggle label="Ejercicios de escribir" detail="Escribir frases con el teclado japonés o en romaji" checked={progress.settings.writing} onChange={(v) => setSetting('writing', v)} />
         {recognitionSupported() && (
           <Toggle label="Ejercicios de hablar" detail="Decir frases en voz alta (usa el micrófono y necesita conexión)" checked={progress.settings.speaking} onChange={(v) => setSetting('speaking', v)} />

@@ -126,7 +126,9 @@ La pantalla **Primeros pasos** (`#/basicos`) explica hiragana, katakana, kanji y
 frase que se puede desmontar pieza a pieza, **qué sistema se usa en cada situación**, lo que más
 despista de la pronunciación, cuándo hablar de forma educada o de confianza, el camino recomendado
 (con los ajustes de romaji y kanji a mano) y qué significan los kanji decorativos de la app. Se
-ofrece en la ruta a quien empieza de cero y se enlaza desde las líneas de kana, cada guía y el perfil.
+ofrece en la ruta a quien empieza de cero con un aviso que, en el móvil, flota sobre la barra inferior
+y acompaña al scroll hasta que se elige «Primeros pasos» o «Ya lo sé». Siempre se puede abrir desde
+**Perfil → Ajustes → Primeros pasos**, y también desde las líneas de kana y cada guía.
 Su contenido está en [src/data/basics.ts](src/data/basics.ts) y `npm run verify` comprueba que cada
 ejemplo está escrito en el sistema que dice.
 
