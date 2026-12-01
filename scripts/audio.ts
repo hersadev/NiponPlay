@@ -35,6 +35,9 @@ const READING_HINTS: [string, string][] = [
   ['ではなします', 'で話します'], // «de hanashimasu», no «de wa nashimasu»
   ['はちがつ', '八月'], // «hachigatsu», no «wachigatsu»
   ['きのうはねなかった', '昨日は寝なかった'], // «kinou wa nenakatta», no «kinou hane nakatta»
+  ['ほけんにはいって', '保険に入って'], // «hoken ni haitte», no «hoken ni waitte»
+  ['ほかのいろは', 'ほかの色は'], // «iro wa», no «iroha»
+  ['ふくろはいりません', '袋は要りません'], // «fukuro wa irimasen», no «fukuro hairimasen»
 ];
 const engineText = (text: string) => READING_HINTS.reduce((t, [from, to]) => t.split(from).join(to), text);
 

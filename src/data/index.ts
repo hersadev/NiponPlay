@@ -12,11 +12,17 @@ import { u10 } from './units/u10';
 import { u11 } from './units/u11';
 import { u12 } from './units/u12';
 import { u13 } from './units/u13';
+import { u14 } from './units/u14';
+import { u15 } from './units/u15';
+import { u16 } from './units/u16';
+import { u17 } from './units/u17';
+import { u18 } from './units/u18';
+import { u19 } from './units/u19';
 
-export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13];
+export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u19];
 
 /** Cada unidad es una línea de metro con su letra (A, B, C…). */
-const LINE_LETTERS = 'ABCDEFGHIJKLMNOP';
+const LINE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const lineLetter = (unitIdx: number) => LINE_LETTERS[unitIdx];
 
 export const PHRASES: Record<string, Phrase> = {};
