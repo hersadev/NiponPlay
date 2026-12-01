@@ -26,6 +26,8 @@ import { curiosityById } from './data/curiosities';
 import { buildKanjiLesson } from './engine/kanjiBuilder';
 import { KANJI_LINE_OF, kanjiLessonById, kanjiUnlocked } from './data/kanjiLine';
 import { STORIES } from './data/stories';
+import { LineExam } from './screens/LineExam';
+import { examLine } from './engine/progress';
 
 export function App() {
   const { progress } = useStore();
@@ -42,6 +44,7 @@ export function App() {
   if (section === 'basicos') return <Basics />;
   if (section === 'historia' && param) return <StoryRoute id={param} />;
   if (section === 'desafio') return <ChallengeRoute />;
+  if (section === 'examen' && param) return <ExamRoute key={param} unitId={param} />;
 
   const tab = ['historias', 'practica', 'logros', 'perfil'].includes(section) ? section : '';
   return (
@@ -163,4 +166,14 @@ function ChallengeRoute() {
     return <Redirect to="/" />;
   }
   return <Challenge onExit={() => goBack('/')} />;
+}
+
+function ExamRoute({ unitId }: { unitId: string }) {
+  const { progress } = useStore();
+  // Solo se comprueba al entrar: al aprobar, la línea queda hecha y no hay que sacar al usuario del billete.
+  const [available] = useState(() => examLine(progress.completed)?.id === unitId);
+  if (!available) {
+    return <Redirect to="/" />;
+  }
+  return <LineExam unitId={unitId} onExit={() => goBack('/')} />;
 }

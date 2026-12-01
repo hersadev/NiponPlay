@@ -21,6 +21,7 @@ const KIND_LABEL: Record<SessionResult['kind'], string> = {
   practice: 'Repaso terminado',
   story: 'Historia leída',
   curiosity: 'Curiosidad repasada',
+  exam: 'Examen de línea aprobado',
 };
 
 export function Complete({
@@ -92,7 +93,7 @@ export function Complete({
                 </>
               ) : (
                 <>
-                  <b lang="ja">合格</b> (goukaku): superada.
+                  <b lang="ja">合格</b> (goukaku): {kind === 'exam' ? 'aprobado' : 'superada'}.
                 </>
               )}
             </p>

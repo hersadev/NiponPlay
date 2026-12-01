@@ -1,6 +1,6 @@
 import { LESSON_UNIT, LESSONS, PHRASES, PHRASE_UNIT, lessonById, phrasesBefore, resolve } from '../data';
 import { jpText, wordTokens } from '../data/line';
-import type { Conversation, Exercise, Lesson, Line, Phrase, ResolvedConversation, Respond, Token } from '../types';
+import type { Conversation, Exercise, Lesson, Line, Phrase, ResolvedConversation, Respond, Token, Unit } from '../types';
 import { matchesLine } from './answer';
 import type { PhraseStat } from './progress';
 import { dayKey } from './dates';
@@ -359,6 +359,32 @@ export function buildChallenge(
   const chosen: Phrase[] = [];
   while (chosen.length < CHALLENGE_LENGTH - nResponds) chosen.push(...weightedSample(learned, weight, CHALLENGE_LENGTH - nResponds - chosen.length, rng));
   const exercises = chosen.map((p) => practiceExercise(p, learned, opts, rng));
+  for (const r of sample(responds, nResponds, rng)) exercises.push(resolveRespond(r, rng));
+  return shuffle(exercises, rng);
+}
+
+/** Preguntas del examen de línea y fallos que se permiten para aprobarlo. */
+export const EXAM_LENGTH = 12;
+export const EXAM_ALLOWED_MISTAKES = 2;
+
+/**
+ * Examen para saltar una línea: preguntas de tocar (como el desafío) sobre las frases de
+ * todas sus lecciones, repartidas entre ellas, y un par de situaciones de diálogo.
+ */
+export function buildLineExam(unit: Unit, buildOpts: BuildOptions): Exercise[] {
+  const opts: BuildOptions = { ...buildOpts, speak: false, write: false };
+  const rng = opts.rng ?? Math.random;
+  const lessons = unit.lessons.filter((l) => l.phrases?.length);
+  if (!lessons.length) return [];
+  const pool = [...phrasesBefore(lessons[0].id).map(phrase), ...lessons.flatMap((l) => l.phrases!).map(phrase)];
+  const responds = unit.lessons.flatMap((l) => l.respond ?? []);
+  const nResponds = Math.min(responds.length, 2);
+  // Por turnos, una frase de cada lección, para que el examen cubra toda la línea.
+  const queues = lessons.map((l) => shuffle(l.phrases!, rng));
+  const chosen: string[] = [];
+  while (chosen.length < EXAM_LENGTH - nResponds && queues.some((q) => q.length))
+    for (const q of shuffle(queues, rng)) if (q.length && chosen.length < EXAM_LENGTH - nResponds) chosen.push(q.pop()!);
+  const exercises = chosen.map((id) => practiceExercise(phrase(id), pool, opts, rng));
   for (const r of sample(responds, nResponds, rng)) exercises.push(resolveRespond(r, rng));
   return shuffle(exercises, rng);
 }

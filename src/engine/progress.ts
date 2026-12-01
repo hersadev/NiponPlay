@@ -5,10 +5,10 @@ import { KANA_LINES } from '../data/kana';
 import { KANJI_LESSONS, KANJI_LINES } from '../data/kanjiLine';
 import { STORIES } from '../data/stories';
 import { addDays, dayKey, diffDays } from './dates';
-import { isDue, overdue, reschedule, type Schedule } from './srs';
+import { INTERVALS, isDue, overdue, reschedule, type Schedule } from './srs';
 import { addFreeze, emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
 import { FULL_XP_TIMES, levelOf, sessionXp } from './xp';
-import type { Voice } from '../types';
+import type { Unit, Voice } from '../types';
 
 export interface Settings {
   romaji: boolean;
@@ -51,6 +51,8 @@ export interface LessonRecord {
   best: number;
   firstAt: string;
   lastAt: string;
+  /** Se marcó como hecha al aprobar el examen de su línea, sin hacerla (hasta que se haga). */
+  skipped?: boolean;
 }
 
 export interface PhraseStat extends Partial<Schedule> {
@@ -95,6 +97,17 @@ export interface Progress {
     challenges: number;
   };
   settings: Settings;
+}
+
+/**
+ * La línea que se puede saltar con un examen: la de la próxima estación (las lecciones se
+ * desbloquean de una en una, así que solo se salta hacia delante y de línea en línea).
+ * Null si ya está todo hecho o si a la línea solo le quedan conversaciones: no hay frases nuevas que preguntar.
+ */
+export function examLine(completed: Record<string, unknown>): Unit | null {
+  const next = LESSONS.find((l) => !completed[l.id]);
+  const unit = next ? UNITS.find((u) => u.lessons.includes(next)) : undefined;
+  return unit && unit.lessons.some((l) => !completed[l.id] && l.phrases?.length) ? unit : null;
 }
 
 /** Líneas completas que hacen falta para poder conseguir omamori (A y B). */
@@ -205,8 +218,10 @@ export function nextReview(p: Pick<Progress, 'completed' | 'stats'>, today = day
 }
 
 export interface SessionResult {
-  kind: 'learn' | 'conversation' | 'practice' | 'story' | 'curiosity';
+  kind: 'learn' | 'conversation' | 'practice' | 'story' | 'curiosity' | 'exam';
   lessonId?: string;
+  /** Examen de línea aprobado: estas lecciones quedan hechas sin hacerlas. */
+  skipLessons?: string[];
   /** Preguntas corregidas (incluye cada turno de una conversación). */
   graded: number;
   mistakes: number;
@@ -273,15 +288,20 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
   const goalReachedNow = prevToday < p.dailyGoal && todayXp >= p.dailyGoal;
 
 
-  const stats = mergeStats(p.stats, r.phrases, today);
+  let stats = mergeStats(p.stats, r.phrases, today);
 
   const completed = { ...p.completed };
+  const at = r.finishedAt.toISOString();
   if (r.lessonId) {
     const old = completed[r.lessonId];
-    const at = r.finishedAt.toISOString();
+    // Hacer de verdad una lección saltada le quita la marca.
     completed[r.lessonId] = old
-      ? { ...old, times: old.times + 1, best: Math.max(old.best, accuracy), lastAt: at }
+      ? { times: old.times + 1, best: old.skipped ? accuracy : Math.max(old.best, accuracy), firstAt: old.firstAt, lastAt: at }
       : { times: 1, best: accuracy, firstAt: at, lastAt: at };
+  }
+  if (r.skipLessons?.length) {
+    for (const id of r.skipLessons) completed[id] ??= { times: 0, best: accuracy, firstAt: at, lastAt: at, skipped: true };
+    stats = scheduleSkipped(stats, r.skipLessons, r.phrases, today);
   }
 
   // El omamori de cada FREEZE_EVERY días de racha solo se gana con las líneas A y B completas.
@@ -296,6 +316,7 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
     stats,
     completed,
     counters: {
+      // Las lecciones saltadas con un examen no cuentan como hechas para los sellos de lecciones.
       lessons: p.counters.lessons + (r.kind === 'learn' || r.kind === 'conversation' ? 1 : 0),
       perfect: p.counters.perfect + (perfect ? 1 : 0),
       practice: p.counters.practice + (r.kind === 'practice' ? 1 : 0),
@@ -339,6 +360,25 @@ function mergeStats(base: Record<string, PhraseStat>, phrases: Record<string, Ph
   }
   return stats;
 }
+
+/**
+ * Frases de las lecciones saltadas con el examen: entran en el repaso. Las falladas en el
+ * examen ya vuelven mañana; el resto, que se da por sabido, se reparte en los días
+ * siguientes para no acumular decenas de repasos el mismo día.
+ */
+function scheduleSkipped(stats: Record<string, PhraseStat>, lessonIds: string[], asked: Record<string, PhraseStat>, today: string): Record<string, PhraseStat> {
+  const out = { ...stats };
+  const ids = LESSONS.filter((l) => lessonIds.includes(l.id)).flatMap((l) => l.phrases ?? []);
+  ids.forEach((id, i) => {
+    if (asked[id]?.wrong) return;
+    const old = out[id] ?? { seen: 0, wrong: 0 };
+    out[id] = { ...old, box: 1, last: today, due: addDays(today, INTERVALS[1] + (i % SKIP_SPREAD_DAYS)) };
+  });
+  return out;
+}
+
+/** Días entre los que se reparten los primeros repasos de una línea saltada. */
+const SKIP_SPREAD_DAYS = 6;
 
 /**
  * Sesión que no se ha terminado (sin vidas, abandonada o el desafío): no da puntos ni

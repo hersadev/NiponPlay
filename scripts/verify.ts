@@ -12,12 +12,14 @@ import { jpText, wordTokens } from '../src/data/line';
 import { addDays, dayKey, diffDays } from '../src/engine/dates';
 import { INTERVALS, isDue, MAX_BOX, reschedule } from '../src/engine/srs';
 import { learnedWords, matchesQuery, phraseSearchText, wordSearchText } from '../src/engine/vocab';
-import { buildChallenge, buildLesson, buildPractice, CHALLENGE_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
+import { buildChallenge, buildLesson, buildLineExam, buildPractice, CHALLENGE_LENGTH, EXAM_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
+import { DAILY_PHRASES, SEASON } from '../src/data/daily';
+import { dailyPick, isEvent, nextCountdown, spanDays, spokenLine } from '../src/engine/daily';
 import { applyChallengeWin, CHALLENGE_COOLDOWN_DAYS, challengeStatus, type Milestone } from '../src/engine/progress';
 import { cleanName, greeting, personalize, sessionCheer, streakCheer, type CheerEvent } from '../src/engine/cheer';
 import { FREEZE_EVERY, MAX_FREEZES } from '../src/engine/streak';
 import { SELF_GRADED } from '../src/types';
-import { applySession, duePhrases, initialProgress, migrate, nextReview, type Progress } from '../src/engine/progress';
+import { applySession, duePhrases, examLine, initialProgress, migrate, nextReview, type Progress } from '../src/engine/progress';
 import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak, type StreakState } from '../src/engine/streak';
 import { reminderText, streakAtRisk } from '../src/engine/reminder';
@@ -286,6 +288,59 @@ console.log('• Curiosidades');
   }
 }
 
+// ---------- 1e4. Lo del día ----------
+console.log('• Lo del día');
+{
+  const ids = new Set<string>();
+  /** El romaji suena como la lectura (las partículas は, を y へ se escriben wa, o y e). */
+  const soundsLike = (jp: string, ro: string) => {
+    const norm = (k: string) => expandLongVowels(toHiragana(k)).replace(/[、。！？・\s]/g, '').replace(/は/g, 'わ').replace(/を/g, 'お').replace(/へ/g, 'え');
+    return norm(readingOf(jp)) === norm(toKana(ro.replace(/[\s,.!?]/g, '')));
+  };
+  const checkText = (where: string, t: { jp: string; ro: string; es: string }) => {
+    check(soundsLike(t.jp, t.ro), `${where}: «${t.jp}» no se lee «${t.ro}» (${toKana(t.ro.replace(/[\s,.!?]/g, ''))})`);
+    check(rubyParts(t.jp).every((p) => p.ruby || ![...p.text].some(isKanji)), `${where}: «${t.jp}» tiene kanji sin lectura`);
+    check(/^[a-z ,.!?]+$/.test(t.ro) && t.es.length > 1, `${where}: romaji o traducción vacíos o raros`);
+    check(jpText(spokenLine(t)).length > 0, `${where}: no hay texto para la voz`);
+  };
+  for (const item of [...SEASON, ...DAILY_PHRASES]) {
+    check(!ids.has(item.id), `del día: id repetido ${item.id}`);
+    ids.add(item.id);
+    checkText(item.id, item);
+    if (item.say) checkText(`${item.id} (se dice)`, item.say);
+    check(item.note.length >= 40 && item.note.length <= 260, `${item.id}: la nota debería tener entre 40 y 260 caracteres (${item.note.length})`);
+    check(!!item.emoji, `${item.id}: falta el emoji`);
+  }
+  for (const item of SEASON) {
+    check(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(item.from) && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(item.to), `${item.id}: fechas mal escritas`);
+    check(spanDays(item) >= 1 && spanDays(item) <= 120, `${item.id}: el periodo dura ${spanDays(item)} días`);
+    check(!item.countdown || isEvent(item), `${item.id}: solo las fiestas llevan cuenta atrás`);
+  }
+  // Todos los días hay algo, y cada mes tiene algo de temporada.
+  for (const year of [2027, 2028]) {
+    const seasonMonths = new Set<string>();
+    for (let d = `${year}-01-01`; d.startsWith(String(year)); d = addDays(d, 1)) {
+      const pick = dailyPick(d);
+      check(!!pick.item, `del día: nada el ${d}`);
+      if (pick.kind !== 'phrase') seasonMonths.add(d.slice(5, 7));
+    }
+    check(seasonMonths.size === 12, `del día: hay meses sin nada de temporada en ${year}`);
+  }
+  // Las frases del día no se repiten en un mes.
+  for (const month of ['2027-01', '2027-06', '2027-12']) {
+    const seen: string[] = [];
+    for (let d = `${month}-01`; d.startsWith(month); d = addDays(d, 1)) {
+      const pick = dailyPick(d);
+      if (pick.kind === 'phrase') seen.push(pick.item.id);
+    }
+    check(new Set(seen).size === seen.length, `del día: se repite una frase en ${month}`);
+  }
+  check(dailyPick('2026-12-31').item.id === 'oomisoka' && dailyPick('2027-01-01').item.id === 'shougatsu', 'del día: Nochevieja y Año Nuevo');
+  check(dailyPick('2026-12-01').item.id === 'shiwasu', 'del día: el 1 de diciembre debería salir 師走');
+  check(nextCountdown('2026-12-01')?.item.id === 'oomisoka' && nextCountdown('2026-12-01')?.days === 30, 'del día: cuenta atrás a Nochevieja');
+  check(nextCountdown('2026-12-31')?.item.id === 'shougatsu' && nextCountdown('2026-12-31')?.days === 1, 'del día: en Nochevieja, mañana es Año Nuevo');
+}
+
 // ---------- 1f. Romaji y respuestas libres ----------
 console.log('• Escribir y hablar');
 for (const [ro, kana] of [
@@ -461,6 +516,23 @@ for (const done of [{ 'u1-l1': true }, allDone]) {
 }
 check(buildChallenge({}, {}, { audio: false }).length === 0, 'el desafío sin lecciones debería estar vacío');
 
+// Examen de línea: preguntas de tocar sobre las frases de la línea, repartidas entre sus lecciones
+for (const unit of UNITS) {
+  const own = new Set(unit.lessons.flatMap((l) => l.phrases ?? []));
+  const withPhrases = unit.lessons.filter((l) => l.phrases?.length);
+  for (let seed = 1; seed <= 20; seed++) {
+    const exs = buildLineExam(unit, { audio: seed % 2 === 0, speak: true, write: true, rng: seeded(seed) });
+    check(exs.length === EXAM_LENGTH, `examen ${unit.id}: ${exs.length} preguntas (esperadas ${EXAM_LENGTH})`);
+    check(exs.every((ex) => ex.type !== 'write' && ex.type !== 'speak' && !SELF_GRADED.includes(ex.type)), `examen ${unit.id}: solo preguntas de tocar`);
+    // Las situaciones de diálogo pueden responderse con frases de líneas anteriores.
+    const asked = exs.map((ex) => (ex.type !== 'respond' && 'phraseId' in ex ? ex.phraseId : undefined)).filter((id): id is string => !!id);
+    check(asked.every((id) => own.has(id)), `examen ${unit.id}: pregunta frases de otra línea`);
+    check(withPhrases.length > EXAM_LENGTH || withPhrases.every((l) => l.phrases!.some((id) => asked.includes(id))), `examen ${unit.id}: alguna lección se queda sin preguntas`);
+    exs.forEach((ex, i) => checkExercise(ex, `examen ${unit.id}#${i}`));
+    generated += exs.length;
+  }
+}
+
 // Lecciones de kana
 for (const l of KANA_LESSONS) {
   for (let seed = 1; seed <= 40; seed++) {
@@ -591,6 +663,33 @@ for (const st of STORIES) {
 check(reached.filter((m) => m.kind === 'unit').length === UNITS.length, 'cada línea debe celebrarse una vez');
 check(reached.filter((m) => m.kind === 'route').length === 1 && reached.filter((m) => m.kind === 'stories').length === 1, 'la ruta y las historias deben celebrarse una vez');
 check(!reached.some((m) => m.kind === 'kanaLine'), 'sin hacer kana no debe celebrarse el kana');
+// Saltar líneas con el examen: de una en una, celebrando cada línea, y sus frases entran en el repaso.
+{
+  let q: Progress = { ...initialProgress(), onboarded: true };
+  const at = new Date(2026, 11, 1, 18);
+  for (const unit of UNITS.slice(0, 3)) {
+    check(examLine(q.completed)?.id === unit.id, `examen: la línea que se puede saltar debería ser ${unit.id}`);
+    const pending = unit.lessons.filter((l) => !q.completed[l.id]).map((l) => l.id);
+    const first = unit.lessons.find((l) => l.phrases?.length)!.phrases![0];
+    const r = applySession(q, { kind: 'exam', skipLessons: pending, graded: 12, mistakes: 1, phrases: { [first]: { seen: 1, wrong: 1 } }, finishedAt: at });
+    check(unit.lessons.every((l) => r.progress.completed[l.id]?.skipped), `examen ${unit.id}: no marca la línea como saltada`);
+    check(r.summary.milestones.some((m) => m.kind === 'unit' && m.id === unit.id), `examen ${unit.id}: no se celebra la línea`);
+    check(r.summary.xp > 0 && r.progress.counters.lessons === q.counters.lessons, `examen ${unit.id}: puntos o contador de lecciones mal`);
+    const ids = unit.lessons.flatMap((l) => l.phrases ?? []);
+    check(ids.every((id) => r.progress.stats[id]?.due), `examen ${unit.id}: hay frases sin calendario de repaso`);
+    check(r.progress.stats[first].due === addDays(dayKey(at), 1), `examen ${unit.id}: lo fallado debería repasarse mañana`);
+    const dueSoon = duePhrases(r.progress, addDays(dayKey(at), 3)).filter((id) => ids.includes(id));
+    check(dueSoon.length <= Math.ceil(ids.length / 2), `examen ${unit.id}: demasiados repasos el mismo día (${dueSoon.length} de ${ids.length})`);
+    q = r.progress;
+  }
+  // Hacer de verdad una lección saltada le quita la marca y cuenta como hecha una vez.
+  const l = LESSONS[0];
+  const r = applySession(q, { kind: l.kind, lessonId: l.id, graded: 10, mistakes: 0, phrases: {}, finishedAt: at });
+  check(!r.progress.completed[l.id].skipped && r.progress.completed[l.id].times === 1 && r.progress.completed[l.id].best === 1, 'hacer una lección saltada debería quitarle la marca');
+  check(examLine(allDone) === null, 'con todo hecho no hay examen');
+  const onlyConversations = Object.fromEntries(UNITS[0].lessons.filter((l) => l.phrases?.length).map((l) => [l.id, true]));
+  check(UNITS[0].lessons.some((l) => !l.phrases?.length) ? examLine(onlyConversations) === null : true, 'no se ofrece examen para saltar solo conversaciones');
+}
 // Repetir una lección ya hecha no vuelve a celebrar nada.
 check(!applySession(p, { kind: LESSONS[0].kind, lessonId: LESSONS[0].id, graded: 5, mistakes: 0, phrases: {}, finishedAt: new Date() }).summary.milestones.length, 'repetir una lección no es un hito');
 // Repetir lo mismo da menos puntos: la mitad desde la tercera vez, y en el repaso si no había nada pendiente.
@@ -655,7 +754,7 @@ check(personalize('¡Bien hecho{n}!', 'Ana') === '¡Bien hecho, Ana!' && persona
 check(cleanName('  Ana   María ') === 'Ana María' && cleanName('x'.repeat(50)).length === 20, 'el nombre no se limpia bien');
 {
   const rng = seeded(7);
-  for (const ev of ['learn', 'kana', 'conversation', 'practice', 'story'] as CheerEvent[])
+  for (const ev of ['learn', 'kana', 'conversation', 'practice', 'story', 'curiosity', 'exam'] as CheerEvent[])
     for (const acc of [1, 0.9, 0.5])
       for (let i = 0; i < 20; i++)
         for (const name of ['Ana', '']) {

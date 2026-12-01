@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { KanaLines } from '../components/KanaLines';
 import { reminderShown, StreakReminder } from '../components/StreakReminder';
 import { BackupReminder } from '../components/BackupReminder';
+import { DailyCard } from '../components/DailyCard';
 import { StreakWeek } from '../components/StreakWeek';
 import { Sheet, StreakBadge } from '../components/ui';
 import { learnedPhrases } from '../data';
 import { reviewIds } from '../engine/reviewItems';
 import { STORIES } from '../data/stories';
-import { challengeStatus, duePhrases } from '../engine/progress';
+import { challengeStatus, duePhrases, examLine } from '../engine/progress';
 import { MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { OmamoriSlots } from './Challenge';
 import { challengeNote } from '../components/omamoriText';
@@ -44,6 +45,10 @@ export function Home() {
   const todayXp = progress.dayXp[dayKey()] ?? 0;
   const goalPct = Math.min(1, todayXp / progress.dailyGoal);
   const due = reviewIds(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
+  const exam = examLine(progress.completed);
+  const examIdx = exam ? UNITS.indexOf(exam) : -1;
+  // Al llegar a una línea nueva se ofrece el examen también arriba, junto a la próxima estación.
+  const examAtStart = exam && !exam.lessons.some((l) => progress.completed[l.id]);
 
   useEffect(() => {
     // Con el aviso de racha a la vista, la página se queda arriba para que se vea.
@@ -94,6 +99,16 @@ export function Home() {
         ) : (
           <p className="muted small">Has recorrido todas las líneas. Repasa para no oxidarte.</p>
         )}
+        {exam && examAtStart && (
+          <button type="button" className="next-stop exam-stop" onClick={() => navigate(`/examen/${exam.id}`)} style={unitVars(exam.color)}>
+            <span className="review-kanji exam-kanji" lang="ja">試験</span>
+            <span className="grow">
+              <small>¿Ya sabes esto? Si apruebas, saltas la línea</small>
+              <strong>Examen de la línea {lineLetter(examIdx)}</strong>
+            </span>
+            <span className="next-go">Saltar →</span>
+          </button>
+        )}
         {due > 0 && (
           <button type="button" className="next-stop review-stop" onClick={() => navigate('/practica/sesion')}>
             <span className="review-kanji" lang="ja">復習</span>
@@ -107,6 +122,8 @@ export function Home() {
           </button>
         )}
       </section>
+
+      <DailyCard />
 
       {install && !hideInstall && (
         <div className="install-banner">
@@ -157,6 +174,11 @@ export function Home() {
             </header>
             <div className="line-progress muted small">
               {doneCount}/{unit.lessons.length} estaciones
+              {unit === exam && (
+                <button type="button" className="exam-link" onClick={() => navigate(`/examen/${unit.id}`)}>
+                  ¿Ya la sabes? Sáltala con un examen
+                </button>
+              )}
             </div>
 
             <ol className="stations">
@@ -183,7 +205,9 @@ export function Home() {
                           <small>{lessonSubtitle(lesson)}</small>
                         </span>
                         {state === 'current' && <span className="station-go">Empezar</span>}
-                        {state === 'done' && <span className="station-best">{Math.round(progress.completed[lesson.id].best * 100)}%</span>}
+                        {state === 'done' && (
+                          <span className="station-best">{progress.completed[lesson.id].skipped ? 'Saltada' : `${Math.round(progress.completed[lesson.id].best * 100)}%`}</span>
+                        )}
                         {state === 'locked' && <span className="station-lock" aria-label="Bloqueada">—</span>}
                       </button>
                     </div>
@@ -203,11 +227,15 @@ export function Home() {
           </div>
           <h3>{open.lesson.title}</h3>
           {open.lesson.kind === 'conversation' && <p className="muted">{open.lesson.conversation!.scene}</p>}
-          <p className="muted small">
-            Completada {progress.completed[open.lesson.id]?.times ?? 0}{' '}
-            {progress.completed[open.lesson.id]?.times === 1 ? 'vez' : 'veces'} · mejor precisión{' '}
-            {Math.round((progress.completed[open.lesson.id]?.best ?? 0) * 100)}%
-          </p>
+          {progress.completed[open.lesson.id]?.skipped ? (
+            <p className="muted small">Te la saltaste aprobando el examen de la línea. Hazla cuando quieras para repasar.</p>
+          ) : (
+            <p className="muted small">
+              Completada {progress.completed[open.lesson.id]?.times ?? 0}{' '}
+              {progress.completed[open.lesson.id]?.times === 1 ? 'vez' : 'veces'} · mejor precisión{' '}
+              {Math.round((progress.completed[open.lesson.id]?.best ?? 0) * 100)}%
+            </p>
+          )}
           <button
             type="button"
             className="btn btn-ink btn-block"
@@ -216,7 +244,7 @@ export function Home() {
               navigate(`/leccion/${open.lesson.id}`);
             }}
           >
-            Repetir lección
+            {progress.completed[open.lesson.id]?.skipped ? 'Hacer la lección' : 'Repetir lección'}
           </button>
         </Sheet>
       )}

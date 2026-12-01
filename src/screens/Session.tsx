@@ -31,7 +31,13 @@ export function Session({
   onExit,
   onChallengeEnd,
   onRestart,
+  exam,
 }: {
+  /**
+   * Examen de línea: las falladas no se repiten y, al pasar de `allowed` fallos, se
+   * suspende (`onFail`). Si se aprueba, se termina como una sesión y `lessons` quedan hechas.
+   */
+  exam?: { allowed: number; lessons: string[]; onFail: (mistakes: number) => void };
   /**
    * Activa las vidas: al fallar MAX_FAILS ejercicios la lección se corta y hay
    * que empezarla desde el principio, con ejercicios nuevos.
@@ -61,6 +67,7 @@ export function Session({
   const [toast, setToast] = useState<string | null>(null);
   const [fails, setFails] = useState(0);
   const [out, setOut] = useState(false);
+  const [examMistakes, setExamMistakes] = useState(0);
   /** Posiciones de la cola ya penalizadas, para que parejas y conversaciones resten una sola vida. */
   const penalized = useRef(new Set<number>());
   const stats = useRef({ graded: 0, mistakes: 0, phrases: {} as Record<string, PhraseStat> });
@@ -136,6 +143,7 @@ export function Session({
         graded: Math.max(1, s.graded),
         mistakes: s.mistakes,
         phrases: s.phrases,
+        skipLessons: exam?.lessons,
         finishedAt: new Date(),
       }),
     );
@@ -146,6 +154,10 @@ export function Session({
     if (challenge && status === 'wrong') {
       drainStats();
       return onChallengeEnd!(false, done.size);
+    }
+    if (exam && status === 'wrong' && examMistakes > exam.allowed) {
+      drainStats();
+      return exam.onFail(examMistakes);
     }
     if (lives && fails >= MAX_FAILS) return setOut(true);
     if (challenge && pos + 1 >= queue.length) {
@@ -191,7 +203,8 @@ export function Session({
       sfx.wrong();
       penalize();
       setStatus('wrong');
-      if (!challenge) setQueue((q) => [...q, { ex: item.ex, origin: item.origin, retry: true }]);
+      if (exam) setExamMistakes((m) => m + 1);
+      else if (!challenge) setQueue((q) => [...q, { ex: item.ex, origin: item.origin, retry: true }]);
     }
   };
 
@@ -283,7 +296,7 @@ export function Session({
         <button type="button" className="icon-btn" aria-label="Salir" onClick={() => setConfirmExit(true)}>
           ✕
         </button>
-        <Segments total={exercises.length} done={done.size} partial={item.retry ? 0 : partial} />
+        <Segments total={exercises.length} done={exam ? pos + (status === 'answering' ? 0 : 1) : done.size} partial={item.retry ? 0 : partial} />
         {lives && <LivesBar left={MAX_FAILS - fails} />}
         {progress.settings.voice && (
           <button
@@ -310,6 +323,11 @@ export function Session({
         {challenge && (
           <div className="challenge-bar">
             <span lang="ja">守</span> Desafío · {done.size + (status === 'correct' ? 1 : 0)}/{exercises.length} seguidas sin fallar
+          </div>
+        )}
+        {exam && (
+          <div className="challenge-bar">
+            <span lang="ja">試</span> Examen · {examMistakes > exam.allowed ? 'suspendido' : `${examMistakes}/${exam.allowed} fallos permitidos`}
           </div>
         )}
         {item.retry && status === 'answering' && <div className="retry-tag">Otra vez · la fallaste antes</div>}
@@ -361,7 +379,13 @@ export function Session({
                 <small>
                   {challenge
                     ? 'Se acabó el desafío por hoy. Mañana podrás intentarlo de nuevo.'
-                    : lives && fails >= MAX_FAILS
+                    : exam
+                      ? examMistakes > exam.allowed
+                        ? `Son más de ${exam.allowed} fallos: esta vez no se salta la línea.`
+                        : examMistakes === exam.allowed
+                          ? 'No puedes fallar ninguna más.'
+                          : `Puedes fallar ${exam.allowed - examMistakes === 1 ? '1 más' : `${exam.allowed - examMistakes} más`}.`
+                      : lives && fails >= MAX_FAILS
                       ? 'Te has quedado sin vidas: tendrás que empezar la lección de nuevo.'
                       : lives
                         ? `Volverá a salir antes de terminar. ${MAX_FAILS - fails === 1 ? 'Te queda 1 vida.' : `Te quedan ${MAX_FAILS - fails} vidas.`}`
@@ -378,7 +402,7 @@ export function Session({
           disabled={!ready}
           onClick={status === 'answering' ? check : advance}
         >
-          {challenge && status === 'wrong' ? 'Ver resultado' : status !== 'answering' || self ? 'Continuar' : 'Comprobar'}
+          {(challenge && status === 'wrong') || (exam && status === 'wrong' && examMistakes > exam.allowed) ? 'Ver resultado' : status !== 'answering' || self ? 'Continuar' : 'Comprobar'}
         </button>
         <p className="kbd-hint desktop-only">
           <kbd>1</kbd>–<kbd>9</kbd> elegir · <kbd>Enter</kbd> {status === 'answering' && !self ? 'comprobar' : 'continuar'} · <kbd>Esc</kbd> salir
@@ -387,14 +411,16 @@ export function Session({
 
       {confirmExit && (
         <Sheet onClose={() => setConfirmExit(false)}>
-          <h3>{challenge ? '¿Abandonar el desafío?' : '¿Bajarte en esta estación?'}</h3>
+          <h3>{challenge ? '¿Abandonar el desafío?' : exam ? '¿Dejar el examen?' : '¿Bajarte en esta estación?'}</h3>
           <p className="muted">
             {challenge
               ? 'Si sales ahora, contará como fallado y no podrás volver a intentarlo hasta mañana.'
-              : 'Si sales ahora, perderás el progreso de esta lección.'}
+              : exam
+                ? 'Seguirás en la misma estación. Puedes volver a hacer el examen cuando quieras.'
+                : 'Si sales ahora, perderás el progreso de esta lección.'}
           </p>
           <button type="button" className="btn btn-ink btn-block" onClick={() => setConfirmExit(false)}>
-            {challenge ? 'Seguir con el desafío' : 'Seguir con la lección'}
+            {challenge ? 'Seguir con el desafío' : exam ? 'Seguir con el examen' : 'Seguir con la lección'}
           </button>
           <button type="button" className="btn btn-ghost btn-block danger-text" onClick={onExit}>
             {challenge ? 'Abandonar' : 'Salir'}

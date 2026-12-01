@@ -232,6 +232,25 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .next-stop small { display: block; color: var(--muted); font-size: 0.75rem; }
 .next-go { color: var(--unit-text); font-weight: 800; white-space: nowrap; }
 
+/* Lo del día: fiesta, temporada o frase */
+.daily {
+  background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--shu); border-radius: 14px;
+  padding: 12px 14px; margin: 0 0 22px; display: flex; flex-direction: column; gap: 6px;
+}
+.daily-kicker { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--shu); }
+.daily-word, .daily-say-row { display: flex; align-items: center; gap: 10px; }
+.daily-word .grow, .daily-say-row .grow { display: flex; flex-direction: column; min-width: 0; }
+.daily-jp { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.daily-jp rt, .daily-say rt, .daily-countdown rt { font-size: 0.5em; font-weight: 500; }
+.daily-ro { color: var(--muted); font-size: 0.85rem; }
+.daily-es { font-weight: 700; font-size: 0.92rem; }
+.daily-note { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.daily-say { border-top: 1px dashed var(--line-strong); padding-top: 8px; }
+.daily-say small { color: var(--muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.daily-say b { font-family: var(--serif); font-size: 1.05rem; line-height: 1.6; overflow-wrap: anywhere; }
+.daily-countdown { margin: 0; font-size: 0.82rem; font-weight: 600; }
+.daily-countdown b { font-family: var(--serif); }
+
 .line { margin-bottom: 26px; }
 .line-head { display: flex; gap: 12px; align-items: flex-start; }
 .line-badge {
@@ -254,7 +273,12 @@ p { margin: 0 0 10px; line-height: 1.5; }
   flex: none; background: none; border: 1.5px solid var(--line-strong); border-radius: 8px;
   padding: 6px 10px; font-weight: 700; font-size: 0.85rem;
 }
-.line-progress { margin: 6px 0 4px 56px; }
+.line-progress { margin: 6px 0 4px 56px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.exam-link {
+  background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--unit-text);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.exam-stop .exam-kanji { background: var(--unit); color: var(--on-unit); }
 
 .stations { list-style: none; margin: 8px 0 0; padding: 0; }
 .station { position: relative; padding-left: 44px; }

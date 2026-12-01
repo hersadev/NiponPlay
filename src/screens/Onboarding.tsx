@@ -145,6 +145,7 @@ export function Onboarding() {
                 </button>
               ))}
             </div>
+            {level !== 'zero' && <p className="muted small">En la ruta puedes saltarte con un examen las líneas que ya domines.</p>}
           </>
         )}
         {step === 'scripts' && (
