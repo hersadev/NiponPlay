@@ -43,7 +43,6 @@ export function Home() {
   useEffect(() => {
     if (Object.keys(progress.completed).length > 0) currentRef.current?.scrollIntoView({ block: 'center' });
     // Solo al entrar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

@@ -21,7 +21,6 @@ export function Challenge({ onExit }: { onExit: () => void }) {
   const exercises = useMemo(
     () => buildChallenge(progress.completed, progress.stats, exerciseOptions(progress.settings)),
     // Se genera una vez al entrar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
   // El intento se gasta al empezar: así salir a media partida (con ✕, atrás o cerrando la app)

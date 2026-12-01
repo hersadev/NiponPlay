@@ -36,7 +36,6 @@ function useAutoSpeak(line: Line | null, voice: Voice = 'f') {
     const t = setTimeout(() => speakLine(line, { voice }), 250);
     return () => clearTimeout(t);
     // Solo al mostrar el ejercicio.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line]);
 }
 
@@ -339,7 +338,7 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
     }
     setSelL(null);
     setSelR(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Solo al elegir una pareja.
   }, [selL, selR]);
 
   const cls = (side: 'l' | 'r', i: number) => {
@@ -437,7 +436,7 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
       }, step === 0 ? 600 : 1100);
       return () => clearTimeout(t);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Solo al avanzar de paso.
   }, [step]);
 
   // Se baja hasta el final del ejercicio (último mensaje y, si toca, las respuestas) sin que lo tape la barra de abajo.

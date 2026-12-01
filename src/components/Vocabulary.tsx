@@ -20,7 +20,7 @@ export function Vocabulary({ learned }: { learned: string[] }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<Kind>('frases');
   const [filter, setFilter] = useState<Filter>('todas');
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Solo cuando cambian las frases aprendidas (la lista llega nueva en cada pintado).
   const words = useMemo(() => learnedWords(learned), [learned.join()]);
   const stats = progress.stats;
 

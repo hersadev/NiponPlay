@@ -56,7 +56,7 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
     const next = steps[pos + 1];
     if (next?.kind === 'line') preload(next.line, voiceOf(next.who));
     scrollToEnd();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Solo al avanzar en la historia.
   }, [pos]);
 
   useEffect(() => () => stop(), []);

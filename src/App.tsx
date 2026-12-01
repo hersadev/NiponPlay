@@ -59,7 +59,6 @@ function LessonRoute({ id }: { id: string }) {
   const unlocked = lesson && (progress.completed[id] || idx === firstPending);
   const [attempt, setAttempt] = useState(0);
   // Se genera una vez por intento: si cambiara el progreso a mitad, la lección no se rehace.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const exercises = useMemo(() => (lesson ? buildLesson(lesson, exerciseOptions(progress.settings)) : []), [id, attempt]);
 
   if (!lesson || !unlocked) {
@@ -87,7 +86,7 @@ function KanaRoute({ id }: { id: string }) {
   // Los audios grabados no incluyen kana sueltos: la escucha usa la voz del móvil.
   const exercises = useMemo(
     () => (lesson ? buildKanaLesson(lesson, { audio: audioActive(progress.settings) && hasSystemVoice(), stats: progress.stats }) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Una vez por intento, como las lecciones.
     [id, attempt],
   );
   if (!lesson || !kanaUnlocked(id, progress.completed)) {
@@ -110,7 +109,7 @@ function KanaRoute({ id }: { id: string }) {
 
 function PracticeRoute() {
   const { progress } = useStore();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Se genera una vez al entrar: el repaso no cambia aunque cambie el progreso.
   const exercises = useMemo(() => buildPractice(progress.completed, progress.stats, exerciseOptions(progress.settings)), []);
   if (!exercises.length) {
     navigate('/practica', { replace: true });

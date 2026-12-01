@@ -235,7 +235,7 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
       : { times: 1, best: accuracy, firstAt: at, lastAt: at };
   }
 
-  // El omamori de cada 7 días solo se gana con las líneas A y B completas.
+  // El omamori de cada FREEZE_EVERY días de racha solo se gana con las líneas A y B completas.
   const activity = registerActivity(p.streak, today, canEarnOmamori({ completed }));
 
   const hour = r.finishedAt.getHours();

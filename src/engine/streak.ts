@@ -62,7 +62,7 @@ export const addFreeze = (s: StreakState): StreakState => ({ ...s, freezes: Math
 
 /**
  * Registra que hoy se ha completado una lección. `canEarnFreeze` permite ganar
- * el omamori de cada 7 días (solo tras completar las primeras líneas).
+ * el omamori de cada FREEZE_EVERY días de racha (solo tras completar las líneas A y B).
  */
 export function registerActivity(s: StreakState, today: string, canEarnFreeze = true): ActivityResult {
   const r = reconcile(s, today).streak;
