@@ -107,7 +107,13 @@ p { margin: 0 0 10px; line-height: 1.5; }
 
 /* ---------- Estructura con pestañas ---------- */
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
-.shell-main { flex: 1; padding-bottom: calc(78px + var(--safe-bottom)); }
+.shell-main { flex: 1; padding-bottom: calc(78px + var(--safe-bottom)); overflow-x: clip; }
+/* Pestaña abierta deslizando: entra desde el lado hacia el que se movió el dedo. Se anima
+   `left` y no `transform`, que movería con ella los avisos fijos de dentro (.basics-prompt). */
+.swipe-in-next, .swipe-in-prev { position: relative; animation: swipe-in 0.22s ease-out; }
+.swipe-in-next { --swipe-from: 36px; }
+.swipe-in-prev { --swipe-from: -36px; }
+@keyframes swipe-in { from { left: var(--swipe-from); opacity: 0; } to { left: 0; } }
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; justify-content: space-between; align-items: center; gap: 8px;

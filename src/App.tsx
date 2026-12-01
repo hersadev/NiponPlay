@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BottomNav, TopBar } from './components/Chrome';
+import { BottomNav, TabPane, TopBar } from './components/Chrome';
 import { LESSON_UNIT, lessonById, lessonIndex, LESSONS } from './data';
 import { buildLesson, buildPractice } from './engine/lessonBuilder';
 import { exerciseOptions } from './services/exerciseOptions';
@@ -41,13 +41,13 @@ export function App() {
   return (
     <div className="shell">
       <TopBar />
-      <main className="shell-main">
+      <TabPane current={tab}>
         {tab === '' && <Home />}
         {tab === 'historias' && <Stories />}
         {tab === 'practica' && <Practice />}
         {tab === 'logros' && <Achievements />}
         {tab === 'perfil' && <Profile />}
-      </main>
+      </TabPane>
       <BottomNav current={tab} />
     </div>
   );
