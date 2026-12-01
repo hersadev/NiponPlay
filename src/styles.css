@@ -15,13 +15,15 @@
   --ai-bg: #e1e7f0;
   --matcha: #4b7a2f;
   --matcha-bg: #e5edd8;
-  --kin: #a77b15;
+  --kin: #8f6512;
   /* Sistemas de escritura (Primeros pasos): los mismos tonos que las líneas あ y ア. */
   --hira: #c2410c;
   --kata: #0e7490;
   --kanj: #7b3fa0;
   --roma: #6f6a60;
   --unit: var(--shu);
+  /* Texto sobre los colores de acento (shu, matcha, kin, kata) usados como fondo. */
+  --on-accent: #fff;
   --radius: 12px;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', 'Source Han Serif JP', serif;
@@ -49,6 +51,8 @@
   --kata: #4cc0d6;
   --kanj: #c39be0;
   --roma: #9d978b;
+  /* Los acentos oscuros son claros: el texto blanco no se leería (WCAG AA). */
+  --on-accent: var(--paper);
   color-scheme: dark;
 }
 
@@ -83,8 +87,8 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .btn-block { width: 100%; margin-top: 8px; }
 .btn-sm { min-height: 38px; padding: 0 14px; font-size: 0.88rem; }
 .btn-ink { background: var(--ink); color: var(--paper); }
-.btn-ok { background: var(--matcha); color: #fff; }
-.btn-bad { background: var(--shu); color: #fff; }
+.btn-ok { background: var(--matcha); color: var(--on-accent); }
+.btn-bad { background: var(--shu); color: var(--on-accent); }
 .btn:disabled { background: var(--line); color: var(--muted); cursor: default; }
 .btn-secondary { background: transparent; border: 1.5px solid var(--line-strong); color: var(--ink); }
 .btn-ghost { background: transparent; color: var(--muted); }
@@ -114,7 +118,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
   display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 4px;
   background: var(--line-strong); color: var(--card); font-size: 0.85rem; font-weight: 700;
 }
-.streak-badge.on .streak-kanji { background: var(--shu); color: #fff; }
+.streak-badge.on .streak-kanji { background: var(--shu); color: var(--on-accent); }
 .omamori { color: var(--kin); vertical-align: -3px; }
 
 .bottomnav {
@@ -162,7 +166,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .streak-reminder.urgent { border-left-color: var(--shu); background: color-mix(in srgb, var(--shu-bg) 55%, var(--card)); }
 .streak-reminder-kanji {
   flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px;
-  background: var(--kin); color: #fff; font-weight: 700; font-size: 1.1rem;
+  background: var(--kin); color: var(--on-accent); font-weight: 700; font-size: 1.1rem;
 }
 .streak-reminder.urgent .streak-reminder-kanji { background: var(--shu); }
 .streak-reminder strong { display: block; font-size: 0.95rem; }
@@ -192,7 +196,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .today { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 22px; }
 .today-head { display: flex; align-items: center; gap: 12px; }
 .today-kanji {
-  writing-mode: vertical-rl; background: var(--shu); color: #fff; font-weight: 700;
+  writing-mode: vertical-rl; background: var(--shu); color: var(--on-accent); font-weight: 700;
   padding: 6px 4px; border-radius: 4px; font-size: 0.95rem; letter-spacing: 0.1em;
 }
 .today-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
@@ -495,13 +499,13 @@ p { margin: 0 0 10px; line-height: 1.5; }
   text-align: center; padding: 32px 20px; gap: 8px; animation: rise 0.3s;
 }
 .complete-foot { padding: 16px 16px calc(18px + var(--safe-bottom)); }
+.error-details { max-width: 380px; width: 100%; margin-top: 8px; color: var(--muted); font-size: 0.85rem; text-align: left; }
+.error-details summary { cursor: pointer; text-align: center; }
+.error-details code { display: block; margin-top: 8px; padding: 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ticket { position: relative; width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; text-align: left; }
 .ticket-head { padding: 18px 18px 16px; padding-right: 110px; }
 .ticket-head small { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; }
 .ticket-kind { display: block; color: var(--shu); font-weight: 800; font-size: 0.85rem; margin-top: 8px; }
-.error-details { max-width: 380px; width: 100%; margin-top: 8px; color: var(--muted); font-size: 0.85rem; text-align: left; }
-.error-details summary { cursor: pointer; text-align: center; }
-.error-details code { display: block; margin-top: 8px; padding: 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ticket-head h2 { margin: 2px 0 0; font-size: 1.35rem; }
 .ticket-tear { position: relative; border-top: 2px dashed var(--line-strong); margin: 0 14px; }
 .ticket-tear::before, .ticket-tear::after {
@@ -604,7 +608,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
 }
 .tab-badge {
   position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 99px; background: var(--shu); color: #fff; font-size: 0.68rem; font-weight: 800;
+  border-radius: 99px; background: var(--shu); color: var(--on-accent); font-size: 0.68rem; font-weight: 800;
   display: grid; place-items: center; font-variant-numeric: tabular-nums;
 }
 .conv-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1088,7 +1092,7 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
 }
 .basics-prompt-kanji, .basics-link > [lang='ja'], .basics-link-icon {
   flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px;
-  background: var(--kata); color: #fff; font-weight: 700; font-size: 1.1rem;
+  background: var(--kata); color: var(--on-accent); font-weight: 700; font-size: 1.1rem;
 }
 .basics-prompt strong { display: block; font-size: 0.95rem; }
 .basics-prompt p { margin: 3px 0 10px; font-size: 0.88rem; color: var(--muted); }
