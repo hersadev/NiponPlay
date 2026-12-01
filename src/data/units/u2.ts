@@ -7,6 +7,7 @@ export const u2: Unit = {
   titleJp: 'じこしょうかい',
   description: 'Di cómo te llamas, a qué te dedicas y pregunta a los demás.',
   color: '#1b74c8',
+  n5: ['A は B です', 'Negación: じゃありません', 'なん (¿qué?)', 'さん detrás del nombre', 'も (también)'],
   phrases: [
     P('u2-hajimemashite', 'はじめまして|hajimemashite', 'Encantado/a de conocerte', 'Solo se dice la primera vez que conoces a alguien.'),
     P('u2-watashiwa', 'わたし|watashi は|wa アレックス|arekkusu です|desu', 'Soy Alex', 'Los nombres extranjeros se escriben en katakana.'),

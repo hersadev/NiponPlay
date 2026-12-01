@@ -10,6 +10,7 @@ export const u11: Unit = {
   titleJp: 'けしき',
   description: 'Describe montañas, mares y estaciones, y comenta el tiempo durante un viaje.',
   color: '#f59f00',
+  n5: ['Adjetivos い y な', '〜ています (acción en curso)', 'とても (muy)', 'ね para compartir'],
   phrases: [
     P('u11-kirei', 'きれい|kirei です|desu ね|ne', '¡Qué bonito!'),
     P('u11-sugoi', 'わあ|waa 、 すごい|sugoi ！', '¡Hala, increíble!'),

@@ -7,6 +7,7 @@ export const u7: Unit = {
   titleJp: 'じかんと やくそく',
   description: 'Pregunta la hora, queda con amigos y acuerda dónde veros.',
   color: '#4263eb',
+  n5: ['La hora: 〜じ y 〜はん', 'に para el momento', 'で para el lugar de una acción', '〜ましょう (proponer)', 'Días de la semana'],
   phrases: [
     P('u7-nanji', 'いま|ima なんじ|nanji です|desu か|ka', '¿Qué hora es?'),
     P('u7-sanji', 'さんじ|sanji です|desu', 'Son las tres'),

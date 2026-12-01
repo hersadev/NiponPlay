@@ -109,6 +109,7 @@ for (const l of LESSONS) {
 for (const u of UNITS) {
   check(u.lessons.at(-1)?.kind === 'conversation', `${u.id}: debería terminar con una conversación`);
   check(u.guide.length >= 2, `${u.id}: la guía está vacía`);
+  check(u.n5.length >= 2 && new Set(u.n5).size === u.n5.length, `${u.id}: faltan puntos del JLPT N5 o están repetidos`);
 }
 
 // ---------- 1b. Historias ----------

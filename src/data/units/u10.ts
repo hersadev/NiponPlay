@@ -9,6 +9,7 @@ export const u10: Unit = {
   titleJp: 'あやまる',
   description: 'Discúlpate según la situación y responde cuando otros se disculpan contigo.',
   color: '#74b816',
+  n5: ['〜ないで ください (no hagas…)', 'Pasado educado: 〜でした', 'の (posesión: わたしの)', 'よ para informar'],
   phrases: [
     P('u10-gomennasai', 'ごめんなさい|gomennasai', 'Lo siento (con amigos y familia)', 'Más personal que すみません. Entre amigos, ごめん a secas.'),
     P('u10-moushiwake', 'もうしわけ|moushiwake ありません|arimasen', 'Lo siento muchísimo (muy formal)', 'La usan tiendas y empresas. Tú, para errores serios o con superiores.'),

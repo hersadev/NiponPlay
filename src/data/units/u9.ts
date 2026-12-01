@@ -10,6 +10,7 @@ export const u9: Unit = {
   titleJp: 'ホテルで',
   description: 'Haz el check-in, pregunta horarios, pide lo que necesites y avisa si algo falla.',
   color: '#1098ad',
+  n5: ['〜を おねがいします', 'から (desde) y まで (hasta)', 'Pasado educado: 〜ました', 'に (dónde está algo)'],
   phrases: [
     P('u9-checkin', 'チェックイン|chekkuin を|o おねがいします|onegaishimasu', 'Quería hacer el check-in', '〜を おねがいします sirve para pedir casi cualquier cosa con educación.'),
     P('u9-yoyaku', 'アレックス|arekkusu の|no なまえ|namae で|de よやく|yoyaku して|shite います|imasu', 'Tengo una reserva a nombre de Alex'),

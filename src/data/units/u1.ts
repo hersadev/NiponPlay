@@ -7,6 +7,7 @@ export const u1: Unit = {
   titleJp: 'あいさつ',
   description: 'Saluda, da las gracias y despídete como en Japón.',
   color: '#da3437',
+  n5: ['Saludos y fórmulas de cortesía', 'Preguntas con か', 'Responder con はい'],
   phrases: [
     P('u1-konnichiwa', 'こんにちは|konnichiwa', 'Hola / Buenas tardes', 'El saludo más común durante el día. La は final se pronuncia «wa».'),
     P('u1-ohayou', 'おはよう|ohayou ございます|gozaimasu', 'Buenos días', 'Entre amigos basta con おはよう (ohayou).'),

@@ -54,6 +54,8 @@ export function Onboarding() {
             <ul className="onb-points">
               <li><span lang="ja">字</span> No hace falta saber leer japonés: empiezas con romaji</li>
               <li><span lang="ja">話</span> Diálogos reales en cada línea de la ruta</li>
+              <li><span lang="ja">友</span> Japonés educado y también el informal, el de los amigos</li>
+              <li><span lang="ja">試</span> Cada línea indica qué gramática del JLPT N5 trabaja</li>
               <li><span lang="ja">連</span> Rachas diarias y un cuaderno de sellos</li>
               <li><span lang="ja">音</span> Voz japonesa del propio móvil, que puedes pausar</li>
               <li><span lang="ja">駅</span> Funciona sin conexión, como app instalada</li>

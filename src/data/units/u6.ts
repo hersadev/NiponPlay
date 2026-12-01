@@ -7,6 +7,7 @@ export const u6: Unit = {
   titleJp: 'すきな もの',
   description: 'Cuenta qué te gusta, pregunta por aficiones e invita a planes.',
   color: '#d6336c',
+  n5: ['〜が すきです', 'は para contrastar', 'も (también)', '〜ませんか (invitar)', 'あまり + negativa'],
   phrases: [
     P('u6-nanigasuki', 'なに|nani が|ga すき|suki です|desu か|ka', '¿Qué te gusta?'),
     P('u6-sushi', 'すし|sushi が|ga すき|suki です|desu', 'Me gusta el sushi'),

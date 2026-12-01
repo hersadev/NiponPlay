@@ -7,6 +7,7 @@ export const u4: Unit = {
   titleJp: 'カフェで',
   description: 'Pide, pregunta el precio, paga y da las gracias por la comida.',
   color: '#0ca678',
+  n5: ['〜を ください', 'これ・それ・あれ', 'Números y precios en 〜えん', 'いくら (¿cuánto?)', 'で (medio: カードで)'],
   phrases: [
     P('u4-irasshaimase', 'いらっしゃいませ|irasshaimase', '¡Bienvenido/a! (en tiendas)', 'Lo dice el personal cuando entras. No hace falta contestar: basta una leve inclinación.'),
     P('u4-koohii', 'コーヒー|koohii を|o ください|kudasai', 'Un café, por favor'),

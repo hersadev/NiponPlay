@@ -21,6 +21,16 @@ export function Guide({ unitId }: { unitId: string }) {
       </header>
 
       <div className="guide-cards">
+      <div className="card n5-card">
+        <h3>
+          <span className="n5-chip">JLPT N5</span> Lo que trabaja esta línea
+        </h3>
+        <ul>
+          {unit.n5.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      </div>
       {unit.guide.map((g) => (
         <div key={g.title} className="card">
           <h3>{g.title}</h3>

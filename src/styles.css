@@ -234,6 +234,14 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .line-name { font-size: 0.78rem; font-weight: 700; color: var(--unit-text); letter-spacing: 0.03em; }
 .line-head h2 { margin: 1px 0 2px; }
 .line-head p { margin: 0; }
+.line-head .line-n5 { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 0.76rem; }
+.n5-chip {
+  flex: none; border: 1.5px solid var(--unit-text, var(--ink)); color: var(--unit-text, var(--ink)); border-radius: 4px;
+  padding: 0 5px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.03em; line-height: 1.5;
+}
+.n5-points { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.n5-card h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.n5-card ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .guide-link {
   flex: none; background: none; border: 1.5px solid var(--line-strong); border-radius: 8px;
   padding: 6px 10px; font-weight: 700; font-size: 0.85rem;

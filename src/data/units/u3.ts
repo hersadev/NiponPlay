@@ -7,6 +7,7 @@ export const u3: Unit = {
   titleJp: 'しゅっしん',
   description: 'Habla de tu país, dónde vives y qué idiomas hablas.',
   color: '#7048e8',
+  n5: ['から (desde)', 'Nacionalidad 〜じん e idioma 〜ご', 'どこ / どちら (¿dónde?)', 'できます (saber hacer)', 'Partícula final ね'],
   phrases: [
     P('u3-okuni', 'おくに|okuni は|wa どちら|dochira です|desu か|ka', '¿De qué país eres?', 'Forma educada de preguntar por el país de origen.'),
     P('u3-supeinkara', 'スペイン|supein から|kara きました|kimashita', 'Vengo de España'),

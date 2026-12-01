@@ -74,6 +74,8 @@ export interface Unit {
   titleJp: string;
   description: string;
   color: string;
+  /** Puntos del JLPT N5 que trabaja la línea (se ven en la ruta y en la guía). */
+  n5: string[];
   phrases: Phrase[];
   lessons: Lesson[];
   guide: GuideSection[];

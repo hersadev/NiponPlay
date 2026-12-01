@@ -141,6 +141,10 @@ export function Home() {
                 </div>
                 <h2>{unit.title}</h2>
                 <p className="muted small">{unit.description}</p>
+                <p className="line-n5" title={`JLPT N5: ${unit.n5.join(' · ')}`}>
+                  <span className="n5-chip">N5</span>
+                  <span className="n5-points">{unit.n5.join(' · ')}</span>
+                </p>
               </div>
               <button type="button" className="guide-link" onClick={() => navigate(`/guia/${unit.id}`)}>
                 Guía

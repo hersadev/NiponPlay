@@ -7,6 +7,7 @@ export const u5: Unit = {
   titleJp: 'みちを きく',
   description: 'Encuentra la estación, entiende las indicaciones y pide que te repitan.',
   color: '#f76707',
+  n5: ['どこ (¿dónde?)', '〜て ください', 'みぎ・ひだり・まっすぐ', 'Adjetivos い: ちかい, とおい'],
   phrases: [
     P('u5-eki', 'えき|eki は|wa どこ|doko です|desu か|ka', '¿Dónde está la estación?'),
     P('u5-toire', 'トイレ|toire は|wa どこ|doko です|desu か|ka', '¿Dónde está el baño?'),

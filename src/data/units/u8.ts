@@ -7,6 +7,7 @@ export const u8: Unit = {
   titleJp: 'オタクの せかい',
   description: 'Habla de manga y anime, compra en Akihabara y pide fotos a cosplayers.',
   color: '#ae3ec9',
+  n5: ['を + verbo', '〜ても いいですか (pedir permiso)', 'この・その・あの', 'だれ (¿quién?)', 'の (posesión)'],
   phrases: [
     P('u8-manga', 'まんが|manga を|o よみます|yomimasu か|ka', '¿Lees manga?'),
     P('u8-mainichi', 'はい|hai 、 まいにち|mainichi よみます|yomimasu', 'Sí, leo todos los días'),

@@ -34,6 +34,7 @@ const READING_HINTS: [string, string][] = [
   ['ぼくはけんた', '僕は健太'], // «boku wa kenta», no «boku hake nta»
   ['ではなします', 'で話します'], // «de hanashimasu», no «de wa nashimasu»
   ['はちがつ', '八月'], // «hachigatsu», no «wachigatsu»
+  ['きのうはねなかった', '昨日は寝なかった'], // «kinou wa nenakatta», no «kinou hane nakatta»
 ];
 const engineText = (text: string) => READING_HINTS.reduce((t, [from, to]) => t.split(from).join(to), text);
 

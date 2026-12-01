@@ -10,8 +10,10 @@ import { u8 } from './units/u8';
 import { u9 } from './units/u9';
 import { u10 } from './units/u10';
 import { u11 } from './units/u11';
+import { u12 } from './units/u12';
+import { u13 } from './units/u13';
 
-export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11];
+export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13];
 
 /** Cada unidad es una línea de metro con su letra (A, B, C…). */
 const LINE_LETTERS = 'ABCDEFGHIJKLMNOP';
