@@ -24,6 +24,8 @@
   --unit: var(--shu);
   /* Texto sobre los colores de acento (shu, matcha, kin, kata) usados como fondo. */
   --on-accent: #fff;
+  /* Texto sobre el color de una línea: lo calcula unitVars (src/engine/contrast.ts) según su contraste. */
+  --on-unit: var(--on-accent);
   --radius: 12px;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', 'Source Han Serif JP', serif;
@@ -240,7 +242,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .station-dot {
   position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
   width: 24px; height: 24px; border-radius: 50%; background: var(--card); border: 4px solid var(--unit);
-  display: grid; place-items: center; font-size: 0.7rem; font-weight: 900; color: #fff; z-index: 1;
+  display: grid; place-items: center; font-size: 0.7rem; font-weight: 900; color: var(--on-unit); z-index: 1;
 }
 .station-conv .station-dot { border-radius: 6px; width: 26px; height: 26px; left: 9px; }
 .station-done .station-dot { background: var(--unit); }
@@ -261,7 +263,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
   background: var(--card);
 }
 .station-locked .station-code { border-color: var(--line-strong); color: var(--muted); }
-.station-go { background: var(--unit); color: #fff; font-weight: 800; font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; }
+.station-go { background: var(--unit); color: var(--on-unit); font-weight: 800; font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; }
 .station-best { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .station-lock { color: var(--muted); }
 
@@ -707,7 +709,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .book-spine {
-  writing-mode: vertical-rl; background: var(--unit); color: #fff; font-weight: 700; font-size: 0.95rem;
+  writing-mode: vertical-rl; background: var(--unit); color: var(--on-unit); font-weight: 700; font-size: 0.95rem;
   padding: 12px 8px; letter-spacing: 0.12em; flex: none;
 }
 .book-body { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 12px 64px 12px 14px; }

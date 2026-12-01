@@ -8,6 +8,7 @@ import { digitOf, pressNth, useKeys } from '../services/keyboard';
 import { useStore } from '../state/store';
 import { PRESENTATION, SELF_GRADED, type Exercise, type Line } from '../types';
 import { Complete } from './Complete';
+import { unitVars } from '../engine/contrast';
 
 interface Item {
   ex: Exercise;
@@ -240,7 +241,7 @@ export function Session({
       : null;
 
   return (
-    <div className="session" style={{ ['--unit' as string]: color ?? 'var(--shu)' }}>
+    <div className="session" style={unitVars(color ?? 'var(--shu)')}>
       <header className="session-top">
         <button type="button" className="icon-btn" aria-label="Salir" onClick={() => setConfirmExit(true)}>
           ✕

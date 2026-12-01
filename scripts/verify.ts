@@ -36,6 +36,7 @@ import { writable } from '../src/engine/lessonBuilder';
 import type { Line, Token } from '../src/types';
 import { katakanaWords, scriptOf, scriptRuns } from '../src/engine/script';
 import { SAMPLE, SITUATIONS } from '../src/data/basics';
+import { contrastRatio, MIN_CONTRAST, textOn } from '../src/engine/contrast';
 
 let errors = 0;
 let checks = 0;
@@ -663,6 +664,13 @@ for (const [bad, why] of [
   [{ ...p, stats: { x: { seen: 1, wrong: 0, box: -1 } } }, 'una caja de repaso negativa'],
 ] as const)
   check(!(await accepts(bad)), `se acepta una copia con ${why}`);
+
+console.log('• Colores');
+for (const { id, color } of [...UNITS, ...KANA_LINES]) {
+  const ok = /^#[0-9a-f]{6}$/i.test(color);
+  check(ok, `color: ${id} no es un hex de 6 cifras (${color})`);
+  if (ok) check(contrastRatio(textOn(color), color) >= MIN_CONTRAST, `color: el texto no se lee sobre la línea ${id} (${color})`);
+}
 
 console.log(`\n${UNITS.length} unidades · ${LESSONS.length} lecciones · ${Object.keys(PHRASES).length} frases · ${STORIES.length} historias · ${Object.keys(manifest).length} audios · ${generated} ejercicios generados · ${checks} comprobaciones`);
 if (errors) {

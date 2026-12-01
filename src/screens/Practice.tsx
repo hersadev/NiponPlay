@@ -8,6 +8,7 @@ import { duePhrases, nextReview } from '../engine/progress';
 import { dueLabel, mastery, MASTERY_LABEL } from '../engine/srs';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
+import { unitVars } from '../engine/contrast';
 
 export function Practice() {
   const { progress } = useStore();
@@ -83,7 +84,7 @@ export function Practice() {
             {conversations.length === 0 && <p className="muted">Las conversaciones que completes aparecerán aquí.</p>}
             <div className="conv-list">
               {conversations.map((l) => (
-                <button key={l.id} type="button" className="conv-item" onClick={() => navigate(`/leccion/${l.id}`)} style={{ ['--unit' as string]: LESSON_UNIT[l.id].color }}>
+                <button key={l.id} type="button" className="conv-item" onClick={() => navigate(`/leccion/${l.id}`)} style={unitVars(LESSON_UNIT[l.id].color)}>
                   <span className="conv-avatar">{l.conversation!.partner.avatar}</span>
                   <span>
                     <strong>{l.title}</strong>

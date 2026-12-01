@@ -9,6 +9,7 @@ import type { Milestone, SessionResult, SessionSummary } from '../engine/progres
 import { rankOf } from '../engine/xp';
 import { sfx } from '../services/feedback';
 import { useStore } from '../state/store';
+import { unitVars } from '../engine/contrast';
 
 type Step = 'ticket' | { milestone: Milestone } | 'streak' | 'stamps';
 
@@ -164,7 +165,7 @@ function MilestoneView({ milestone: m, name }: { milestone: Milestone; name: str
     const unit = UNITS[idx];
     const next = UNITS[idx + 1];
     return (
-      <div className="milestone" style={{ ['--unit' as string]: unit.color }}>
+      <div className="milestone" style={unitVars(unit.color)}>
         <span className="milestone-badge hanko-in">{lineLetter(idx)}</span>
         <small className="milestone-kicker" lang="ja">
           {unit.titleJp} · 完走
@@ -182,7 +183,7 @@ function MilestoneView({ milestone: m, name }: { milestone: Milestone; name: str
   if (m.kind === 'kanaLine') {
     const line = KANA_LINES.find((k) => k.id === m.id)!;
     return (
-      <div className="milestone" style={{ ['--unit' as string]: line.color }}>
+      <div className="milestone" style={unitVars(line.color)}>
         <span className="milestone-badge hanko-in" lang="ja">
           {line.badge}
         </span>

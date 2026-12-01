@@ -17,6 +17,7 @@ import { useInstallPrompt } from '../services/install';
 import { readLocal, writeLocal } from '../services/storage';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
+import { unitVars } from '../engine/contrast';
 
 /** Cada lección es una estación numerada de su línea. */
 export const stationCode = (unitIdx: number, lessonIdx: number) => `${lineLetter(unitIdx)}${String(lessonIdx + 1).padStart(2, '0')}`;
@@ -79,7 +80,7 @@ export function Home() {
           </span>
         </div>
         {current ? (
-          <button type="button" className="next-stop" onClick={() => navigate(`/leccion/${current.id}`)} style={{ ['--unit' as string]: LESSON_UNIT[current.id].color }}>
+          <button type="button" className="next-stop" onClick={() => navigate(`/leccion/${current.id}`)} style={unitVars(LESSON_UNIT[current.id].color)}>
             <span className="station-code">{currentCode}</span>
             <span className="grow">
               <small>Próxima estación</small>
@@ -131,7 +132,7 @@ export function Home() {
       {UNITS.map((unit, ui) => {
         const doneCount = unit.lessons.filter((l) => progress.completed[l.id]).length;
         return (
-          <section key={unit.id} className="line" style={{ ['--unit' as string]: unit.color }}>
+          <section key={unit.id} className="line" style={unitVars(unit.color)}>
             <header className="line-head">
               <span className="line-badge">{lineLetter(ui)}</span>
               <div className="grow">

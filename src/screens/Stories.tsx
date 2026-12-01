@@ -3,6 +3,7 @@ import { LESSON_UNIT, lineLetter, UNITS } from '../data';
 import { STORIES } from '../data/stories';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
+import { unitVars } from '../engine/contrast';
 
 /** Biblioteca de historias: se desbloquean al terminar cada línea de la ruta. */
 export function Stories() {
@@ -31,7 +32,7 @@ export function Stories() {
               key={s.id}
               type="button"
               className={`book ${unlocked ? '' : 'locked'}`}
-              style={{ ['--unit' as string]: unit.color }}
+              style={unitVars(unit.color)}
               disabled={!unlocked}
               onClick={() => navigate(`/historia/${s.id}`)}
             >

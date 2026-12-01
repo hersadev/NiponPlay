@@ -2,13 +2,14 @@ import { JpLine, SpeakButton } from '../components/ui';
 import { UNITS } from '../data';
 import { goBack, navigate } from '../state/router';
 import { useStore } from '../state/store';
+import { unitVars } from '../engine/contrast';
 
 export function Guide({ unitId }: { unitId: string }) {
   const { progress } = useStore();
   const unit = UNITS.find((u) => u.id === unitId);
   if (!unit) return null;
   return (
-    <div className="page guide" style={{ ['--unit' as string]: unit.color }}>
+    <div className="page guide" style={unitVars(unit.color)}>
       <header className="guide-top">
         <button type="button" className="icon-btn" aria-label="Volver" onClick={() => goBack('/')}>
           ←

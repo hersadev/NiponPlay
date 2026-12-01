@@ -5,6 +5,7 @@ import { speakText } from '../services/speech';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 import { Sheet } from './ui';
+import { unitVars } from '../engine/contrast';
 
 const code = (line: KanaLine, i: number) => `${line.badge}${String(i + 1).padStart(2, '0')}`;
 
@@ -38,7 +39,7 @@ export function KanaLines() {
         const done = line.lessons.filter((l) => progress.completed[l.id]).length;
         const isFolded = folded[line.id];
         return (
-          <section key={line.id} className="line line-kana" style={{ ['--unit' as string]: line.color }}>
+          <section key={line.id} className="line line-kana" style={unitVars(line.color)}>
             <header className="line-head">
               <span className="line-badge" lang="ja">{line.badge}</span>
               <div className="grow">
