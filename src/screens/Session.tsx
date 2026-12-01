@@ -64,6 +64,8 @@ export function Session({
   /** Posiciones de la cola ya penalizadas, para que parejas y conversaciones resten una sola vida. */
   const penalized = useRef(new Set<number>());
   const stats = useRef({ graded: 0, mistakes: 0, phrases: {} as Record<string, PhraseStat> });
+  /** Frases falladas en el ejercicio actual de parejas o conversación (se apuntan al terminarlo). */
+  const missed = useRef(new Set<string>());
   const startedAt = useRef(Date.now());
   const praise = useMemo(() => PRAISE[Math.floor(Math.random() * PRAISE.length)], [pos]);
   const challenge = !!onChallengeEnd;
@@ -123,9 +125,17 @@ export function Session({
     }
     const nextDone = new Set(done);
     if (self || status === 'correct') nextDone.add(item.origin);
-    // Las conversaciones y las parejas cuentan cada turno o pareja como una pregunta.
-    if (item.ex.type === 'conversation') stats.current.graded += item.ex.conversation.turns.filter((t) => 'me' in t).length;
-    if (item.ex.type === 'match') stats.current.graded += item.ex.pairs.length;
+    // Las conversaciones y las parejas cuentan cada turno o pareja como una pregunta, y
+    // cada frase como vista (y fallada, si se equivocó en ella) para el repaso.
+    const parts =
+      item.ex.type === 'conversation'
+        ? item.ex.conversation.turns.flatMap((t) => ('me' in t ? [t.me.phraseId] : []))
+        : item.ex.type === 'match'
+          ? item.ex.pairs.map((p) => p.phraseId)
+          : [];
+    stats.current.graded += parts.length;
+    for (const id of parts) notePhrase(id, !!id && missed.current.has(id));
+    missed.current.clear();
     setDone(nextDone);
     setValue(null);
     setPartial(0);
@@ -282,8 +292,9 @@ export function Session({
           locked={status !== 'answering'}
           value={value}
           onChange={setValue}
-          onMistake={() => {
+          onMistake={(ids) => {
             stats.current.mistakes++;
+            for (const id of ids) if (id) missed.current.add(id);
             penalize();
           }}
           onProgress={setPartial}

@@ -22,7 +22,8 @@ export interface ExerciseProps<T extends Exercise['type'] = Exercise['type']> {
   locked: boolean;
   value: unknown;
   onChange: (v: unknown) => void;
-  onMistake: () => void;
+  /** Un fallo dentro de un ejercicio que se corrige solo, con las frases que se confundieron. */
+  onMistake: (phraseIds: (string | undefined)[]) => void;
   /** Avance dentro de un ejercicio largo (0–1), para la barra de progreso. */
   onProgress?: (v: number) => void;
   /** «No puedo escuchar ahora»: pausa el audio y cambia la escucha por lectura. */
@@ -355,7 +356,8 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
       if (next.size === ex.pairs.length) onChange('done');
     } else {
       sfx.wrong();
-      onMistake();
+      // Se confundieron dos frases: cuenta como fallo de las dos.
+      onMistake([ex.pairs[selL].phraseId, ex.pairs[selR].phraseId]);
       setBad([selL, selR]);
       // Un fallo nuevo reinicia la marca roja; al salir del ejercicio no queda pendiente.
       clearTimeout(badTimer.current);
@@ -487,7 +489,7 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
       setStep((s) => s + 1);
     } else {
       sfx.wrong();
-      onMistake();
+      onMistake([turn.me.phraseId]);
       setWrong((w) => new Set(w).add(i));
       setHint(turn.me.hint ?? 'Esa respuesta no encaja aquí. Prueba otra.');
     }

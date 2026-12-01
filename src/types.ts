@@ -95,7 +95,7 @@ export type Exercise =
   /** Completa la palabra: falta una palabra con contenido (no una partícula). */
   | { type: 'word'; line: Line; blank: number; options: Token[]; phraseId?: string }
   /** `kana`: parejas kana–romaji (sin romaji debajo del kana, que daría la respuesta). */
-  | { type: 'match'; pairs: { jp: Line; es: string }[]; kana?: boolean }
+  | { type: 'match'; pairs: { jp: Line; es: string; phraseId?: string }[]; kana?: boolean }
   | { type: 'respond'; npc: Line; context?: string; options: Line[]; answer: number; phraseId?: string }
   | { type: 'conversation'; conversation: ResolvedConversation }
   /** Escribir la frase con el teclado: en kana, con kanji o en romaji (se convierte solo). */
@@ -120,7 +120,7 @@ export interface KanaChar {
 
 export type ResolvedTurn =
   | { npc: Line }
-  | { me: { options: Line[]; answer: number; hint?: string } };
+  | { me: { options: Line[]; answer: number; hint?: string; phraseId?: string } };
 
 export interface ResolvedConversation {
   scene: string;

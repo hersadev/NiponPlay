@@ -51,7 +51,7 @@ function pairs(chars: KanaChar[], rng: Rng): Exercise | null {
   const unique: KanaChar[] = [];
   for (const c of shuffle(chars, rng)) if (!unique.some((u) => u.ro === c.ro)) unique.push(c);
   if (unique.length < 3) return null;
-  return { type: 'match', kana: true, pairs: unique.slice(0, 5).map((c) => ({ jp: charLine(c), es: c.ro })) };
+  return { type: 'match', kana: true, pairs: unique.slice(0, 5).map((c) => ({ jp: charLine(c), es: c.ro, phraseId: kanaStatId(c.jp) })) };
 }
 
 /**

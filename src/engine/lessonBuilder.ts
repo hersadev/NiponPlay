@@ -171,7 +171,7 @@ function speak(p: Phrase, preferred: Phrase[], rng: Rng): Exercise {
 function match(items: Phrase[], rng: Rng): Exercise {
   const unique: Phrase[] = [];
   for (const p of items) if (!unique.some((u) => u.es === p.es || jpText(u) === jpText(p))) unique.push(p);
-  return { type: 'match', pairs: shuffle(unique, rng).slice(0, 5).map((p) => ({ jp: p, es: p.es })) };
+  return { type: 'match', pairs: shuffle(unique, rng).slice(0, 5).map((p) => ({ jp: p, es: p.es, phraseId: p.id })) };
 }
 
 export function resolveRespond(r: Respond, rng: Rng): Exercise {
@@ -195,7 +195,8 @@ export function resolveConversation(c: Conversation, rng: Rng): ResolvedConversa
       if ('npc' in t) return { npc: resolve(t.npc) };
       const answer = resolve(t.me.answer);
       const options = shuffle([answer, ...t.me.wrong.map(resolve)], rng);
-      return { me: { options, answer: options.indexOf(answer), hint: t.me.hint } };
+      const phraseId = typeof t.me.answer === 'string' ? t.me.answer : undefined;
+      return { me: { options, answer: options.indexOf(answer), hint: t.me.hint, phraseId } };
     }),
   };
 }
