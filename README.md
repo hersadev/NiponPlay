@@ -1,7 +1,11 @@
 # NiponPlay
 
-Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, rachas diarias y un
-cuaderno de sellos. Pensada para Android: se instala como app desde el navegador y funciona sin conexión.
+Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, historias ilustradas,
+rachas diarias y un cuaderno de sellos. Pensada para Android: se instala como app desde el navegador
+y funciona sin conexión.
+
+**19 líneas · 95 estaciones · 257 frases · 11 historias · 12 curiosidades**, más dos líneas para
+aprender a leer kana y otras dos con los kanji del JLPT N5 y N4.
 
 La ruta de aprendizaje es un plano de metro: cada unidad es una **línea** (A, B, C…) y cada lección
 una **estación** numerada (A01, A02…). La estética es japonesa: papel washi, tinta, bermellón e
@@ -74,8 +78,8 @@ Instalar datos de voz → Japonés**.
 ### Voces grabadas (opcional)
 
 En **Perfil → Ajustes → Voces grabadas** se puede cambiar a voces generadas con
-[VOICEVOX](https://voicevox.hiroshiba.jp/) y guardadas como MP3 en `public/audio/` (~800 audios,
-unos 8 MB). Con ellas el 🐢 baja la velocidad al 65 % sin cambiar el tono, y desde el perfil se
+[VOICEVOX](https://voicevox.hiroshiba.jp/) y guardadas como MP3 en `public/audio/` (~1300 audios,
+unos 13 MB). El índice de audios solo se descarga si se activan. Con ellas el 🐢 baja la velocidad al 65 % sin cambiar el tono, y desde el perfil se
 pueden descargar todas para usar la app sin conexión.
 
 | Voz | Quién la usa |
@@ -106,23 +110,40 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 ## Cómo se aprende
 
-11 unidades orientadas a situaciones, cada una con 4 lecciones y una **conversación** final:
+La ruta tiene **19 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
+**conversación** final, y una **guía** con la gramática justa (partículas, negación, invitaciones…)
+y los puntos del JLPT N5 que trabaja.
 
-| Unidad | Situación |
-|---|---|
-| あいさつ | Saludar, dar las gracias, despedirse |
-| じこしょうかい | Presentarse, profesión, sí / no |
-| しゅっしん | País, nacionalidad, idiomas, cumplidos |
-| カフェで | Pedir, preguntar el precio, pagar, comer |
-| みちを きく | Preguntar el camino, entender indicaciones |
-| すきな もの | Gustos, aficiones, invitar |
-| じかんと やくそく | La hora, quedar con alguien |
-| オタクの せかい | Manga, anime, compras en Akihabara, fotos a cosplayers |
-| ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
-| あやまる | Disculparse según la situación y responder a una disculpa |
-| けしき | Describir paisajes, estaciones y el tiempo |
+| Línea | | Situación |
+|---|---|---|
+| A | あいさつ | Saludar, dar las gracias, despedirse |
+| B | じこしょうかい | Presentarse, profesión, sí / no |
+| C | しゅっしん | País, nacionalidad, idiomas, cumplidos |
+| D | カフェで | Pedir, preguntar el precio, pagar, comer |
+| E | みちを きく | Preguntar el camino, entender indicaciones |
+| F | すきな もの | Gustos, aficiones, invitar |
+| G | じかんと やくそく | La hora, quedar con alguien |
+| H | オタクの せかい | Manga, anime, compras en Akihabara, fotos a cosplayers |
+| I | ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
+| J | あやまる | Disculparse según la situación y responder a una disculpa |
+| K | けしき | Describir paisajes, estaciones y el tiempo |
+| L | タメぐち | El japonés informal de los amigos, los mensajes y las series |
+| M | ふつうけい | Verbos en forma simple: diccionario, negativa en ない, pasado en た |
+| N | だいがくと バイト | Universidad, exámenes y un trabajo a tiempo parcial |
+| O | れんらくさき | Pasar el LINE, contestar mensajes, quedar por chat |
+| P | いざかや | Una noche en la taberna: pedir, brindar, pagar entre amigos |
+| Q | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
+| R | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
+| S | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
 
-Cada unidad tiene una **guía** con la gramática justa (partículas, negación, invitaciones…).
+### Saltar líneas con un examen
+
+Las estaciones se desbloquean de una en una, pero quien ya sabe algo no tiene que hacerlas todas.
+En la línea de la próxima estación hay un **examen**: 12 preguntas sobre sus frases, repartidas
+entre sus lecciones. Si no fallas más de 2, la línea queda hecha (sus estaciones salen como
+«Saltada»), se celebra como completada y sus frases entran en el repaso repartidas en los días
+siguientes; lo fallado vuelve al día siguiente. Se pueden saltar varias líneas seguidas, y las
+lecciones saltadas se pueden hacer cuando se quiera.
 
 ### La bienvenida: primero se prueba
 
@@ -166,6 +187,11 @@ Están en [src/data/kana.ts](src/data/kana.ts). La escucha de kana sueltos usa s
 
 ### Kanji
 
+Debajo de las de kana hay dos líneas de kanji: **字 (los 95 kanji del N5, 12 estaciones)** y
+**漢 (los 167 del N4, 17 estaciones, que se abre al terminar la del N5)**. Cada estación presenta
+unos kanji con su significado, sus lecturas y una palabra de ejemplo, y los practica (significado,
+buscar el kanji, leer palabras). Están en [src/data/kanjiLine.ts](src/data/kanjiLine.ts).
+
 En **Perfil → Ajustes → Mostrar kanji**, las palabras que suelen escribirse con kanji aparecen así
 (がくせい → 学生), con su lectura encima (**furigana**, que también se puede quitar). Es solo una forma
 de mostrar el texto: los ejercicios, los audios y la corrección siguen funcionando con el kana.
@@ -176,16 +202,38 @@ significado, la clave `kana#significado` tiene prioridad (`'ゆき#Yuki': ''` de
 
 ### Historias
 
-Al terminar cada línea se desbloquea una **historia** corta (11 en total): se lee y se escucha línea
-a línea, con voces distintas para cada personaje.
+Al terminar cada una de las líneas A a K se desbloquea una **historia** corta (11 en total), con su
+portada ilustrada: se lee y se escucha línea a línea, con voces distintas para cada personaje.
 
 - **Cada palabra se puede tocar** para oírla y ver su lectura y significado.
 - El botón **訳** muestra u oculta la traducción de todas las líneas.
 - **Decisiones** (選): eliges qué decir y la historia reacciona; no hay respuesta incorrecta.
 - **Preguntas de comprensión** (問): una respuesta correcta; los fallos bajan la precisión.
 
-Están en [src/data/stories.ts](src/data/stories.ts). Cada palabra lleva su significado con la
+La lista está en [src/data/stories.ts](src/data/stories.ts) y el texto de cada una en
+`src/data/stories/<id>.ts`, que se descarga al abrirla. Cada palabra lleva su significado con la
 notación `kana|romaji|significado` (con `_` como espacio): `おにぎり|onigiri|bola_de_arroz`.
+
+Las portadas son SVG de tinta y bermellón en [src/assets/covers/](src/assets/covers/), una por
+historia (240×100, con su propio fondo de papel, así que se ven igual en el tema oscuro). Mientras la
+historia está bloqueada, la portada sale en gris y difuminada.
+
+### Curiosidades
+
+En la pestaña **Historias → Curiosidades** hay 12 textos cortos sobre costumbres de Japón (sorber
+los fideos, el genkan, el número que se evita…), cada uno con cuatro palabras para practicar que
+después entran en el repaso. Están en [src/data/curiosities.ts](src/data/curiosities.ts).
+
+### Lo del día
+
+La portada cambia cada día: una **fiesta** si toca (Año Nuevo, 節分, 七夕, お盆, Nochevieja…), un
+**tema de temporada** del mes (花見 en primavera, 梅雨 en junio, 忘年会 en diciembre…) o una **frase
+del día** (expresiones como お疲れさまです y refranes como 七転び八起き), con su lectura, su audio y
+una nota de contexto. Avisa también de la próxima gran fiesta («Dentro de 30 días: 大晦日»).
+
+El contenido está en [src/data/daily.ts](src/data/daily.ts) y qué sale cada día, en
+[src/engine/daily.ts](src/engine/daily.ts). `npm run verify` comprueba que cada día del año tiene
+algo, que cada mes tiene contenido de temporada y que el romaji coincide con la lectura.
 
 ### Tipos de ejercicio
 
@@ -206,14 +254,15 @@ notación `kana|romaji|significado` (con `_` como espacio): `おにぎり|onigir
 | `write` | Escribir la frase con el teclado japonés o en romaji (se convierte solo a kana) |
 | `speak` | Decir la frase en voz alta (reconocimiento de voz; necesita conexión) |
 | `kanaIntro`, `kana` | Presentar caracteres y practicarlos: leer, buscar, escuchar y leer palabras |
+| `kanjiIntro`, `kanji` | Presentar kanji y practicarlos: significado, buscar el kanji y leer palabras |
 
 Al **escribir**, vale cualquier forma de cada palabra: kana, katakana, los kanji del curso, los
 números en cifras (3時) o tal como suena (こんにちわ). Para separar ん de una vocal en romaji, usa un
 espacio o un apóstrofo: `shashin o`, `kon'ya`. Al **hablar** se acepta si alguna de las
 transcripciones coincide o se parece mucho; tras dos intentos se puede seguir sin decirlo, y
 **«No puedo hablar ahora»** cambia los ejercicios de hablar por otros durante 60 minutos.
-Ninguno de los dos aparece en el desafío del omamori, para que un error del teclado o del
-micrófono no haga perderlo. Ambos se pueden desactivar en el perfil.
+Ninguno de los dos aparece en el desafío del omamori ni en el examen de línea, para que un error
+del teclado o del micrófono no haga perderlos. Ambos se pueden desactivar en el perfil.
 
 Los ejercicios se **generan** a partir de las frases de cada lección
 ([src/engine/lessonBuilder.ts](src/engine/lessonBuilder.ts)); solo los diálogos se escriben a mano.
@@ -222,11 +271,13 @@ Un fallo vuelve al final de la lección hasta acertarlo.
 Cada lección (también las de kana) empieza con **4 vidas** (♥ en la cabecera). Cada ejercicio
 fallado resta una; en parejas y conversaciones, una sola por ejercicio aunque haya varios errores.
 Al perder la cuarta, la lección se corta y hay que **empezarla desde el principio**, con
-ejercicios nuevos. El repaso y el desafío del omamori no tienen vidas.
+ejercicios nuevos. El repaso, el desafío del omamori y el examen de línea no tienen vidas.
 
 ### Progreso
 
-- **Puntos**: 10 por lección, 15 por conversación, 8 por repaso, +5 si no hay fallos.
+- **Puntos**: 10 por lección, 15 por conversación, 12 por historia, 8 por repaso o curiosidad y 20
+  por examen de línea aprobado; +5 si no hay fallos. Repetir una lección o historia más de dos veces
+  da la mitad.
 - **Rango**: los puntos suben de nivel, y cada nivel es un rango como en las artes marciales:
   de 10級 (*jukkyū*) a 1級 y después 初段 (*shodan*), 二段…
 - **Objetivo diario** configurable: 10, 20, 30 o 50 puntos.
@@ -237,12 +288,14 @@ ejercicios nuevos. El repaso y el desafío del omamori no tienen vidas.
   - Con el **desafío** (tocando el omamori de la cabecera): 10 preguntas seguidas sobre frases ya
     aprendidas; si aciertas todas, ganas uno. Solo se puede hacer **cuando no te queda ningún omamori**,
     como mucho se gana **uno cada 4 días**, y si fallas no se puede repetir hasta el día siguiente.
-- **Cuaderno de sellos**: 22 sellos, desde la primera lección hasta completar todas las líneas.
+- **Cuaderno de sellos**: 26 sellos, desde la primera lección hasta completar todas las líneas.
 - **Final de lección**: un billete (乗車券) con puntos, precisión y tiempo, sellado con 合格 o 満点.
   **Compartir billete** genera una imagen del billete y abre el menú de compartir del móvil con el
   enlace a la app; desde los 3 días de racha también se puede compartir la racha. En el ordenador
   descarga la imagen y copia el texto. Las imágenes se dibujan en [src/services/share.ts](src/services/share.ts).
-- **Repaso inteligente**: prioriza las frases con más fallos y las menos vistas.
+- **Repaso espaciado**: cada frase, kana, kanji o palabra aprendida vuelve cuando toca (1, 2, 4, 7,
+  15, 30 y 60 días si se acierta; al día siguiente si se falla), lo más atrasado primero. Si no hay
+  nada pendiente, el repaso extra prioriza lo que más se falla.
 
 Todo se guarda en el propio dispositivo (`localStorage`). Tras la primera lección se pide al navegador
 almacenamiento persistente, para que no lo borre si le falta espacio (se pide entonces y no en la
@@ -251,8 +304,15 @@ importar una copia en JSON para cambiar de móvil.
 
 ## Añadir contenido
 
-Las unidades están en [src/data/units/](src/data/units/). Una frase se escribe en notación compacta,
-con fichas separadas por espacios en formato `kana|romaji` y la puntuación suelta:
+Cada línea está en dos ficheros de [src/data/units/](src/data/units/):
+
+- `uN.ts`: el **esqueleto**, lo que se ve en la ruta (título, color, puntos del N5, lecciones con
+  los ids de sus frases, escena y personaje de la conversación).
+- `uN.text.ts`: el **texto**: las frases, las situaciones de diálogo de cada lección y los turnos de
+  la conversación.
+
+Su guía de gramática está en [src/data/guides/](src/data/guides/). Una frase se escribe en notación
+compacta, con fichas separadas por espacios en formato `kana|romaji` y la puntuación suelta:
 
 ```ts
 P('u2-iie', 'いいえ|iie 、 がくせい|gakusei じゃ|ja ありません|arimasen', 'No, no soy estudiante'),
@@ -266,21 +326,41 @@ npm run verify
 ```
 
 Comprueba ids, traducciones repetidas (que harían ambigua una pregunta), que ningún diálogo use una
-frase antes de enseñarla, genera cada lección con 40 semillas para asegurar que todas las preguntas
-tienen una única respuesta válida y simula el recorrido completo con rachas y logros. También
-comprueba que cada kanji se lee como su kana, que las palabras de las lecciones de kana solo usan
-caracteres ya aprendidos y que la corrección de lo escrito y lo hablado acepta y rechaza lo que debe.
+frase antes de enseñarla y que el texto de cada línea encaja con su esqueleto. Genera cada lección
+y cada examen con 40 semillas para asegurar que todas las preguntas tienen una única respuesta
+válida y simula el recorrido completo con rachas, logros y líneas saltadas. También comprueba que
+cada kanji se lee como su kana, que las palabras de las lecciones de kana solo usan caracteres ya
+aprendidos, que cada historia tiene portada y que la corrección de lo escrito y lo hablado acepta y
+rechaza lo que debe.
 
 ## Estructura
 
 ```
 src/
-├── data/          contenido: unidades, logros, notación de frases
-├── engine/        lógica pura: generador de ejercicios, kana, romaji, corrección, rachas, puntos
-├── services/      voz, reconocimiento de voz, sonidos, guardado, instalación y service worker
+├── data/          contenido: líneas (esqueleto y texto), guías, historias, kana, kanji, curiosidades, lo del día, logros
+├── engine/        lógica pura: generador de ejercicios, kana, romaji, corrección, repaso, rachas, puntos
+├── services/      voz, reconocimiento de voz, sonidos, guardado, compartir, instalación y service worker
 ├── state/         estado global y rutas (#/leccion/u1-l1…)
 ├── components/    ejercicios y piezas de interfaz
-└── screens/       ruta, lección, repaso, sellos, perfil, guía, bienvenida
+├── assets/covers/ portadas de las historias (SVG)
+└── screens/       ruta, lección, repaso, historias, sellos, perfil, guía, examen, bienvenida
 ```
+
+### Carga por partes
+
+Para que la primera carga sea rápida en un móvil modesto, el JS de arranque lleva solo lo necesario
+para pintar la ruta. Lo demás se descarga aparte cuando hace falta:
+
+- El **texto de las líneas** (`uN.text.ts`) se precarga en segundo plano nada más abrir la app, y
+  cualquier lección espera a tenerlo. Se carga entero porque una lección usa frases de otras líneas
+  como opciones incorrectas y el repaso las mezcla todas.
+- Cada **historia** al abrirla, cada **guía** al abrir la guía de su línea.
+- Pantallas que no son la ruta ni una lección (bienvenida, primeros pasos, perfil, vocabulario,
+  examen, desafío), lo del día, el dibujo de las imágenes para compartir y el índice de las voces
+  grabadas.
+
+El service worker guarda todos esos trozos tras la primera visita, así que sin conexión funciona
+igual. Si alguno no llega (sin conexión antes de tenerlo guardado), se muestra un aviso en su
+sitio en lugar de romper la app.
 
 React + TypeScript + Vite, sin más dependencias en producción.
