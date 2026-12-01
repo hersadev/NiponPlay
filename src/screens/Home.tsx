@@ -14,6 +14,7 @@ import { cleanName, greeting, NAME_MAX } from '../engine/cheer';
 import { dayKey } from '../engine/dates';
 import type { Lesson } from '../types';
 import { useInstallPrompt } from '../services/install';
+import { readLocal, writeLocal } from '../services/storage';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 
@@ -31,7 +32,7 @@ export function Home() {
   const [open, setOpen] = useState<{ lesson: Lesson; code: string } | null>(null);
   const currentRef = useRef<HTMLDivElement>(null);
   const install = useInstallPrompt();
-  const [hideInstall, setHideInstall] = useState(() => localStorage.getItem('niponplay:hide-install') === '1');
+  const [hideInstall, setHideInstall] = useState(() => readLocal('niponplay:hide-install') === '1');
 
   const currentIdx = LESSONS.findIndex((l) => !progress.completed[l.id]);
   const current = currentIdx >= 0 ? LESSONS[currentIdx] : null;
@@ -112,7 +113,7 @@ export function Home() {
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => {
-                localStorage.setItem('niponplay:hide-install', '1');
+                writeLocal('niponplay:hide-install', '1');
                 setHideInstall(true);
               }}
             >

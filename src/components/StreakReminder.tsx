@@ -3,6 +3,7 @@ import { LESSONS, learnedPhrases } from '../data';
 import { dayKey } from '../engine/dates';
 import { reminderText, streakAtRisk } from '../engine/reminder';
 import type { StreakState } from '../engine/streak';
+import { readLocal, writeLocal } from '../services/storage';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 
@@ -10,13 +11,13 @@ const HIDDEN_KEY = 'niponplay:reminder-hidden';
 
 /** El aviso se ve ahora: hay racha en juego y no se ha ocultado hoy. */
 export const reminderShown = (streak: StreakState, now = new Date()) =>
-  !!streakAtRisk(streak, now) && localStorage.getItem(HIDDEN_KEY) !== dayKey(now);
+  !!streakAtRisk(streak, now) && readLocal(HIDDEN_KEY) !== dayKey(now);
 
 /** Aviso en la pantalla principal cuando hoy aún no se ha practicado y hay racha en juego. */
 export function StreakReminder() {
   const { progress } = useStore();
   const [now, setNow] = useState(() => new Date());
-  const [hiddenOn, setHiddenOn] = useState(() => localStorage.getItem(HIDDEN_KEY));
+  const [hiddenOn, setHiddenOn] = useState(() => readLocal(HIDDEN_KEY));
 
   // Si la app se queda abierta, la cuenta atrás y el cambio de día se actualizan solos.
   useEffect(() => {
@@ -63,7 +64,7 @@ export function StreakReminder() {
         aria-label="Ocultar hasta mañana"
         title="Ocultar hasta mañana"
         onClick={() => {
-          localStorage.setItem(HIDDEN_KEY, today);
+          writeLocal(HIDDEN_KEY, today);
           setHiddenOn(today);
         }}
       >

@@ -2,6 +2,28 @@ import { migrate, type Progress } from '../engine/progress';
 
 const KEY = 'niponplay:v1';
 
+/**
+ * Lee una preferencia pequeña. Si el navegador bloquea el almacenamiento (cookies
+ * bloqueadas, algunos navegadores dentro de apps), localStorage lanza un error:
+ * se trata como si no hubiera nada guardado.
+ */
+export function readLocal(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda una preferencia pequeña; si no se puede, solo dura mientras la app siga abierta. */
+export function writeLocal(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* almacenamiento lleno o bloqueado */
+  }
+}
+
 export function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(KEY);
