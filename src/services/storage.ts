@@ -3,6 +3,19 @@ import { migrate, type Progress } from '../engine/progress';
 const KEY = 'niponplay:v1';
 
 /**
+ * Avisa cuando otra pestaña de la app guarda el progreso, con el progreso que ha guardado.
+ * (El evento `storage` solo llega a las demás pestañas, nunca a la que escribe.)
+ */
+export function watchOtherTabs(onChange: (p: Progress) => void): () => void {
+  const on = (e: StorageEvent) => {
+    // key null: se ha borrado todo el almacenamiento.
+    if (e.storageArea === localStorage && (e.key === KEY || e.key === null)) onChange(loadProgress());
+  };
+  window.addEventListener('storage', on);
+  return () => window.removeEventListener('storage', on);
+}
+
+/**
  * Lee una preferencia pequeña. Si el navegador bloquea el almacenamiento (cookies
  * bloqueadas, algunos navegadores dentro de apps), localStorage lanza un error:
  * se trata como si no hubiera nada guardado.

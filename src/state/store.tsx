@@ -4,7 +4,7 @@ import { dayKey } from '../engine/dates';
 import { configureFeedback } from '../services/feedback';
 import { configureSpeech } from '../services/speech';
 import { applyTheme, watchSystemTheme } from '../services/theme';
-import { loadProgress, requestPersistence, saveProgress } from '../services/storage';
+import { loadProgress, requestPersistence, saveProgress, watchOtherTabs } from '../services/storage';
 
 export interface Notice {
   emoji: string;
@@ -45,10 +45,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return null;
   });
 
+  // Progreso que acaba de llegar de otra pestaña: ya está guardado, no se vuelve a escribir.
+  const external = useRef<Progress | null>(null);
   useEffect(() => {
     ref.current = progress;
-    saveProgress(progress);
+    if (progress !== external.current) saveProgress(progress);
   }, [progress]);
+
+  // Con la app abierta en dos pestañas, cada una adopta lo que guarda la otra; si no, la
+  // última en guardar borraría lo que hizo la primera.
+  useEffect(
+    () =>
+      watchOtherTabs((p) => {
+        external.current = p;
+        ref.current = p;
+        setProgress(p);
+      }),
+    [],
+  );
 
   // Reloj para que la pausa de audio termine sola aunque la app siga abierta.
   const [now, setNow] = useState(() => Date.now());
