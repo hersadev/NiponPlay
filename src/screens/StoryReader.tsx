@@ -37,6 +37,19 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
   const mistakes = useRef(0);
   const startedAt = useRef(Date.now());
   const endRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLElement>(null);
+
+  /**
+   * Baja hasta lo último que ha salido. La barra de abajo es fija y tapa el final de la
+   * pantalla, así que se deja a la vista por encima de ella (scrollIntoView no la tiene en cuenta).
+   */
+  const scrollToEnd = () => {
+    const end = endRef.current;
+    if (!end) return;
+    const covered = (footRef.current?.offsetHeight ?? 0) + 12;
+    const top = window.scrollY + end.getBoundingClientRect().bottom - (window.innerHeight - covered);
+    if (top > window.scrollY + 1) window.scrollTo({ top, behavior: 'smooth' });
+  };
 
   /** Orden barajado de las opciones de cada pregunta (la correcta es la 0 en los datos). */
   const order = useMemo(() => steps.map((st) => (st.kind === 'question' ? shuffle(st.options.map((_, i) => i)) : [])), [steps]);
@@ -52,7 +65,7 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
     if (step.kind === 'line') void speakLine(step.line, { voice: voiceOf(step.who) });
     const next = steps[pos + 1];
     if (next?.kind === 'line') preload(next.line, voiceOf(next.who));
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    scrollToEnd();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos]);
 
@@ -70,7 +83,7 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
       mistakes.current++;
       setQuestions({ ...questions, [i]: { ...q, wrong: [...q.wrong, opt] } });
     }
-    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
+    setTimeout(scrollToEnd, 50);
   };
 
   const choose = (i: number, opt: number) => {
@@ -81,7 +94,7 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
     setChoices({ ...choices, [i]: opt });
     const o = st.options[opt];
     void speakLine(o.say, { voice: voiceOf('alex') }).then(() => speakLine(o.reply.line, { voice: voiceOf(o.reply.who) }));
-    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
+    setTimeout(scrollToEnd, 50);
   };
 
   const next = () => {
@@ -260,7 +273,7 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
         </div>
       )}
 
-      <footer className="session-foot">
+      <footer className="session-foot" ref={footRef}>
         <button type="button" className="btn btn-ink btn-block" disabled={!stepDone} onClick={next}>
           {!stepDone ? (step.kind === 'question' ? 'Responde para seguir' : 'Elige qué decir') : isLast ? 'Terminar la historia' : 'Seguir'}
         </button>
