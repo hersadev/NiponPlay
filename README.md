@@ -112,9 +112,16 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 Cada unidad tiene una **guía** con la gramática justa (partículas, negación, invitaciones…).
 
+### La bienvenida: primero se prueba
+
+Lo primero que ve alguien nuevo es la portada con **«Probar mi primera lección»**: la lección A01 de
+verdad (unos 2 minutos, sin vidas), antes de rellenar nada. Cuenta como hecha y termina con su
+billete. Después solo se pregunta el nombre, el ritmo diario y se comprueba la voz, y se empieza con
+romaji, como quien no sabe nada. Quien ya sabe algo toca **«Ya sé algo de japonés»** y elige su nivel.
+
 ### Primeros pasos (para quien empieza de cero)
 
-En la bienvenida se pregunta **cuánto japonés sabes** y se ajusta la forma de mostrarlo:
+Por el camino de «Ya sé algo de japonés» se pregunta **cuánto japonés sabes** y se ajusta la forma de mostrarlo:
 
 | Respuesta | Romaji | Kanji |
 |---|---|---|
