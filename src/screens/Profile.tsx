@@ -10,8 +10,8 @@ import { GOALS, initialProgress, reconcileOnOpen, type Progress, type Settings }
 import { practicedToday } from '../engine/streak';
 import { MAX_FREEZES, visibleStreak } from '../engine/streak';
 import { levelOf, levelProgress, rankOf } from '../engine/xp';
-import { isStandalone, useInstallPrompt } from '../services/install';
-import { importProgress } from '../services/storage';
+import { isStandalone, storageAtRisk, useInstallPrompt } from '../services/install';
+import { importProgress, isPersisted } from '../services/storage';
 import { lastBackupLabel } from '../engine/backup';
 import { cachedClips, downloadClips } from '../services/audioCache';
 import { navigate } from '../state/router';
@@ -36,6 +36,12 @@ export function Profile() {
   useEffect(() => {
     if (recorded) void cachedClips().then(setOffline);
   }, [recorded]);
+
+  /** Si el navegador se ha comprometido a no borrar el progreso (null mientras se mira). */
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  useEffect(() => {
+    void isPersisted().then(setPersisted);
+  }, []);
 
   /** Descarga los audios que falten para usarlos sin conexión. */
   const downloadAudio = async () => {
@@ -245,6 +251,14 @@ export function Profile() {
           Tu progreso se guarda solo en este dispositivo. Haz una copia de vez en cuando y guárdala fuera del móvil (en la nube o en el correo).
           Última copia: <b>{lastBackupLabel(progress)}</b>.
         </p>
+        {storageAtRisk() ? (
+          <p className="small danger-text">
+            En Safari, las webs que no abres en 7 días pierden sus datos. Añade NiponPlay a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio»)
+            para que tu progreso no se borre.
+          </p>
+        ) : persisted ? (
+          <p className="muted small">✓ Este navegador no borrará tu progreso aunque le falte espacio.</p>
+        ) : null}
         <div className="row">
           <button type="button" className="btn btn-secondary grow" onClick={backupNow}>Exportar copia</button>
           <button type="button" className="btn btn-secondary grow" onClick={() => fileRef.current?.click()}>Importar copia</button>

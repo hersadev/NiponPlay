@@ -191,6 +191,10 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .backup-reminder .row { gap: 8px; }
 .install-banner p { margin: 0; font-size: 0.9rem; }
 .install-banner .row { margin: 0; }
+.ios-install strong { font-size: 0.95rem; }
+.ios-install ol { margin: 0; padding-left: 20px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 4px; }
+.ios-install .small { margin: 0; }
+.ios-share-icon { vertical-align: -3px; margin: 0 2px; color: var(--ai); }
 
 /* Saludo y nombre */
 .greeting { display: flex; align-items: baseline; gap: 10px; margin: 2px 2px 12px; font-size: 1.05rem; }

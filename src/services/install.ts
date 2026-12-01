@@ -43,6 +43,29 @@ export function useInstallPrompt(): (() => Promise<void>) | null {
   };
 }
 
+/** iPhone o iPad (el iPad con iPadOS se presenta como un Mac, pero con pantalla táctil). */
+export const isIos = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** Navegadores dentro de otras apps (Instagram, Facebook, TikTok…): no dejan instalar la web. */
+export const isInAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(navigator.userAgent);
+
+/**
+ * En iOS no existe `beforeinstallprompt`: la web se instala a mano desde el menú Compartir.
+ * Devuelve qué explicar: cómo añadirla a la pantalla de inicio, que se abra en Safari
+ * (desde el navegador de otra app no se puede) o nada si no es iOS o ya está instalada.
+ */
+export function iosInstallHint(): 'share' | 'open-safari' | null {
+  if (!isIos() || isStandalone()) return null;
+  return isInAppBrowser() ? 'open-safari' : 'share';
+}
+
+/**
+ * Safari borra lo que guardan las webs que no se abren en 7 días (salvo si están
+ * instaladas en la pantalla de inicio): ahí el progreso corre más peligro.
+ */
+export const storageAtRisk = () => isIos() && !isStandalone();
+
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
   window.addEventListener('load', () => {

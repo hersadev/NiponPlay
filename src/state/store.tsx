@@ -90,8 +90,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return theme === 'auto' ? watchSystemTheme(() => applyTheme('auto')) : undefined;
   }, [theme]);
 
+  // El almacenamiento persistente se pide cuando ya hay algo que perder, no en la primera
+  // visita: en Firefox sale un aviso de permisos y sería lo primero que se viera.
+  const hasProgress = Object.keys(progress.completed).length > 0;
   useEffect(() => {
-    void requestPersistence();
+    if (hasProgress) void requestPersistence();
+  }, [hasProgress]);
+
+  useEffect(() => {
     // Si la app se queda abierta de un día para otro, la racha se revisa al volver.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;

@@ -32,6 +32,17 @@ La app es una PWA: no pasa por Google Play.
 2. Toca **Instalar** en el aviso de la app, o en el menú ⋮ → **Instalar aplicación**.
 3. Aparece en el cajón de apps con su icono y se abre a pantalla completa.
 
+### Instalar en iPhone o iPad
+
+En iOS no hay aviso de instalación: en la pantalla principal se explica cómo hacerlo.
+
+1. Abre la web en **Safari** (desde el navegador de Instagram, TikTok… no se puede: la app avisa).
+2. Toca **Compartir** y elige **«Añadir a pantalla de inicio»**.
+
+Conviene instalarla: Safari **borra los datos de las webs que no se abren en 7 días**, y con ellos el
+progreso. Instalada no los borra. Mientras no lo esté, el aviso de copia de seguridad sale a los 3 días
+en vez de a los 10, y el perfil lo recuerda.
+
 Tras la primera visita todo queda en caché y funciona sin conexión. Cada vez que se publica una
 versión nueva, la app se actualiza sola al abrirla con conexión.
 
@@ -230,7 +241,9 @@ ejercicios nuevos. El repaso y el desafío del omamori no tienen vidas.
 - **Final de lección**: un billete (乗車券) con puntos, precisión y tiempo, sellado con 合格 o 満点.
 - **Repaso inteligente**: prioriza las frases con más fallos y las menos vistas.
 
-Todo se guarda en el propio dispositivo (`localStorage`). Desde el perfil se puede exportar e
+Todo se guarda en el propio dispositivo (`localStorage`). Tras la primera lección se pide al navegador
+almacenamiento persistente, para que no lo borre si le falta espacio (se pide entonces y no en la
+primera visita porque Firefox lo pregunta con un aviso). Desde el perfil se puede exportar e
 importar una copia en JSON para cambiar de móvil.
 
 ## Añadir contenido

@@ -15,7 +15,7 @@ import { LESSON_UNIT, LESSONS, lineLetter, UNITS } from '../data';
 import { cleanName, greeting, NAME_MAX } from '../engine/cheer';
 import { dayKey } from '../engine/dates';
 import type { Lesson } from '../types';
-import { useInstallPrompt } from '../services/install';
+import { iosInstallHint, useInstallPrompt } from '../services/install';
 import { readLocal, writeLocal } from '../services/storage';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
@@ -127,6 +127,8 @@ export function Home() {
         </div>
       )}
 
+      <IosInstallBanner />
+
       <SideWidgets />
       </aside>
 
@@ -218,6 +220,63 @@ export function Home() {
           </button>
         </Sheet>
       )}
+    </div>
+  );
+}
+
+/** Icono de Compartir de iOS (cuadrado con flecha hacia arriba), para reconocerlo en Safari. */
+function IosShareIcon() {
+  return (
+    <svg viewBox="0 0 20 24" width="15" height="18" aria-hidden="true" className="ios-share-icon">
+      <path d="M10 2v13M5.5 6.5 10 2l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6.5 10H4.5a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4.5 22h11a1.5 1.5 0 0 0 1.5-1.5v-9a1.5 1.5 0 0 0-1.5-1.5h-2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * En iPhone y iPad no hay aviso de instalación del navegador: se explica a mano. Instalada,
+ * además, Safari no borra el progreso a los 7 días sin abrirla.
+ */
+function IosInstallBanner() {
+  const [hidden, setHidden] = useState(() => readLocal('niponplay:hide-ios-install') === '1');
+  const hint = iosInstallHint();
+  if (!hint || hidden) return null;
+  return (
+    <div className="install-banner ios-install">
+      {hint === 'share' ? (
+        <>
+          <strong>Instala NiponPlay en tu iPhone</strong>
+          <ol>
+            <li>
+              Toca <b>Compartir</b> <IosShareIcon /> en la barra de Safari.
+            </li>
+            <li>
+              Elige <b>«Añadir a pantalla de inicio»</b>.
+            </li>
+          </ol>
+          <p className="muted small">Se abrirá como una app, funcionará sin conexión y Safari no borrará tu progreso aunque pases días sin abrirla.</p>
+        </>
+      ) : (
+        <>
+          <strong>Ábrela en Safari para instalarla</strong>
+          <p className="muted small">
+            Estás en el navegador de otra app, que no deja instalarla y puede perder tu progreso. Toca el menú <b>···</b> y elige <b>«Abrir en Safari»</b>.
+          </p>
+        </>
+      )}
+      <div className="row">
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={() => {
+            writeLocal('niponplay:hide-ios-install', '1');
+            setHidden(true);
+          }}
+        >
+          Entendido
+        </button>
+      </div>
     </div>
   );
 }

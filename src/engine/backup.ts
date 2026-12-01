@@ -7,6 +7,8 @@ import type { Progress } from './progress';
 
 /** Días sin copia a partir de los que se avisa. */
 export const BACKUP_EVERY_DAYS = 10;
+/** En Safari sin instalar (que borra los datos de las webs que no se abren en 7 días), antes. */
+export const BACKUP_EVERY_DAYS_AT_RISK = 3;
 /** Días que se esconde el aviso al tocar «Ahora no». */
 export const BACKUP_SNOOZE_DAYS = 3;
 
@@ -30,11 +32,11 @@ function firstDay(p: Pick<Progress, 'completed'>): string | null {
 }
 
 /** Si toca recordar la copia, cuántos días lleva sin ella; si no, null. */
-export function backupDue(p: Pick<Progress, 'completed' | 'lastBackupAt'>, now = new Date()): BackupDue | null {
+export function backupDue(p: Pick<Progress, 'completed' | 'lastBackupAt'>, now = new Date(), every = BACKUP_EVERY_DAYS): BackupDue | null {
   const since = p.lastBackupAt ? dayKey(new Date(p.lastBackupAt)) : firstDay(p);
   if (!since) return null;
   const days = diffDays(since, dayKey(now));
-  return days >= BACKUP_EVERY_DAYS ? { days, never: !p.lastBackupAt } : null;
+  return days >= every ? { days, never: !p.lastBackupAt } : null;
 }
 
 /** «hoy», «ayer», «hace 5 días» o «nunca», para la última copia. */

@@ -54,12 +54,25 @@ export function saveProgress(p: Progress) {
   }
 }
 
-/** Pide al navegador que no borre los datos aunque falte espacio. */
-export async function requestPersistence() {
+/** Si el navegador ya se ha comprometido a no borrar los datos de la app. */
+export async function isPersisted(): Promise<boolean> {
   try {
-    await navigator.storage?.persist?.();
+    return (await navigator.storage?.persisted?.()) ?? false;
   } catch {
-    /* no disponible */
+    return false;
+  }
+}
+
+/**
+ * Pide al navegador que no borre los datos aunque falte espacio. Solo se pide si aún no
+ * lo ha concedido: Firefox lo pregunta con un aviso, y no hay que repetirlo en cada arranque.
+ */
+export async function requestPersistence(): Promise<boolean> {
+  try {
+    if (await isPersisted()) return true;
+    return (await navigator.storage?.persist?.()) ?? false;
+  } catch {
+    return false;
   }
 }
 
