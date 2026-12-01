@@ -24,7 +24,7 @@ import { StoryReader } from './screens/StoryReader';
 import { CuriosityReader } from './screens/Curiosity';
 import { curiosityById } from './data/curiosities';
 import { buildKanjiLesson } from './engine/kanjiBuilder';
-import { KANJI_LINE, kanjiLessonById, kanjiUnlocked } from './data/kanjiLine';
+import { KANJI_LINE_OF, kanjiLessonById, kanjiUnlocked } from './data/kanjiLine';
 import { STORIES } from './data/stories';
 
 export function App() {
@@ -131,8 +131,8 @@ function KanjiRoute({ id }: { id: string }) {
       exercises={exercises}
       kind="learn"
       lessonId={id}
-      color={KANJI_LINE.color}
-      title={`Kanji · ${lesson.title}`}
+      color={KANJI_LINE_OF[id].color}
+      title={`${KANJI_LINE_OF[id].title} · ${lesson.title}`}
       onExit={() => goBack('/')}
       onRestart={() => setAttempt((a) => a + 1)}
     />

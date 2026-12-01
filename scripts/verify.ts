@@ -29,7 +29,7 @@ import { importProgress } from '../src/services/storage';
 import { KANJI, kanjiOf, readingOf, rubyParts } from '../src/data/kanji';
 import { KANA_LESSONS, KANA_LINES, kanaWordsUpTo } from '../src/data/kana';
 import { buildKanaLesson } from '../src/engine/kanaBuilder';
-import { isKanji, KANJI_LESSONS } from '../src/data/kanjiLine';
+import { isKanji, KANJI_LESSONS, KANJI_LINE_OF, KANJI_LINES, kanjiUnlocked } from '../src/data/kanjiLine';
 import { buildKanjiLesson } from '../src/engine/kanjiBuilder';
 import { CURIOSITIES } from '../src/data/curiosities';
 import { buildCuriosityPractice } from '../src/engine/curiosityBuilder';
@@ -150,6 +150,14 @@ for (const st of STORIES) {
 console.log('• Audios');
 const manifest = existsSync('src/data/audio-manifest.json') ? (JSON.parse(readFileSync('src/data/audio-manifest.json', 'utf8')) as Record<string, string>) : {};
 const missing = collectUtterances().filter((u) => !manifest[u.key] || !existsSync(`public/audio/${manifest[u.key]}.mp3`));
+// Alex, el protagonista, tiene que sonar con las dos voces (se elige en el perfil).
+{
+  const keys = new Set(collectUtterances().map((u) => u.key));
+  for (const st of STORIES)
+    for (const step of st.steps)
+      if (step.kind === 'line' && step.who === 'alex')
+        check(['f', 'm'].every((v) => keys.has(`${v}:${jpText(step.line)}`)), `${st.id}: falta una voz de Alex para «${jpText(step.line)}»`);
+}
 check(missing.length === 0, `faltan ${missing.length} audios (p. ej. «${missing[0]?.text}»): arranca VOICEVOX y ejecuta npm run audio`);
 
 // ---------- 1d. Kanji ----------
@@ -239,6 +247,18 @@ console.log('• Kanji del N5');
       check(!wordJp.has(w.jp), `${lesson.id}: la palabra «${w.jp}» está repetida en la línea`);
       wordJp.add(w.jp);
     }
+  }
+}
+
+// ---------- 1e2b. Romaji sin macrones ----------
+// El curso escribe las vocales largas como se teclean (ou, uu): sin ō ni ū en ningún texto.
+{
+  const { readdirSync, statSync } = await import('node:fs');
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((f) => (statSync(`${dir}/${f}`).isDirectory() ? walk(`${dir}/${f}`) : /\.(ts|tsx)$/.test(f) ? [`${dir}/${f}`] : []));
+  for (const file of walk('src')) {
+    const bad = /[āīūēō]/i.exec(readFileSync(file, 'utf8'));
+    check(!bad, `romaji: ${file} usa «${bad?.[0]}»; escribe las vocales largas como ou / uu`);
   }
 }
 
@@ -615,10 +635,13 @@ for (const l of LESSONS) {
   for (const l of KANJI_LESSONS) {
     const r = applySession(k, { kind: 'learn', lessonId: l.id, graded: 5, mistakes: 0, phrases: {}, finishedAt: new Date() });
     check(r.summary.kana, `${l.id}: debe contar como lección de lectura`);
-    check(r.summary.milestones.some((m) => m.kind === 'kanjiLine') === (l === KANJI_LESSONS.at(-1)), `${l.id}: hito de kanji mal puesto`);
+    const line = KANJI_LINE_OF[l.id];
+    check(kanjiUnlocked(l.id, k.completed), `${l.id}: debería estar abierta al llegar a ella`);
+    check(r.summary.milestones.some((m) => m.kind === 'kanjiLine' && m.id === line.id) === (l === line.lessons.at(-1)), `${l.id}: hito de ${line.title} mal puesto`);
     k = r.progress;
   }
-  check(k.achievements['kanji'], 'el sello de kanji no se desbloquea');
+  check(k.achievements['kanji'] && k.achievements['kanji-n4'], 'los sellos de kanji no se desbloquean');
+  check(!kanjiUnlocked(KANJI_LINES[1].lessons[0].id, {}), 'la línea del N4 no debe abrirse sin terminar la del N5');
   for (const c of CURIOSITIES) k = applySession(k, { kind: 'curiosity', lessonId: c.id, graded: 8, mistakes: 0, phrases: {}, finishedAt: new Date() }).progress;
   check(k.achievements['curioso'] && k.achievements['japonologo'], 'los sellos de curiosidades no se desbloquean');
   check(!LESSONS.some((l) => k.completed[l.id]), 'kanji y curiosidades no deben completar lecciones de la ruta');

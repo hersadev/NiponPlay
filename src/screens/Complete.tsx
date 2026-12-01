@@ -4,7 +4,7 @@ import { Hanko, OmamoriIcon } from '../components/ui';
 import { lineLetter, UNITS } from '../data';
 import { achievementById } from '../data/achievements';
 import { KANA_LINES } from '../data/kana';
-import { KANJI_LINE } from '../data/kanjiLine';
+import { KANJI_LINES } from '../data/kanjiLine';
 import { personalize, sessionCheer, streakCheer } from '../engine/cheer';
 import type { Milestone, SessionResult, SessionSummary } from '../engine/progress';
 import { FULL_XP_TIMES, rankOf } from '../engine/xp';
@@ -91,7 +91,7 @@ export function Complete({
                 </>
               ) : (
                 <>
-                  <b lang="ja">合格</b> (gōkaku): superada.
+                  <b lang="ja">合格</b> (goukaku): superada.
                 </>
               )}
             </p>
@@ -206,28 +206,32 @@ function MilestoneView({ milestone: m, name }: { milestone: Milestone; name: str
       </div>
     );
   }
-  if (m.kind === 'kanjiLine')
+  if (m.kind === 'kanjiLine') {
+    const line = KANJI_LINES.find((k) => k.id === m.id)!;
+    const next = KANJI_LINES[KANJI_LINES.indexOf(line) + 1];
     return (
-      <div className="milestone" style={unitVars(KANJI_LINE.color)}>
+      <div className="milestone" style={unitVars(line.color)}>
         <span className="milestone-badge hanko-in" lang="ja">
-          {KANJI_LINE.badge}
+          {line.badge}
         </span>
         <small className="milestone-kicker" lang="ja">
-          {KANJI_LINE.titleJp} · 完成
+          {line.titleJp} · 完成
         </small>
-        <h1>{personalize('¡Kanji del N5 completados{n}!', name)}</h1>
+        <h1>{personalize(`¡${line.title} completados{n}!`, name)}</h1>
         <p className="muted">
-          Ya reconoces los kanji del JLPT N5: su significado y cómo se leen en las palabras más comunes. Activa «Mostrar kanji» en tu perfil para verlos en las lecciones.
+          Ya reconoces estos kanji: su significado y cómo se leen en las palabras más comunes. Activa «Mostrar kanji» en tu perfil para verlos en las lecciones.
         </p>
+        {next && <p className="note-line">Se abre la línea {next.badge}: {next.title}.</p>}
       </div>
     );
+  }
   if (m.kind === 'route')
     return (
       <div className="milestone">
         <Hanko text="完走" size={110} animate />
         <h1>{personalize('¡Has recorrido todas las líneas{n}!', name)}</h1>
         <p className="muted">
-          <b lang="ja">おめでとう</b> (omedetō): ¡enhorabuena! Has completado la ruta entera. Sigue repasando y leyendo historias para no oxidarte.
+          <b lang="ja">おめでとう</b> (omedetou): ¡enhorabuena! Has completado la ruta entera. Sigue repasando y leyendo historias para no oxidarte.
         </p>
       </div>
     );

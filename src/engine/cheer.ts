@@ -29,7 +29,7 @@ const POOLS: Record<CheerEvent, Cheer[]> = {
   learn: [
     { jp: 'よくできました', ro: 'yoku dekimashita', es: '¡Bien hecho{n}! Una estación más en tu viaje.' },
     { jp: 'いいね', ro: 'ii ne', es: '¡Así se hace{n}! Cada frase nueva te acerca a conversar de verdad.' },
-    { jp: 'その調子', ro: 'sono chōshi', es: '¡Sigue así{n}! Ya le vas cogiendo el ritmo.' },
+    { jp: 'その調子', ro: 'sono choushi', es: '¡Sigue así{n}! Ya le vas cogiendo el ritmo.' },
     { jp: '一歩ずつ', ro: 'ippo zutsu', es: 'Paso a paso{n}. Hoy sabes más japonés que ayer.' },
     { es: 'Poco a poco{n}, el japonés va sonando cada vez más tuyo.' },
   ],
@@ -37,11 +37,11 @@ const POOLS: Record<CheerEvent, Cheer[]> = {
     { jp: '読める！', ro: 'yomeru!', es: '¡Ya puedes leer un poco más{n}!' },
     { jp: 'いいね', ro: 'ii ne', es: '¡Caracteres nuevos en el bolsillo{n}!' },
     { es: 'Con cada carácter que aprendes{n}, el japonés escrito es un poco menos misterioso.' },
-    { jp: 'その調子', ro: 'sono chōshi', es: '¡Sigue así{n}! Pronto leerás sin ayuda del romaji.' },
+    { jp: 'その調子', ro: 'sono choushi', es: '¡Sigue así{n}! Pronto leerás sin ayuda del romaji.' },
   ],
   conversation: [
     { jp: '話せたね', ro: 'hanaseta ne', es: '¡Has mantenido una conversación en japonés{n}!' },
-    { jp: '上手', ro: 'jōzu', es: '¡Qué bien te defiendes{n}! Esa charla la has llevado tú.' },
+    { jp: '上手', ro: 'jouzu', es: '¡Qué bien te defiendes{n}! Esa charla la has llevado tú.' },
     { jp: 'すごい', ro: 'sugoi', es: 'Ya no solo repites frases{n}: conversas.' },
     { es: 'Así se prepara quien va a hablar con gente de verdad{n}. ¡Muy bien!' },
   ],
@@ -52,7 +52,7 @@ const POOLS: Record<CheerEvent, Cheer[]> = {
   ],
   curiosity: [
     { jp: 'なるほど', ro: 'naruhodo', es: 'Ahora ya lo sabes{n}: una curiosidad más y unas palabras nuevas.' },
-    { jp: 'へえ', ro: 'hē', es: '¡Japón ya te sorprende un poco menos{n}!' },
+    { jp: 'へえ', ro: 'hee', es: '¡Japón ya te sorprende un poco menos{n}!' },
     { es: 'Cultura y vocabulario en el mismo viaje{n}. ¡Muy bien!' },
   ],
   story: [
@@ -100,7 +100,7 @@ export function greeting(name: string, now = new Date()): { jp: string; ro: stri
   const h = now.getHours();
   const base =
     h >= 5 && h < 12
-      ? { jp: 'おはよう', ro: 'ohayō', es: 'Buenos días' }
+      ? { jp: 'おはよう', ro: 'ohayou', es: 'Buenos días' }
       : h >= 12 && h < 20
         ? { jp: 'こんにちは', ro: 'konnichiwa', es: 'Buenas tardes' }
         : { jp: 'こんばんは', ro: 'konbanwa', es: 'Buenas noches' };

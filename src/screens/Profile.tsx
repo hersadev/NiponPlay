@@ -146,7 +146,12 @@ export function Profile() {
         )}
         <Toggle label="Ejercicios de escribir" detail="Escribir frases con el teclado japonés o en romaji" checked={progress.settings.writing} onChange={(v) => setSetting('writing', v)} />
         {recognitionSupported() && (
-          <Toggle label="Ejercicios de hablar" detail="Decir frases en voz alta (usa el micrófono y necesita conexión)" checked={progress.settings.speaking} onChange={(v) => setSetting('speaking', v)} />
+          <Toggle
+            label="Ejercicios de hablar"
+            detail="Decir frases en voz alta. Para reconocerlas, el navegador envía lo que grabas a su servicio de voz (el de Google, en Chrome), así que necesita conexión. Si prefieres que no salga de tu móvil, desactívalo."
+            checked={progress.settings.speaking}
+            onChange={(v) => setSetting('speaking', v)}
+          />
         )}
         {micPaused && (
           <div className="paused-line">
@@ -183,6 +188,28 @@ export function Profile() {
             checked={progress.settings.recordedVoices}
             onChange={(v) => setSetting('recordedVoices', v)}
           />
+        )}
+        {progress.settings.voice && progress.settings.recordedVoices && (
+          <div className="setting">
+            <span>
+              <strong>Voz de Alex</strong>
+              <small>El protagonista de las historias, que eres tú</small>
+            </span>
+            <div className="theme-options" role="radiogroup" aria-label="Voz de Alex">
+              {HERO_VOICES.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={progress.settings.heroVoice === value}
+                  className={`theme-opt ${progress.settings.heroVoice === value ? 'selected' : ''}`}
+                  onClick={() => setSetting('heroVoice', value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         <Toggle label="Efectos de sonido" checked={progress.settings.sfx} onChange={(v) => setSetting('sfx', v)} />
         <Toggle label="Vibrar al fallar" checked={progress.settings.vibrate} onChange={(v) => setSetting('vibrate', v)} />
@@ -304,6 +331,11 @@ export function Profile() {
     </div>
   );
 }
+
+const HERO_VOICES: [Settings['heroVoice'], string][] = [
+  ['f', 'Femenina'],
+  ['m', 'Masculina'],
+];
 
 const THEMES: [Settings['theme'], string][] = [
   ['auto', 'Auto'],

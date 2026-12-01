@@ -72,7 +72,7 @@ export const u5: Unit = {
       title: 'Perdido/a en Shibuya',
       kind: 'conversation',
       conversation: {
-        scene: 'Buscas la estación y te acercas a un kōban, un pequeño puesto de policía.',
+        scene: 'Buscas la estación y te acercas a un koban, un pequeño puesto de policía.',
         partner: { name: 'Policía', avatar: '👮', voice: 'm' },
         turns: [
           { me: { answer: L('すみません|sumimasen 。 えき|eki は|wa どこ|doko です|desu か|ka 。', 'Disculpe, ¿dónde está la estación?'), wrong: ['u4-irasshaimase', 'u5-asoko'], hint: 'Llama su atención y pregunta.' } },

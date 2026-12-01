@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LESSONS } from '../data';
 import { KANA_LINES } from '../data/kana';
-import { KANJI_LINE } from '../data/kanjiLine';
+import { KANJI_LINES, kanjiLineOpen } from '../data/kanjiLine';
 import { speakText } from '../services/speech';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
@@ -20,11 +20,25 @@ interface ReadingLine {
   route: 'kana' | 'kanji';
   /** En la tabla, debajo de cada carácter: la lectura (kana) o el significado (kanji). */
   lessons: { id: string; title: string; chars: { jp: string; sub: string }[] }[];
+  /** Se puede empezar ya; si no, `lockedNote` explica cuándo se abre. */
+  open: (completed: Record<string, unknown>) => boolean;
+  lockedNote?: string;
 }
 
 const LINES: ReadingLine[] = [
-  ...KANA_LINES.map((l) => ({ ...l, route: 'kana' as const, lessons: l.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, sub: c.ro })) })) })),
-  { ...KANJI_LINE, route: 'kanji', lessons: KANJI_LINE.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, sub: c.es })) })) },
+  ...KANA_LINES.map((l) => ({
+    ...l,
+    route: 'kana' as const,
+    lessons: l.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, sub: c.ro })) })),
+    open: () => true,
+  })),
+  ...KANJI_LINES.map((l, i) => ({
+    ...l,
+    route: 'kanji' as const,
+    lessons: l.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, sub: c.es })) })),
+    open: (completed: Record<string, unknown>) => kanjiLineOpen(l, completed),
+    lockedNote: i > 0 ? `Se abre al terminar la línea ${KANJI_LINES[i - 1].badge} (${KANJI_LINES[i - 1].title}).` : undefined,
+  })),
 ];
 
 type Lesson = ReadingLine['lessons'][number];
@@ -57,7 +71,8 @@ export function KanaLines() {
         </button>
       </p>
       {LINES.map((line) => {
-        const next = nextLesson(line, progress.completed);
+        const open = line.open(progress.completed);
+        const next = open ? nextLesson(line, progress.completed) : null;
         const done = line.lessons.filter((l) => progress.completed[l.id]).length;
         const isFolded = folded[line.id];
         return (
@@ -70,6 +85,7 @@ export function KanaLines() {
                 </div>
                 <h2>{line.title}</h2>
                 <p className="muted small">{line.description}</p>
+                {!open && line.lockedNote && <p className="line-locked small">🔒 {line.lockedNote}</p>}
               </div>
               <button type="button" className="guide-link" onClick={() => setChart(line)}>
                 Tabla

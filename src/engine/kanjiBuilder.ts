@@ -1,4 +1,4 @@
-import { exampleFor, kanjiBefore, kanjiWordsUpTo, KANJI_LESSONS, type KanjiLesson, type KanjiWord } from '../data/kanjiLine';
+import { exampleFor, kanjiBefore, kanjiWordsUpTo, KANJI_LINE_OF, similarKanji, type KanjiLesson, type KanjiWord } from '../data/kanjiLine';
 import type { Exercise, KanjiInfo } from '../types';
 import type { PhraseStat } from './progress';
 import { sample, shuffle, weightedSample, type Rng } from './random';
@@ -12,14 +12,14 @@ type Kanji = KanjiLesson['chars'][number];
 
 export const kanjiStatId = (jp: string) => `kanji:${jp}`;
 
-/** Kanji para opciones incorrectas: distintos y con otro significado. */
+/** Kanji para opciones incorrectas: distintos, con otro significado y que no se parezcan en él. */
 function others(target: Kanji, pools: Kanji[][], n: number, rng: Rng): Kanji[] {
   const out: Kanji[] = [];
   const seen = new Set([target.jp, target.es]);
   for (const pool of pools)
     for (const c of shuffle(pool, rng)) {
       if (out.length >= n) return out;
-      if (seen.has(c.jp) || seen.has(c.es)) continue;
+      if (seen.has(c.jp) || seen.has(c.es) || similarKanji(c.jp, target.jp)) continue;
       seen.add(c.jp);
       seen.add(c.es);
       out.push(c);
@@ -82,7 +82,7 @@ export function buildKanjiLesson(lesson: KanjiLesson, opts: KanjiBuildOptions = 
   const rng = opts.rng ?? Math.random;
   const fresh = lesson.chars;
   const before = kanjiBefore(lesson.id);
-  const pools = [fresh, before, KANJI_LESSONS.flatMap((l) => l.chars)];
+  const pools = [fresh, before, KANJI_LINE_OF[lesson.id].lessons.flatMap((l) => l.chars)];
   const big = fresh.length > 8;
 
   const intro: Exercise[] = [];

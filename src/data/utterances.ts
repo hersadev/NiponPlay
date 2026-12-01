@@ -50,15 +50,18 @@ export function collectUtterances(): Utterance[] {
         else [t.me.answer, ...t.me.wrong].forEach((x) => addLine(resolve(x), 'f'));
       }
   }
-  for (const story of STORIES)
+  for (const story of STORIES) {
+    // Alex, el protagonista, se graba con las dos voces: se elige en el perfil.
+    const voices = (who: string): Voice[] => (who === 'alex' ? ['f', 'm'] : [story.cast[who].voice]);
     for (const step of story.steps) {
-      if (step.kind === 'line') addLine(step.line, story.cast[step.who].voice);
+      if (step.kind === 'line') for (const v of voices(step.who)) addLine(step.line, v);
       if (step.kind === 'choice')
         for (const o of step.options) {
-          addLine(o.say, story.cast.alex?.voice ?? 'f');
-          addLine(o.reply.line, story.cast[o.reply.who].voice);
+          for (const v of voices('alex')) addLine(o.say, v);
+          for (const v of voices(o.reply.who)) addLine(o.reply.line, v);
         }
     }
+  }
 
   // Vocabulario de las curiosidades: cada palabra se oye sola.
   for (const c of CURIOSITIES) for (const w of c.words) addLine({ tokens: [{ jp: w.jp, ro: w.ro }], es: w.es }, 'f');

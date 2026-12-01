@@ -43,7 +43,8 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
 
   /** Orden barajado de las opciones de cada pregunta (la correcta es la 0 en los datos). */
   const order = useMemo(() => steps.map((st) => (st.kind === 'question' ? shuffle(st.options.map((_, i) => i)) : [])), [steps]);
-  const voiceOf = (who: string) => story.cast[who]?.voice ?? 'f';
+  // Alex, el protagonista, habla con la voz que se haya elegido en el perfil.
+  const voiceOf = (who: string) => (who === 'alex' ? progress.settings.heroVoice : story.cast[who]?.voice ?? 'f');
 
   const step = steps[pos];
   const isLast = pos === steps.length - 1;

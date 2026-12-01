@@ -1,12 +1,13 @@
 import { LESSONS, UNITS, learnedPhrases } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { KANA_LINES } from '../data/kana';
-import { KANJI_LESSONS } from '../data/kanjiLine';
+import { KANJI_LESSONS, KANJI_LINES } from '../data/kanjiLine';
 import { STORIES } from '../data/stories';
 import { addDays, dayKey, diffDays } from './dates';
 import { isDue, overdue, reschedule, type Schedule } from './srs';
 import { addFreeze, emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
 import { FULL_XP_TIMES, levelOf, sessionXp } from './xp';
+import type { Voice } from '../types';
 
 export interface Settings {
   romaji: boolean;
@@ -30,6 +31,8 @@ export interface Settings {
   micPausedUntil: number;
   /** Tema de colores: «auto» sigue al sistema. */
   theme: 'auto' | 'light' | 'dark';
+  /** Voz con la que habla Alex, el protagonista de las historias. */
+  heroVoice: Voice;
 }
 
 /** Minutos que dura la pausa de audio. */
@@ -134,6 +137,7 @@ export function initialProgress(): Progress {
       speaking: true,
       micPausedUntil: 0,
       theme: 'auto',
+      heroVoice: 'f',
     },
   };
 }
@@ -230,11 +234,11 @@ export interface SessionSummary {
 /**
  * - unit: todas las estaciones de una línea de la ruta.
  * - kanaLine: todas las lecciones de hiragana o de katakana.
- * - kanjiLine: todas las estaciones de kanji.
+ * - kanjiLine: todas las estaciones de una línea de kanji (N5 o N4).
  * - route: todas las líneas de la ruta.
  * - stories: todas las historias.
  */
-export type Milestone = { kind: 'unit'; id: string } | { kind: 'kanaLine'; id: string } | { kind: 'kanjiLine' } | { kind: 'route' } | { kind: 'stories' };
+export type Milestone = { kind: 'unit'; id: string } | { kind: 'kanaLine'; id: string } | { kind: 'kanjiLine'; id: string } | { kind: 'route' } | { kind: 'stories' };
 
 const allDone = (ids: { id: string }[], completed: Record<string, unknown>) => ids.every((l) => completed[l.id]);
 
@@ -243,7 +247,7 @@ export function newMilestones(before: Record<string, unknown>, after: Record<str
   const out: Milestone[] = [];
   for (const u of UNITS) if (!allDone(u.lessons, before) && allDone(u.lessons, after)) out.push({ kind: 'unit', id: u.id });
   for (const k of KANA_LINES) if (!allDone(k.lessons, before) && allDone(k.lessons, after)) out.push({ kind: 'kanaLine', id: k.id });
-  if (!allDone(KANJI_LESSONS, before) && allDone(KANJI_LESSONS, after)) out.push({ kind: 'kanjiLine' });
+  for (const k of KANJI_LINES) if (!allDone(k.lessons, before) && allDone(k.lessons, after)) out.push({ kind: 'kanjiLine', id: k.id });
   if (!allDone(LESSONS, before) && allDone(LESSONS, after)) out.push({ kind: 'route' });
   if (!allDone(STORIES, before) && allDone(STORIES, after)) out.push({ kind: 'stories' });
   return out;
