@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, use, type ComponentType, type ReactNode } from 'react';
-import { loadLines } from '../data';
+import { loadContent } from '../data';
 import { Loading } from './ui';
 
 /**
@@ -45,10 +45,12 @@ export function Deferred({ children, loading = <Loading />, failed }: { children
 }
 
 /**
- * Lo que genera ejercicios necesita el texto de las líneas: espera a que llegue (normalmente
- * ya está, porque se precarga al abrir la app). Va dentro de un <Deferred>.
+ * Lo que genera ejercicios o muestra japonés necesita el contenido que se carga aparte (texto de
+ * las líneas y del kanji): espera a que llegue, aunque normalmente ya está, porque se precarga al
+ * abrir la app. Va dentro de un <Deferred>, y lo que lea ese contenido, en un componente hijo:
+ * los hijos JSX se evalúan antes de esperar.
  */
-export function NeedsLines({ children }: { children: ReactNode }) {
-  use(loadLines());
+export function NeedsContent({ children }: { children: ReactNode }) {
+  use(loadContent());
   return children;
 }

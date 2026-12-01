@@ -1,4 +1,6 @@
 import type { Lesson, Line, LineRef, LineText, Phrase, Unit } from '../types';
+import { loadKanjiDict } from './kanji';
+import { loadKanji } from './kanjiLine';
 import { u1 } from './units/u1';
 import { u2 } from './units/u2';
 import { u3 } from './units/u3';
@@ -119,4 +121,21 @@ export function phrasesBefore(lessonId: string): string[] {
 /** Ids de frases presentadas en las lecciones completadas. */
 export function learnedPhrases(completed: Record<string, unknown>): string[] {
   return LESSONS.filter((l) => completed[l.id]).flatMap((l) => l.phrases ?? []);
+}
+
+let content: Promise<void> | null = null;
+/**
+ * Todo lo que se carga aparte y hace falta para estudiar: el texto de las líneas, el de las
+ * estaciones de kanji y la tabla de escritura con kanji. Lo que genera ejercicios o muestra
+ * japonés espera a esto (NeedsContent); se precarga al abrir la app.
+ */
+export function loadContent(): Promise<void> {
+  content ??= Promise.all([loadLines(), loadKanji(), loadKanjiDict()]).then(
+    () => {},
+    (e) => {
+      content = null;
+      throw e;
+    },
+  );
+  return content;
 }

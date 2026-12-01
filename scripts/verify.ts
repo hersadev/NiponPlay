@@ -6,7 +6,7 @@
  *   - simula un recorrido completo, día a día, comprobando XP y logros
  * Uso: npm run verify
  */
-import { LESSONS, linesReady, loadLines, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
+import { LESSONS, linesReady, loadContent, loadLines, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { jpText, wordTokens } from '../src/data/line';
 import { addDays, dayKey, diffDays } from '../src/engine/dates';
@@ -33,7 +33,8 @@ import { importProgress } from '../src/services/storage';
 import { KANJI, kanjiOf, readingOf, rubyParts } from '../src/data/kanji';
 import { KANA_LESSONS, KANA_LINES, kanaWordsUpTo } from '../src/data/kana';
 import { buildKanaLesson } from '../src/engine/kanaBuilder';
-import { isKanji, KANJI_LESSONS, KANJI_LINE_OF, KANJI_LINES, kanjiUnlocked } from '../src/data/kanjiLine';
+import { isKanji, KANJI_LESSONS, KANJI_LINE_OF, KANJI_LINES, kanjiReady, kanjiUnlocked } from '../src/data/kanjiLine';
+import KANJI_TEXT from '../src/data/kanjiText';
 import { buildKanjiLesson } from '../src/engine/kanjiBuilder';
 import { CURIOSITIES } from '../src/data/curiosities';
 import { reviewIds } from '../src/engine/reviewItems';
@@ -73,9 +74,22 @@ for (const u of UNITS) {
   const own = new Set(text.phrases.map((p) => p.id));
   check(u.lessons.flatMap((l) => l.phrases ?? []).every((id) => own.has(id)), `${u.id}: una lección presenta frases que no están en ${u.id}.text`);
 }
+// Las estaciones de kanji: el texto debe traer los mismos kanji y palabras, en el mismo orden.
+check(!kanjiReady() && KANJI_LESSONS.every((l) => l.chars.every((c) => !c.es)) && Object.keys(KANJI).length === 0, 'el texto del kanji no debería estar cargado al arrancar');
+for (const l of KANJI_LESSONS) {
+  const t = KANJI_TEXT[l.id];
+  check(!!t, `${l.id}: falta su texto en kanjiText.ts`);
+  if (!t) continue;
+  check(t.chars.map((c) => c.jp).join('') === l.chars.map((c) => c.jp).join(''), `${l.id}: los kanji de kanjiText.ts no coinciden con los del esqueleto (kanjiLine.ts)`);
+  check(t.words.map((w) => w.jp).join(' ') === l.words.map((w) => w.jp).join(' '), `${l.id}: las palabras de kanjiText.ts no coinciden con las del esqueleto (kanjiLine.ts)`);
+}
+check(Object.keys(KANJI_TEXT).every((id) => KANJI_LESSONS.some((l) => l.id === id)), 'kanjiText.ts tiene texto para una estación que no existe');
+await loadContent();
+await loadContent(); // dos veces no debe duplicar nada
 await loadLines();
-await loadLines(); // dos veces no debe duplicar nada
 check(linesReady() && UNITS.every((u) => u.phrases.length > 0), 'el texto de las líneas no se ha cargado');
+check(kanjiReady() && KANJI_LESSONS.every((l) => l.chars.every((c) => c.es) && l.words.every((w) => w.kana && w.es)), 'el texto del kanji no se ha cargado');
+check(Object.keys(KANJI).length > 100, 'la tabla de escritura con kanji no se ha cargado');
 for (const st of STORIES) {
   const full = await loadStory(st.id);
   check(full && full.steps.length > 0 && full.title === st.title, `${st.id}: no se carga su texto`);

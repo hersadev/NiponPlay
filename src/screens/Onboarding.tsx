@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Hanko, LoadError } from '../components/ui';
-import { Deferred, NeedsLines } from '../components/Deferred';
+import { Deferred, NeedsContent } from '../components/Deferred';
 import { VoiceCheck } from '../components/VoiceCheck';
 import { LESSON_UNIT, LESSONS } from '../data';
 import { cleanName, NAME_MAX } from '../engine/cheer';
@@ -70,7 +70,7 @@ export function Onboarding() {
   if (path === 'trial')
     return (
       <Deferred failed={<LoadError onExit={() => setPath('start')} />}>
-        <NeedsLines>
+        <NeedsContent>
           <TrialLesson
             onDone={() => {
               setPath('after-trial');
@@ -78,7 +78,7 @@ export function Onboarding() {
             }}
             onQuit={() => setPath('start')}
           />
-        </NeedsLines>
+        </NeedsContent>
       </Deferred>
     );
 

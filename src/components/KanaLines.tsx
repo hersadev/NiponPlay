@@ -7,6 +7,7 @@ import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 import { Sheet } from './ui';
 import { unitTextStyle, unitVars } from '../engine/contrast';
+import { Deferred, NeedsContent } from './Deferred';
 
 /** Una línea de lectura (hiragana, katakana o kanji) tal como se pinta en el plano. */
 interface ReadingLine {
@@ -35,7 +36,8 @@ const LINES: ReadingLine[] = [
   ...KANJI_LINES.map((l, i) => ({
     ...l,
     route: 'kanji' as const,
-    lessons: l.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, sub: c.es })) })),
+    // El significado llega con el texto del kanji (se carga aparte): se lee al pintar la tabla.
+    lessons: l.lessons.map((k) => ({ ...k, chars: k.chars.map((c) => ({ jp: c.jp, get sub() { return c.es; } })) })),
     open: (completed: Record<string, unknown>) => kanjiLineOpen(l, completed),
     lockedNote: i > 0 ? `Se abre al terminar la línea ${KANJI_LINES[i - 1].badge} (${KANJI_LINES[i - 1].title}).` : undefined,
   })),
@@ -153,7 +155,13 @@ export function KanaLines() {
         </Sheet>
       )}
 
-      {chart && <KanaChart line={chart} onClose={() => setChart(null)} />}
+      {chart && (
+        <Deferred loading={null} failed={null}>
+          <NeedsContent>
+            <KanaChart line={chart} onClose={() => setChart(null)} />
+          </NeedsContent>
+        </Deferred>
+      )}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Deferred, deferred, NeedsLines } from './components/Deferred';
-import { loadLines } from './data';
+import { Deferred, deferred, NeedsContent } from './components/Deferred';
+import { loadContent } from './data';
 import { LoadError } from './components/ui';
 import { BottomNav, TabPane, TopBar } from './components/Chrome';
 import { LESSON_UNIT, lessonById, lessonIndex, LESSONS } from './data';
@@ -24,17 +24,17 @@ import { KANJI_LINE_OF, kanjiLessonById, kanjiUnlocked } from './data/kanjiLine'
 import { STORIES } from './data/stories';
 import { examLine } from './engine/progress';
 
-// Lo que no hace falta para la ruta y las lecciones se descarga al abrirlo.
+// Lo que no hace falta para la ruta y las lecciones se descarga al abrirlo. Las que generan
+// ejercicios o muestran japonés esperan también al contenido que va aparte.
+const withContent = <M,>(load: () => Promise<M>) => () => loadContent().then(load);
 const Onboarding = deferred(() => import('./screens/Onboarding'), (m) => m.Onboarding);
-const Basics = deferred(() => import('./screens/Basics'), (m) => m.Basics);
-// Las que generan ejercicios o muestran frases esperan también al texto de las líneas.
-const withLines = <M,>(load: () => Promise<M>) => () => loadLines().then(load);
-const Guide = deferred(withLines(() => import('./screens/Guide')), (m) => m.Guide);
+const Basics = deferred(withContent(() => import('./screens/Basics')), (m) => m.Basics);
+const Guide = deferred(withContent(() => import('./screens/Guide')), (m) => m.Guide);
 const Profile = deferred(() => import('./screens/Profile'), (m) => m.Profile);
-const StoryReader = deferred(() => import('./screens/StoryReader'), (m) => m.StoryReader);
-const CuriosityReader = deferred(() => import('./screens/Curiosity'), (m) => m.CuriosityReader);
-const LineExam = deferred(withLines(() => import('./screens/LineExam')), (m) => m.LineExam);
-const Challenge = deferred(withLines(() => import('./screens/Challenge')), (m) => m.Challenge);
+const StoryReader = deferred(withContent(() => import('./screens/StoryReader')), (m) => m.StoryReader);
+const CuriosityReader = deferred(withContent(() => import('./screens/Curiosity')), (m) => m.CuriosityReader);
+const LineExam = deferred(withContent(() => import('./screens/LineExam')), (m) => m.LineExam);
+const Challenge = deferred(withContent(() => import('./screens/Challenge')), (m) => m.Challenge);
 
 export function App() {
   return (
@@ -52,18 +52,28 @@ function Screen() {
 
   if (section === 'leccion' && param)
     return (
-      <NeedsLines>
+      <NeedsContent>
         <LessonRoute id={param} />
-      </NeedsLines>
+      </NeedsContent>
     );
-  if (section === 'kana' && param) return <KanaRoute id={param} />;
-  if (section === 'kanji' && param) return <KanjiRoute id={param} />;
+  if (section === 'kana' && param)
+    return (
+      <NeedsContent>
+        <KanaRoute id={param} />
+      </NeedsContent>
+    );
+  if (section === 'kanji' && param)
+    return (
+      <NeedsContent>
+        <KanjiRoute id={param} />
+      </NeedsContent>
+    );
   if (section === 'curiosidad' && param && curiosityById(param)) return <CuriosityReader key={param} id={param} onExit={() => goBack('/historias/curiosidades')} />;
   if (section === 'practica' && param === 'sesion')
     return (
-      <NeedsLines>
+      <NeedsContent>
         <PracticeRoute />
-      </NeedsLines>
+      </NeedsContent>
     );
   if (section === 'guia' && param) return <Guide unitId={param} />;
   if (section === 'basicos') return <Basics />;

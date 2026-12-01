@@ -190,13 +190,14 @@ Están en [src/data/kana.ts](src/data/kana.ts). La escucha de kana sueltos usa s
 Debajo de las de kana hay dos líneas de kanji: **字 (los 95 kanji del N5, 12 estaciones)** y
 **漢 (los 167 del N4, 17 estaciones, que se abre al terminar la del N5)**. Cada estación presenta
 unos kanji con su significado, sus lecturas y una palabra de ejemplo, y los practica (significado,
-buscar el kanji, leer palabras). Están en [src/data/kanjiLine.ts](src/data/kanjiLine.ts).
+buscar el kanji, leer palabras). El esqueleto de cada estación (sus kanji y sus palabras) está en
+[src/data/kanjiLine.ts](src/data/kanjiLine.ts) y el resto, en [src/data/kanjiText.ts](src/data/kanjiText.ts).
 
 En **Perfil → Ajustes → Mostrar kanji**, las palabras que suelen escribirse con kanji aparecen así
 (がくせい → 学生), con su lectura encima (**furigana**, que también se puede quitar). Es solo una forma
 de mostrar el texto: los ejercicios, los audios y la corrección siguen funcionando con el kana.
 
-La escritura de cada palabra está en [src/data/kanji.ts](src/data/kanji.ts), con la lectura de cada
+La escritura de cada palabra está en [src/data/kanjiDict.ts](src/data/kanjiDict.ts), con la lectura de cada
 kanji entre llaves: `食{た}べます`, `お茶{ちゃ}`. Si una palabra se escribe distinto según su
 significado, la clave `kana#significado` tiene prioridad (`'ゆき#Yuki': ''` deja el nombre en kana).
 
@@ -351,9 +352,11 @@ src/
 Para que la primera carga sea rápida en un móvil modesto, el JS de arranque lleva solo lo necesario
 para pintar la ruta. Lo demás se descarga aparte cuando hace falta:
 
-- El **texto de las líneas** (`uN.text.ts`) se precarga en segundo plano nada más abrir la app, y
-  cualquier lección espera a tenerlo. Se carga entero porque una lección usa frases de otras líneas
-  como opciones incorrectas y el repaso las mezcla todas.
+- El **texto de las líneas** (`uN.text.ts`), el de las **estaciones de kanji**
+  ([kanjiText.ts](src/data/kanjiText.ts): significados, lecturas, palabras y notas) y la **tabla de
+  escritura con kanji** ([kanjiDict.ts](src/data/kanjiDict.ts)) se precargan en segundo plano nada
+  más abrir la app, y cualquier lección espera a tenerlos. El texto de las líneas se carga entero
+  porque una lección usa frases de otras líneas como opciones incorrectas y el repaso las mezcla.
 - Cada **historia** al abrirla, cada **guía** al abrir la guía de su línea.
 - Pantallas que no son la ruta ni una lección (bienvenida, primeros pasos, perfil, vocabulario,
   examen, desafío), lo del día, el dibujo de las imágenes para compartir y el índice de las voces

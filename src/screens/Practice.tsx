@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { JpLine, SpeakButton } from '../components/ui';
-import { Deferred, deferred, NeedsLines } from '../components/Deferred';
-import { LESSON_UNIT, LESSONS, PHRASES, learnedPhrases, loadLines } from '../data';
+import { Deferred, deferred, NeedsContent } from '../components/Deferred';
+import { LESSON_UNIT, LESSONS, PHRASES, learnedPhrases, loadContent } from '../data';
 import { dayKey } from '../engine/dates';
 import { PRACTICE_MAX } from '../engine/lessonBuilder';
 import { duePhrases, nextReview } from '../engine/progress';
@@ -12,7 +12,7 @@ import { useStore } from '../state/store';
 import { unitVars } from '../engine/contrast';
 
 /** El vocabulario saca significados de todas las historias: se descarga al abrirlo. */
-const Vocabulary = deferred(() => loadLines().then(() => import('../components/Vocabulary')), (m) => m.Vocabulary);
+const Vocabulary = deferred(() => loadContent().then(() => import('../components/Vocabulary')), (m) => m.Vocabulary);
 
 export function Practice() {
   const { progress } = useStore();
@@ -70,9 +70,9 @@ export function Practice() {
 
           {hardest.length > 0 && (
             <Deferred loading={null} failed={null}>
-              <NeedsLines>
+              <NeedsContent>
                 <HardestPhrases ids={hardest.map((h) => h.id)} />
-              </NeedsLines>
+              </NeedsContent>
             </Deferred>
           )}
 
