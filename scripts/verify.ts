@@ -9,7 +9,7 @@
 import { LESSONS, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { jpText, wordTokens } from '../src/data/line';
-import { addDays, diffDays } from '../src/engine/dates';
+import { addDays, dayKey, diffDays } from '../src/engine/dates';
 import { INTERVALS, isDue, MAX_BOX, reschedule } from '../src/engine/srs';
 import { learnedWords, matchesQuery, phraseSearchText, wordSearchText } from '../src/engine/vocab';
 import { buildChallenge, buildLesson, buildPractice, CHALLENGE_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
@@ -478,6 +478,35 @@ check(reached.filter((m) => m.kind === 'route').length === 1 && reached.filter((
 check(!reached.some((m) => m.kind === 'kanaLine'), 'sin hacer kana no debe celebrarse el kana');
 // Repetir una lección ya hecha no vuelve a celebrar nada.
 check(!applySession(p, { kind: LESSONS[0].kind, lessonId: LESSONS[0].id, graded: 5, mistakes: 0, phrases: {}, finishedAt: new Date() }).summary.milestones.length, 'repetir una lección no es un hito');
+// Repetir lo mismo da menos puntos: la mitad desde la tercera vez, y en el repaso si no había nada pendiente.
+{
+  const lesson = LESSONS.find((l) => l.kind === 'learn')!;
+  let q: Progress = { ...initialProgress(), onboarded: true };
+  const xps: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const r = applySession(q, { kind: 'learn', lessonId: lesson.id, graded: 5, mistakes: 0, phrases: {}, finishedAt: new Date() });
+    xps.push(r.summary.xp);
+    q = r.progress;
+  }
+  check(xps[0] === xps[1] && xps[2] < xps[1] && xps[2] === xps[3] && xps[2] > 0, `repetir una lección: puntos ${xps.join(', ')}`);
+  const id = lesson.phrases![0];
+  const today = new Date();
+  const due = { ...q, stats: { [id]: { seen: 3, wrong: 0, box: 1, due: addDays(dayKey(today), -1) } } };
+  const notDue = { ...q, stats: { [id]: { seen: 3, wrong: 0, box: 1, due: addDays(dayKey(today), 3) } } };
+  const practice = (from: Progress) => applySession(from, { kind: 'practice', graded: 5, mistakes: 0, phrases: { [id]: { seen: 1, wrong: 0 } }, finishedAt: today }).summary;
+  check(!practice(due).reduced && practice(notDue).reduced && practice(notDue).xp < practice(due).xp, 'el repaso sin frases pendientes debe dar menos puntos');
+}
+// Las parejas y las conversaciones llevan la frase de cada pareja o respuesta, para el repaso.
+for (const l of LESSONS) {
+  for (const ex of buildLesson(l, { audio: false, write: false, speak: false, rng: seeded(LESSONS.indexOf(l) + 1) })) {
+    if (ex.type === 'match') check(ex.pairs.every((pr) => pr.phraseId), `${l.id}: pareja sin frase`);
+    if (ex.type === 'conversation') {
+      const expected = l.conversation!.turns.flatMap((t) => ('me' in t ? [typeof t.me.answer === 'string' ? t.me.answer : undefined] : []));
+      const got = ex.conversation.turns.flatMap((t) => ('me' in t ? [t.me.phraseId] : []));
+      check(JSON.stringify(got) === JSON.stringify(expected), `${l.id}: turnos sin su frase`);
+    }
+  }
+}
 {
   let k: Progress = { ...initialProgress(), onboarded: true };
   const hira = KANA_LINES[0];
