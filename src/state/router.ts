@@ -1,8 +1,50 @@
 import { useEffect, useState } from 'react';
 
-/** Rutas con hash (#/leccion/u1-l1): funcionan en cualquier hosting estático y con el botón atrás. */
+/**
+ * Rutas con hash (#/leccion/u1-l1): funcionan en cualquier hosting estático y con el botón atrás.
+ *
+ * Historial: la pantalla principal está siempre en el fondo (profundidad 0) y el resto
+ * encima, así que en el móvil el botón atrás lleva de vuelta a la principal y solo
+ * cierra la app desde ella. Cada entrada guarda su profundidad en `history.state.d`.
+ */
+const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+const isHome = (hash: string) => hash.replace(/^#\/?/, '').replace(/\/$/, '') === '';
+const toHash = (path: string) => '#' + (path.startsWith('/') ? path : '/' + path);
+
+const depth = (): number => {
+  const d = (window.history.state as { d?: unknown } | null)?.d;
+  return typeof d === 'number' ? d : 0;
+};
+
+/** Al abrir la app fuera de la principal (enlace o recarga), se pone la principal debajo. */
+function ensureHomeBelow() {
+  if (typeof (window.history.state as { d?: unknown } | null)?.d === 'number') return; // ya preparado (recarga)
+  const hash = window.location.hash;
+  if (isHome(hash)) {
+    window.history.replaceState({ d: 0 }, '', hash || '#/');
+    return;
+  }
+  window.history.replaceState({ d: 0 }, '', '#/');
+  window.history.pushState({ d: 1 }, '', hash);
+}
+ensureHomeBelow();
+
+/** pushState/replaceState no avisan: se lanza el mismo evento que el botón atrás. */
+const notify = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+
+/**
+ * Vuelta atrás en curso: history.go es asíncrono, y si una pantalla redirige al pintarse
+ * (y React la pinta dos veces) no hay que retroceder dos veces y salir de la app.
+ */
+let traversing = false;
+window.addEventListener('popstate', () => (traversing = false));
+function go(delta: number) {
+  if (traversing) return;
+  traversing = true;
+  window.history.go(delta);
+}
+
 export function useRoute(): string[] {
-  const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const [parts, setParts] = useState(read);
   useEffect(() => {
     const on = () => {
@@ -15,20 +57,32 @@ export function useRoute(): string[] {
   return parts;
 }
 
-/** Se ha navegado dentro de la app (hay una entrada propia a la que volver). */
-let pushed = false;
-
+/**
+ * Va a una ruta. Ir a la principal vuelve al fondo del historial (no se apila encima);
+ * `replace` cambia la pantalla actual sin añadir una entrada.
+ */
 export function navigate(path: string, opts: { replace?: boolean } = {}) {
-  const hash = '#' + (path.startsWith('/') ? path : '/' + path);
-  if (opts.replace) window.location.replace(hash);
-  else {
-    pushed = true;
-    window.location.hash = hash;
-  }
+  const hash = toHash(path);
+  const d = depth();
+  if (traversing) return;
+  if (isHome(hash) && d > 0) return go(-d);
+  if (opts.replace || isHome(hash)) window.history.replaceState({ d }, '', hash);
+  else window.history.pushState({ d: d + 1 }, '', hash);
+  notify();
 }
 
-/** Vuelve atrás si venimos de dentro de la app; si no, a la ruta indicada. */
+/**
+ * Pestañas de la barra inferior: desde la principal se apilan encima; entre pestañas se
+ * sustituyen, para que atrás lleve siempre a la principal.
+ */
+export function navigateTab(path: string) {
+  const hash = toHash(path);
+  if (isHome(window.location.hash) && !isHome(hash)) return navigate(path);
+  navigate(path, { replace: true });
+}
+
+/** Vuelve a la pantalla anterior; si no la hay, a la ruta indicada. */
 export function goBack(fallback = '/') {
-  if (pushed) window.history.back();
+  if (depth() > 0) go(-1);
   else navigate(fallback, { replace: true });
 }

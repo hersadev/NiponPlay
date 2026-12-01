@@ -7,7 +7,7 @@ import { challengeNote } from './omamoriText';
 import { FREEZE_EVERY, MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { levelOf, rankOf } from '../engine/xp';
 import { OmamoriSlots } from '../screens/Challenge';
-import { navigate } from '../state/router';
+import { navigate, navigateTab } from '../state/router';
 import { useStore } from '../state/store';
 import { OmamoriIcon, Sheet, StreakBadge } from './ui';
 
@@ -24,13 +24,13 @@ export function TopBar() {
         <span>NiponPlay</span>
       </div>
       <div className="topbar-stats">
-        <button type="button" className="topbar-item" onClick={() => navigate('/perfil')} aria-label={`Racha de ${streak} días`}>
+        <button type="button" className="topbar-item" onClick={() => navigateTab('/perfil')} aria-label={`Racha de ${streak} días`}>
           <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
         </button>
         <button type="button" className="topbar-item topbar-omamori" onClick={() => setOmamori(true)} aria-label="Omamori: protectores de racha">
           <OmamoriIcon /> {progress.streak.freezes}
         </button>
-        <button type="button" className="topbar-item topbar-rank" lang="ja" onClick={() => navigate('/perfil')} title={`Rango ${rank.ro}`}>
+        <button type="button" className="topbar-item topbar-rank" lang="ja" onClick={() => navigateTab('/perfil')} title={`Rango ${rank.ro}`}>
           {rank.jp}
         </button>
       </div>
@@ -101,7 +101,7 @@ export function BottomNav({ current }: { current: string }) {
           key={t.path}
           type="button"
           className={`tab ${current === t.path ? 'active' : ''}`}
-          onClick={() => navigate('/' + t.path, { replace: true })}
+          onClick={() => navigateTab('/' + t.path)}
         >
           <span className="tab-kanji" lang="ja">{t.kanji}</span>
           <span className="tab-label">{t.label}</span>
