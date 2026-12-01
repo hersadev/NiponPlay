@@ -129,6 +129,25 @@ if (supported) {
   window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
 }
 
+const SMALL_KANA = /[ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ]/;
+const KANJI = /[一-鿿々]/;
+const PAUSE = /[、。，．？！?!…]/;
+/**
+ * Lo mínimo que tarda la voz en decir un texto, a velocidad 1. Se cuenta por moras
+ * (cada kana, salvo las pequeñas que se funden con la anterior; un kanji, unas dos) a
+ * ~125 ms cada una, más las pausas de la puntuación.
+ */
+function minSpeechMs(text: string): number {
+  let ms = 0;
+  for (const ch of text) {
+    if (SMALL_KANA.test(ch)) continue;
+    if (KANJI.test(ch)) ms += 250;
+    else if (PAUSE.test(ch)) ms += 220;
+    else if (ch.trim()) ms += 125;
+  }
+  return ms;
+}
+
 function speakWithSystem(text: string, slow: boolean): Promise<void> {
   if (!supported) return Promise.resolve();
   const synth = window.speechSynthesis;
@@ -138,10 +157,11 @@ function speakWithSystem(text: string, slow: boolean): Promise<void> {
   u.lang = 'ja-JP';
   if (systemVoice) u.voice = systemVoice;
   u.rate = slow ? Math.min(0.6, 0.5 * speed) : 0.9 * speed;
-  // Algunos navegadores (Safari en iOS, Chrome en Android) lanzan «end» antes de acabar
-  // la frase. Para encadenar voces sin que se pisen, no se da por terminada hasta que el
-  // sintetizador calla y ha pasado al menos un tiempo mínimo según lo larga que es.
-  const minMs = (text.length * 80) / u.rate;
+  // Algunos navegadores (Safari en iOS, Chrome en Android) lanzan «end» —y apagan
+  // «speaking»— antes de acabar la frase. Para encadenar voces sin que se pisen, no se da
+  // por terminada hasta que el sintetizador calla y ha pasado al menos lo que se tarda en
+  // decirla, contado desde que empieza a sonar de verdad (el móvil tarda en arrancar).
+  const minMs = minSpeechMs(text) / u.rate;
   return new Promise((resolve) => {
     let startedAt = 0;
     let endedAt = 0;
@@ -156,11 +176,16 @@ function speakWithSystem(text: string, slow: boolean): Promise<void> {
       }
       resolve();
     };
+    u.onstart = () => {
+      if (id === playId) startedAt = Date.now();
+    };
     u.onend = finish;
+    u.onerror = finish;
     // Chrome en Android a veces ignora un speak() justo después de cancel().
     setTimeout(() => {
       if (id !== playId) return;
-      startedAt = Date.now();
+      // Si «start» no llega, se cuenta desde aquí más lo que suele tardar en arrancar.
+      startedAt = Date.now() + 300;
       synth.speak(u);
     }, 60);
   });
