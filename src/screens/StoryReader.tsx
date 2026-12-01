@@ -8,7 +8,7 @@ import { shuffle } from '../engine/random';
 import { sfx } from '../services/feedback';
 import { scrollAboveFooter } from '../services/scroll';
 import { digitOf, useKeys } from '../services/keyboard';
-import { preload, speakLine, speakToken, stop } from '../services/speech';
+import { pause, preload, speakLine, speakToken, stop } from '../services/speech';
 import { useStore } from '../state/store';
 import type { Line, Story, Token } from '../types';
 import { Complete } from './Complete';
@@ -83,7 +83,10 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
     sfx.tap();
     setChoices({ ...choices, [i]: opt });
     const o = st.options[opt];
-    void speakLine(o.say, { voice: voiceOf('alex') }).then(() => speakLine(o.reply.line, { voice: voiceOf(o.reply.who) }));
+    // La respuesta llega tras una pausa breve, como en una conversación de verdad.
+    void speakLine(o.say, { voice: voiceOf('alex') })
+      .then(() => pause(350))
+      .then(() => speakLine(o.reply.line, { voice: voiceOf(o.reply.who) }));
     setTimeout(scrollToEnd, 50);
   };
 

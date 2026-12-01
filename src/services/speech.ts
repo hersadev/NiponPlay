@@ -126,12 +126,31 @@ function speakWithSystem(text: string, slow: boolean): Promise<void> {
   u.lang = 'ja-JP';
   if (systemVoice) u.voice = systemVoice;
   u.rate = slow ? Math.min(0.6, 0.5 * speed) : 0.9 * speed;
+  // Algunos navegadores (Safari en iOS, Chrome en Android) lanzan «end» antes de acabar
+  // la frase. Para encadenar voces sin que se pisen, no se da por terminada hasta que el
+  // sintetizador calla y ha pasado al menos un tiempo mínimo según lo larga que es.
+  const minMs = (text.length * 80) / u.rate;
   return new Promise((resolve) => {
-    u.onend = () => {
-      if (id === playId) resolve();
+    let startedAt = 0;
+    let endedAt = 0;
+    const finish = () => {
+      if (id !== playId) return;
+      endedAt ||= Date.now();
+      // Tope por si algún navegador deja «speaking» encendido para siempre.
+      const stillTalking = synth.speaking && Date.now() - endedAt < 4000;
+      if (stillTalking || Date.now() - startedAt < minMs) {
+        setTimeout(finish, 120);
+        return;
+      }
+      resolve();
     };
+    u.onend = finish;
     // Chrome en Android a veces ignora un speak() justo después de cancel().
-    setTimeout(() => synth.speak(u), 60);
+    setTimeout(() => {
+      if (id !== playId) return;
+      startedAt = Date.now();
+      synth.speak(u);
+    }, 60);
   });
 }
 
@@ -170,6 +189,12 @@ export function speakText(text: string, opts: SpeakOptions = {}): Promise<void> 
 }
 
 export const speakLine = (line: Line, opts?: SpeakOptions) => speakText(jpText(line), opts);
+
+/** Silencio entre dos frases encadenadas; no se cumple si mientras tanto suena otra cosa. */
+export function pause(ms: number): Promise<void> {
+  const id = playId;
+  return new Promise((resolve) => setTimeout(() => id === playId && resolve(), ms));
+}
 
 /** Una ficha suelta (al tocarla en los ejercicios o en las historias). */
 export function speakToken(t: Token) {
