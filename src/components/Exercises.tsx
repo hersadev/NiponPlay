@@ -343,6 +343,8 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
   const [selR, setSelR] = useState<number | null>(null);
   const [done, setDone] = useState<Set<number>>(new Set());
   const [bad, setBad] = useState<[number, number] | null>(null);
+  const badTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(badTimer.current), []);
 
   useEffect(() => {
     if (selL === null || selR === null) return;
@@ -355,7 +357,9 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
       sfx.wrong();
       onMistake();
       setBad([selL, selR]);
-      setTimeout(() => setBad(null), 500);
+      // Un fallo nuevo reinicia la marca roja; al salir del ejercicio no queda pendiente.
+      clearTimeout(badTimer.current);
+      badTimer.current = setTimeout(() => setBad(null), 500);
     }
     setSelL(null);
     setSelR(null);
