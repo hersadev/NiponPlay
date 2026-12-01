@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { jpText, roText } from '../data/line';
 import { spokenMatches } from '../engine/answer';
+import { PARTICLES } from '../engine/lessonBuilder';
 import { shuffle } from '../engine/random';
 import { toKana } from '../engine/romaji';
 import { sfx } from '../services/feedback';
@@ -282,6 +283,7 @@ export function WordEx({ ex, locked, value, onChange }: ExerciseProps<'word'>) {
 }
 
 export function FillEx({ ex, locked, value, onChange }: ExerciseProps<'fill'>) {
+  const { progress } = useStore();
   const answer = ex.line.tokens[ex.blank].jp;
   return (
     <div className="ex">
@@ -292,8 +294,19 @@ export function FillEx({ ex, locked, value, onChange }: ExerciseProps<'fill'>) {
       </div>
       <div className="opts opts-row">
         {ex.options.map((o) => (
-          <button key={o} type="button" className={optionClass(o, value, answer, locked) + ' opt-particle'} disabled={locked} onClick={() => { sfx.tap(); onChange(o); }}>
+          <button
+            key={o}
+            type="button"
+            className={optionClass(o, value, answer, locked) + ' opt-particle'}
+            disabled={locked}
+            onClick={() => {
+              sfx.tap();
+              speakToken({ jp: o, ro: PARTICLES[o] });
+              onChange(o);
+            }}
+          >
             <span className="jp" lang="ja">{o}</span>
+            {progress.settings.romaji && <span className="ro">{PARTICLES[o]}</span>}
           </button>
         ))}
       </div>
