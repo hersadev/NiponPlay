@@ -88,8 +88,20 @@ function playClip(text: string, voice: Voice, slow: boolean): Promise<void> | nu
   });
 }
 
+// Lo que está sonando ahora: se cumple al acabar o al interrumpirse.
+let quiet: Promise<void> = Promise.resolve();
+let release = () => {};
+function track(p: Promise<void>): Promise<void> {
+  quiet = new Promise((r) => {
+    release = r;
+    void p.then(r);
+  });
+  return p;
+}
+
 export function stop() {
   playId++;
+  release();
   current?.pause();
   current = null;
   if (supported) window.speechSynthesis.cancel();
@@ -183,9 +195,24 @@ export interface SpeakOptions {
 export function speakText(text: string, opts: SpeakOptions = {}): Promise<void> {
   if (!enabled && !opts.force) return new Promise(() => {});
   const clip = recorded ? playClip(text, opts.voice ?? 'f', !!opts.slow) : null;
-  if (clip) return clip;
+  if (clip) return track(clip);
   stop();
-  return speakWithSystem(text, !!opts.slow);
+  return track(speakWithSystem(text, !!opts.slow));
+}
+
+/**
+ * Espera a que no suene nada (si mientras tanto empieza otra frase, también a esa).
+ * Con tope, por si algún navegador nunca avisa de que ha terminado.
+ */
+export function whenQuiet(maxMs = 8000): Promise<void> {
+  const wait = async () => {
+    let q: Promise<void>;
+    do {
+      q = quiet;
+      await q;
+    } while (q !== quiet);
+  };
+  return Promise.race([wait(), new Promise<void>((r) => setTimeout(r, maxMs))]);
 }
 
 export const speakLine = (line: Line, opts?: SpeakOptions) => speakText(jpText(line), opts);

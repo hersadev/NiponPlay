@@ -7,7 +7,7 @@ import { toKana } from '../engine/romaji';
 import { sfx } from '../services/feedback';
 import { scrollAboveFooter } from '../services/scroll';
 import { recognitionMessage, recognize, RecognitionError } from '../services/recognition';
-import { speakLine, speakText, speakToken } from '../services/speech';
+import { speakLine, speakText, speakToken, whenQuiet } from '../services/speech';
 import { useStore } from '../state/store';
 import type { Exercise, Line, Token, Voice } from '../types';
 import { JpLine, JpWord, SpeakButton, SpeakerIcon } from './ui';
@@ -428,13 +428,19 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
     }
     if ('npc' in turn) {
       setTyping(true);
-      const t = setTimeout(() => {
+      let cancelled = false;
+      const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      // Contesta cuando ha terminado de sonar tu frase, tras una pausa breve.
+      void Promise.all([sleep(step === 0 ? 600 : 1100), whenQuiet().then(() => sleep(350))]).then(() => {
+        if (cancelled) return;
         setTyping(false);
         setLog((l) => [...l, { who: 'npc', line: turn.npc }]);
         speakLine(turn.npc, { voice: conv.partner.voice });
         setStep((s) => s + 1);
-      }, step === 0 ? 600 : 1100);
-      return () => clearTimeout(t);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     // Solo al avanzar de paso.
   }, [step]);
