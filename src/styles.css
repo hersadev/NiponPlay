@@ -894,8 +894,11 @@ kbd {
 
   .line { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 20px; margin-bottom: 20px; }
   .line-progress { margin: 4px 0 0 56px; }
-  .stations { display: flex; gap: 10px; margin-top: 14px; }
-  .station { flex: 1; min-width: 0; padding: 34px 0 0; }
+  /* Rejilla y no fila: con 12 estaciones (kana, kanji) cada tarjeta quedaba en ~45px
+     y los títulos se partían. Si no caben, saltan de fila y la vía sigue en la siguiente. */
+  .stations { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 14px 10px; margin-top: 14px; }
+  .line-kana .stations { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+  .station { min-width: 0; padding: 34px 0 0; }
   .station::before { left: 0; right: 0; top: 12px; bottom: auto; width: auto; height: 6px; }
   .station:first-child::before { top: 12px; left: 50%; }
   .station:last-child::before { bottom: auto; right: 50%; }
