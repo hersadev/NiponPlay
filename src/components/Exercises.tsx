@@ -613,6 +613,10 @@ export function SpeakEx({ ex, value, onChange, onSkipMic }: ExerciseProps<'speak
       (err: unknown) => {
         const code = err instanceof RecognitionError ? err.code : '';
         if (code === 'aborted') return setState('idle');
+        if (code === 'mic-ready') {
+          setError(recognitionMessage(code));
+          return setState('idle');
+        }
         setTries((n) => n + 1);
         setError(recognitionMessage(code));
         setState('error');
@@ -640,7 +644,7 @@ export function SpeakEx({ ex, value, onChange, onSkipMic }: ExerciseProps<'speak
         </button>
       </div>
       <p className={`mic-status ${state}`} aria-live="polite">
-        {state === 'idle' && !done && 'Toca el micrófono y di la frase.'}
+        {state === 'idle' && !done && (error ?? 'Toca el micrófono y di la frase.')}
         {state === 'listening' && 'Te escucho…'}
         {state === 'ok' && <>◯ ¡Bien dicho!{heard && <> Has dicho «<span lang="ja">{heard}</span>».</>}</>}
         {state === 'miss' && (
