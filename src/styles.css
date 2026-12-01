@@ -530,6 +530,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
   text-align: center; padding: 32px 20px; gap: 8px; animation: rise 0.3s;
 }
 .complete-foot { padding: 16px 16px calc(18px + var(--safe-bottom)); }
+.share-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .error-details { max-width: 380px; width: 100%; margin-top: 8px; color: var(--muted); font-size: 0.85rem; text-align: left; }
 .error-details summary { cursor: pointer; text-align: center; }
 .error-details code { display: block; margin-top: 8px; padding: 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }

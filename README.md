@@ -239,6 +239,9 @@ ejercicios nuevos. El repaso y el desafío del omamori no tienen vidas.
     como mucho se gana **uno cada 4 días**, y si fallas no se puede repetir hasta el día siguiente.
 - **Cuaderno de sellos**: 22 sellos, desde la primera lección hasta completar todas las líneas.
 - **Final de lección**: un billete (乗車券) con puntos, precisión y tiempo, sellado con 合格 o 満点.
+  **Compartir billete** genera una imagen del billete y abre el menú de compartir del móvil con el
+  enlace a la app; desde los 3 días de racha también se puede compartir la racha. En el ordenador
+  descarga la imagen y copia el texto. Las imágenes se dibujan en [src/services/share.ts](src/services/share.ts).
 - **Repaso inteligente**: prioriza las frases con más fallos y las menos vistas.
 
 Todo se guarda en el propio dispositivo (`localStorage`). Tras la primera lección se pide al navegador
