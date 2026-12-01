@@ -1,4 +1,5 @@
 import { Hanko } from '../components/ui';
+import { StoryCover } from '../components/StoryCover';
 import { LESSON_UNIT, lineLetter, UNITS } from '../data';
 import { CURIOSITIES, CURIOSITY_COLOR } from '../data/curiosities';
 import { STORIES } from '../data/stories';
@@ -87,7 +88,7 @@ function Library() {
             >
               <span className="book-spine" lang="ja">{s.titleJp}</span>
               <span className="book-body">
-                <span className="book-cover">{unlocked ? s.cover : '？'}</span>
+                <StoryCover id={s.id} locked={!unlocked} className="book-art" />
                 <strong>{s.title}</strong>
                 <small>{unlocked ? s.summary : `Se desbloquea al terminar la línea ${letter} (${unit.title}).`}</small>
                 {done && <small className="book-best">Mejor precisión {Math.round(done.best * 100)}%</small>}

@@ -13,8 +13,12 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { Mp3Encoder, WavHeader } from '@breezystack/lamejs';
+import { loadLines } from '../src/data';
 import { collectUtterances, type Utterance } from '../src/data/utterances';
 import type { Voice } from '../src/types';
+
+// El texto de las líneas va aparte del esqueleto: hay que cargarlo antes de recorrerlo.
+await loadLines();
 
 const ENGINE = process.env.VOICEVOX_URL ?? 'http://localhost:50021';
 const OUT_DIR = 'public/audio';

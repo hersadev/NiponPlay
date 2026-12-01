@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { rubyParts } from '../data/kanji';
 import type { DailyItem } from '../data/daily';
 import { dailyPick, nextCountdown, spokenLine, type DailyKind } from '../engine/daily';
@@ -29,8 +30,10 @@ function Ruby({ src }: { src: string }) {
 }
 
 /** Lo nuevo de cada día en la portada: una fiesta, algo de temporada o la frase del día. */
-export function DailyCard({ today }: { today?: string }) {
+export function DailyCard({ today, onShown }: { today?: string; onShown?: () => void }) {
   const { progress } = useStore();
+  // Avisa cuando ya ocupa su sitio (la portada espera a eso para centrar la estación actual).
+  useEffect(() => onShown?.(), []);
   const { item, kind } = dailyPick(today);
   const countdown = nextCountdown(today);
   const romaji = progress.settings.romaji;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Hanko } from '../components/ui';
+import { Hanko, LoadError } from '../components/ui';
+import { Deferred, NeedsLines } from '../components/Deferred';
 import { VoiceCheck } from '../components/VoiceCheck';
 import { LESSON_UNIT, LESSONS } from '../data';
 import { cleanName, NAME_MAX } from '../engine/cheer';
@@ -68,13 +69,17 @@ export function Onboarding() {
 
   if (path === 'trial')
     return (
-      <TrialLesson
-        onDone={() => {
-          setPath('after-trial');
-          setI(0);
-        }}
-        onQuit={() => setPath('start')}
-      />
+      <Deferred failed={<LoadError onExit={() => setPath('start')} />}>
+        <NeedsLines>
+          <TrialLesson
+            onDone={() => {
+              setPath('after-trial');
+              setI(0);
+            }}
+            onQuit={() => setPath('start')}
+          />
+        </NeedsLines>
+      </Deferred>
     );
 
   return (

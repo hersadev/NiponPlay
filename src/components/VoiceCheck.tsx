@@ -1,11 +1,14 @@
-import { VOICE_SAMPLE } from '../data/utterances';
-import { clipsAvailable, hasSystemVoice, speakText, speechSupported, useJapaneseVoice } from '../services/speech';
+import { useEffect } from 'react';
+import { VOICE_SAMPLE } from '../data/speechText';
+import { clipsAvailable, hasSystemVoice, loadClips, speakText, speechSupported, useJapaneseVoice } from '../services/speech';
 import { useStore } from '../state/store';
 
 /** Prueba de la voz japonesa y, si el móvil no tiene, cómo instalarla. */
 export function VoiceCheck() {
   const { progress } = useStore();
-  useJapaneseVoice(); // se vuelve a pintar cuando el sistema carga sus voces
+  useJapaneseVoice(); // se vuelve a pintar cuando el sistema carga sus voces (o llegan las grabadas)
+  // Para saber si hay voces grabadas que ofrecer hay que tener su índice.
+  useEffect(() => void loadClips().catch(() => {}), []);
   const recorded = progress.settings.recordedVoices && clipsAvailable();
   const system = hasSystemVoice();
   if (!speechSupported()) {

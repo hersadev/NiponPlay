@@ -6,7 +6,7 @@
  *   - simula un recorrido completo, día a día, comprobando XP y logros
  * Uso: npm run verify
  */
-import { LESSONS, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
+import { LESSONS, linesReady, loadLines, PHRASES, UNITS, phrasesBefore, resolve } from '../src/data';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { jpText, wordTokens } from '../src/data/line';
 import { addDays, dayKey, diffDays } from '../src/engine/dates';
@@ -14,6 +14,7 @@ import { INTERVALS, isDue, MAX_BOX, reschedule } from '../src/engine/srs';
 import { learnedWords, matchesQuery, phraseSearchText, wordSearchText } from '../src/engine/vocab';
 import { buildChallenge, buildLesson, buildLineExam, buildPractice, CHALLENGE_LENGTH, EXAM_LENGTH, isCorrect, PARTICLES } from '../src/engine/lessonBuilder';
 import { DAILY_PHRASES, SEASON } from '../src/data/daily';
+import { loadGuide } from '../src/data/guides';
 import { dailyPick, isEvent, nextCountdown, spanDays, spokenLine } from '../src/engine/daily';
 import { applyChallengeWin, CHALLENGE_COOLDOWN_DAYS, challengeStatus, type Milestone } from '../src/engine/progress';
 import { cleanName, greeting, personalize, sessionCheer, streakCheer, type CheerEvent } from '../src/engine/cheer';
@@ -24,7 +25,8 @@ import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak, type StreakState } from '../src/engine/streak';
 import { reminderText, streakAtRisk } from '../src/engine/reminder';
 import type { Exercise, LineRef } from '../src/types';
-import { STORIES } from '../src/data/stories';
+import { loadStory, STORIES } from '../src/data/stories';
+import { FULL_STORIES } from '../src/data/stories/all';
 import { collectUtterances } from '../src/data/utterances';
 import { existsSync, readFileSync } from 'node:fs';
 import { importProgress } from '../src/services/storage';
@@ -55,6 +57,29 @@ function check(cond: unknown, msg: string) {
     errors++;
     console.error('  ✗ ' + msg);
   }
+}
+
+// ---------- 0. Carga por partes ----------
+// La app arranca con el esqueleto de las líneas, la lista de historias y sin guías: lo demás
+// se carga aparte. Aquí se comprueba que cada parte encaja con su esqueleto.
+console.log('• Carga por partes');
+check(!linesReady() && Object.keys(PHRASES).length === 0, 'el texto de las líneas no debería estar cargado al arrancar');
+for (const u of UNITS) {
+  const text = (await import(`../src/data/units/${u.id}.text.ts`)).default as import('../src/types').LineText;
+  const learn = new Set(u.lessons.filter((l) => l.kind === 'learn').map((l) => l.id));
+  const convs = new Set(u.lessons.filter((l) => l.kind === 'conversation').map((l) => l.id));
+  check(Object.keys(text.respond).every((id) => learn.has(id)), `${u.id}.text: respuestas para una lección que no existe o no es de aprender`);
+  check([...convs].every((id) => text.turns[id]?.length) && Object.keys(text.turns).every((id) => convs.has(id)), `${u.id}.text: diálogos que no encajan con las conversaciones de la línea`);
+  const own = new Set(text.phrases.map((p) => p.id));
+  check(u.lessons.flatMap((l) => l.phrases ?? []).every((id) => own.has(id)), `${u.id}: una lección presenta frases que no están en ${u.id}.text`);
+}
+await loadLines();
+await loadLines(); // dos veces no debe duplicar nada
+check(linesReady() && UNITS.every((u) => u.phrases.length > 0), 'el texto de las líneas no se ha cargado');
+for (const st of STORIES) {
+  const full = await loadStory(st.id);
+  check(full && full.steps.length > 0 && full.title === st.title, `${st.id}: no se carga su texto`);
+  check(existsSync(`src/assets/covers/${st.id}.svg`), `${st.id}: falta su portada (src/assets/covers/${st.id}.svg)`);
 }
 
 // ---------- 1. Contenido ----------
@@ -117,14 +142,14 @@ for (const l of LESSONS) {
 }
 for (const u of UNITS) {
   check(u.lessons.at(-1)?.kind === 'conversation', `${u.id}: debería terminar con una conversación`);
-  check(u.guide.length >= 2, `${u.id}: la guía está vacía`);
+  check((await loadGuide(u.id)).length >= 2, `${u.id}: la guía está vacía`);
   check(u.n5.length >= 2 && new Set(u.n5).size === u.n5.length, `${u.id}: faltan puntos del JLPT N5 o están repetidos`);
 }
 
 // ---------- 1b. Historias ----------
 console.log('• Historias');
 const storyIds = new Set<string>();
-for (const st of STORIES) {
+for (const st of FULL_STORIES) {
   check(!storyIds.has(st.id), `historia repetida: ${st.id}`);
   storyIds.add(st.id);
   check(LESSONS.some((l) => l.id === st.unlockAfter), `${st.id}: unlockAfter ${st.unlockAfter} no existe`);
@@ -158,7 +183,7 @@ const missing = collectUtterances().filter((u) => !manifest[u.key] || !existsSyn
 // Alex, el protagonista, tiene que sonar con las dos voces (se elige en el perfil).
 {
   const keys = new Set(collectUtterances().map((u) => u.key));
-  for (const st of STORIES)
+  for (const st of FULL_STORIES)
     for (const step of st.steps)
       if (step.kind === 'line' && step.who === 'alex')
         check(['f', 'm'].every((v) => keys.has(`${v}:${jpText(step.line)}`)), `${st.id}: falta una voz de Alex para «${jpText(step.line)}»`);
@@ -174,7 +199,7 @@ for (const l of LESSONS) {
   for (const r of l.respond ?? []) [r.npc, r.answer, ...r.wrong].forEach((x) => addLine(resolve(x)));
   for (const t of l.conversation?.turns ?? []) ('npc' in t ? [t.npc] : [t.me.answer, ...t.me.wrong]).forEach((x) => addLine(resolve(x)));
 }
-for (const st of STORIES)
+for (const st of FULL_STORIES)
   for (const step of st.steps) {
     if (step.kind === 'line') addLine(step.line);
     if (step.kind === 'choice') step.options.forEach((o) => [o.say, o.reply.line].forEach(addLine));

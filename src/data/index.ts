@@ -1,4 +1,4 @@
-import type { Lesson, Line, LineRef, Phrase, Unit } from '../types';
+import type { Lesson, Line, LineRef, LineText, Phrase, Unit } from '../types';
 import { u1 } from './units/u1';
 import { u2 } from './units/u2';
 import { u3 } from './units/u3';
@@ -25,13 +25,71 @@ export const UNITS: Unit[] = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12,
 const LINE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const lineLetter = (unitIdx: number) => LINE_LETTERS[unitIdx];
 
+/**
+ * Frases de todas las líneas por id. Se rellena al cargar el texto (loadLines): la ruta solo
+ * necesita el esqueleto de cada línea, y el texto se descarga aparte, antes de la primera lección.
+ */
 export const PHRASES: Record<string, Phrase> = {};
 export const PHRASE_UNIT: Record<string, string> = {};
-for (const unit of UNITS)
-  for (const p of unit.phrases) {
-    PHRASES[p.id] = p;
-    PHRASE_UNIT[p.id] = unit.id;
-  }
+
+const TEXT: Record<string, () => Promise<{ default: LineText }>> = {
+  u1: () => import('./units/u1.text'),
+  u2: () => import('./units/u2.text'),
+  u3: () => import('./units/u3.text'),
+  u4: () => import('./units/u4.text'),
+  u5: () => import('./units/u5.text'),
+  u6: () => import('./units/u6.text'),
+  u7: () => import('./units/u7.text'),
+  u8: () => import('./units/u8.text'),
+  u9: () => import('./units/u9.text'),
+  u10: () => import('./units/u10.text'),
+  u11: () => import('./units/u11.text'),
+  u12: () => import('./units/u12.text'),
+  u13: () => import('./units/u13.text'),
+  u14: () => import('./units/u14.text'),
+  u15: () => import('./units/u15.text'),
+  u16: () => import('./units/u16.text'),
+  u17: () => import('./units/u17.text'),
+  u18: () => import('./units/u18.text'),
+  u19: () => import('./units/u19.text'),
+};
+
+let loading: Promise<void> | null = null;
+let ready = false;
+/** Ya está cargado el texto de las líneas (se puede generar cualquier lección). */
+export const linesReady = () => ready;
+
+/**
+ * Carga el texto de todas las líneas y lo pone en su sitio (PHRASES, las frases de cada línea,
+ * las respuestas y los diálogos de cada lección). Se carga todo junto porque una lección usa
+ * frases de las líneas anteriores y de las demás como opciones incorrectas, y el repaso las
+ * mezcla. Llamarla varias veces no repite nada.
+ */
+export function loadLines(): Promise<void> {
+  loading ??= Promise.all(UNITS.map((u) => TEXT[u.id]().then((m) => m.default))).then(
+    (texts) => {
+      if (ready) return;
+      texts.forEach((text, i) => {
+        const unit = UNITS[i];
+        unit.phrases = text.phrases;
+        for (const p of text.phrases) {
+          PHRASES[p.id] = p;
+          PHRASE_UNIT[p.id] = unit.id;
+        }
+        for (const l of unit.lessons) {
+          if (text.respond[l.id]) l.respond = text.respond[l.id];
+          if (l.conversation) l.conversation.turns = text.turns[l.id] ?? [];
+        }
+      });
+      ready = true;
+    },
+    (e) => {
+      loading = null; // sin conexión: se reintenta la próxima vez
+      throw e;
+    },
+  );
+  return loading;
+}
 
 /** Todas las lecciones en el orden del camino. */
 export const LESSONS: Lesson[] = UNITS.flatMap((u) => u.lessons);

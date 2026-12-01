@@ -43,4 +43,6 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [react(), serviceWorker()],
   server: { port: 5174 },
+  // Las portadas SVG van como ficheros aparte, no incrustadas en el JS (que es lo que se quiere aligerar).
+  build: { assetsInlineLimit: (file) => (file.endsWith('.svg') ? false : undefined) },
 });

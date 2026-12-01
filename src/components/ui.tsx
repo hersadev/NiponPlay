@@ -286,3 +286,35 @@ export function Toggle({ label, detail, checked, onChange }: { label: string; de
     </label>
   );
 }
+
+/** Mientras llega un trozo de la app que se carga aparte. Solo se ve si tarda (ver .loading). */
+export function Loading() {
+  return (
+    <div className="loading" role="status">
+      <span className="loading-mark" lang="ja" aria-hidden="true">
+        …
+      </span>
+      <span className="sr-only">Cargando</span>
+    </div>
+  );
+}
+
+/** No se pudo descargar un trozo de la app (sin conexión antes de tenerlo en caché). */
+export function LoadError({ onExit }: { onExit: () => void }) {
+  return (
+    <div className="complete">
+      <div className="complete-body">
+        <span className="page-kanji big" lang="ja">
+          圏外
+        </span>
+        <h1>No se ha podido cargar</h1>
+        <p className="muted">Parece que no hay conexión. Vuelve a intentarlo cuando la tengas.</p>
+      </div>
+      <footer className="complete-foot">
+        <button type="button" className="btn btn-ink btn-block" onClick={onExit}>
+          Volver
+        </button>
+      </footer>
+    </div>
+  );
+}

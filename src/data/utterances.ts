@@ -1,18 +1,11 @@
 import type { Line, Token, Voice } from '../types';
 import { LESSONS, PHRASES, resolve } from './index';
 import { jpText } from './line';
-import { STORIES } from './stories';
+import { FULL_STORIES } from './stories/all';
 import { CURIOSITIES } from './curiosities';
+import { audioKey, tokenSpeech, VOICE_SAMPLE } from './speechText';
 
-/** Texto que se pronuncia para una ficha suelta: las partículas は y へ suenan «wa» y «e». */
-export function tokenSpeech(t: Token): string {
-  if (t.jp === 'は' && t.ro === 'wa') return 'わ';
-  if (t.jp === 'へ' && t.ro === 'e') return 'え';
-  return t.jp;
-}
-
-/** Clave de un audio: voz + texto exacto que se pronuncia. */
-export const audioKey = (voice: Voice, text: string) => `${voice}:${text}`;
+export { audioKey, tokenSpeech, VOICE_SAMPLE };
 
 export interface Utterance {
   key: string;
@@ -21,9 +14,6 @@ export interface Utterance {
   /** Lectura esperada en romaji, para comprobar que el motor lee bien. */
   romaji: string;
 }
-
-/** Frase de prueba de la voz (perfil y bienvenida). */
-export const VOICE_SAMPLE = 'こんにちは。よろしくおねがいします。';
 
 /** Todo lo que la app puede reproducir, con la voz que corresponde a cada personaje. */
 export function collectUtterances(): Utterance[] {
@@ -50,7 +40,7 @@ export function collectUtterances(): Utterance[] {
         else [t.me.answer, ...t.me.wrong].forEach((x) => addLine(resolve(x), 'f'));
       }
   }
-  for (const story of STORIES) {
+  for (const story of FULL_STORIES) {
     // Alex, el protagonista, se graba con las dos voces: se elige en el perfil.
     const voices = (who: string): Voice[] => (who === 'alex' ? ['f', 'm'] : [story.cast[who].voice]);
     for (const step of story.steps) {

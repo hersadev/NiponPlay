@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { KanaLines } from '../components/KanaLines';
 import { reminderShown, StreakReminder } from '../components/StreakReminder';
 import { BackupReminder } from '../components/BackupReminder';
-import { DailyCard } from '../components/DailyCard';
+import { Deferred, deferred } from '../components/Deferred';
+import { StoryCover } from '../components/StoryCover';
 import { StreakWeek } from '../components/StreakWeek';
 import { Sheet, StreakBadge } from '../components/ui';
 import { learnedPhrases } from '../data';
@@ -21,6 +22,9 @@ import { readLocal, writeLocal } from '../services/storage';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 import { unitTextStyle, unitVars } from '../engine/contrast';
+
+/** Lo del día (con sus textos de todo el año) se descarga aparte. */
+const DailyCard = deferred(() => import('../components/DailyCard'), (m) => m.DailyCard);
 
 /** Cada lección es una estación numerada de su línea. */
 export const stationCode = (unitIdx: number, lessonIdx: number) => `${lineLetter(unitIdx)}${String(lessonIdx + 1).padStart(2, '0')}`;
@@ -50,9 +54,18 @@ export function Home() {
   // Al llegar a una línea nueva se ofrece el examen también arriba, junto a la próxima estación.
   const examAtStart = exam && !exam.lessons.some((l) => progress.completed[l.id]);
 
-  useEffect(() => {
+  // Al entrar se centra la estación actual, una sola vez. Se espera a que aparezca lo del día
+  // (llega aparte y empujaría la ruta hacia abajo), pero no más de un momento.
+  const scrolled = useRef(false);
+  const scrollToCurrent = () => {
+    if (scrolled.current) return;
+    scrolled.current = true;
     // Con el aviso de racha a la vista, la página se queda arriba para que se vea.
     if (Object.keys(progress.completed).length > 0 && !reminderShown(progress.streak)) currentRef.current?.scrollIntoView({ block: 'center' });
+  };
+  useEffect(() => {
+    const t = setTimeout(scrollToCurrent, 500);
+    return () => clearTimeout(t);
     // Solo al entrar.
   }, []);
 
@@ -123,7 +136,9 @@ export function Home() {
         )}
       </section>
 
-      <DailyCard />
+      <Deferred loading={null} failed={null}>
+        <DailyCard onShown={scrollToCurrent} />
+      </Deferred>
 
       {install && !hideInstall && (
         <div className="install-banner">
@@ -418,7 +433,7 @@ function SideWidgets() {
       </section>
       {nextStory && (
         <button type="button" className="card side-story" onClick={() => navigate(`/historia/${nextStory.id}`)}>
-          <span className="side-story-cover">{nextStory.cover}</span>
+          <StoryCover id={nextStory.id} className="side-story-art" />
           <span className="grow">
             <small className="muted">Historia nueva</small>
             <strong>{nextStory.title}</strong>

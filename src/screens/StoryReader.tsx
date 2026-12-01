@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MutedIcon } from '../components/Exercises';
+import { StoryCover } from '../components/StoryCover';
 import { kanjiOf } from '../data/kanji';
-import { groupPunct, JpWord, Segments, Sheet, SpeakerIcon } from '../components/ui';
-import { storyById } from '../data/stories';
+import { groupPunct, JpWord, LoadError, Loading, Segments, Sheet, SpeakerIcon } from '../components/ui';
+import { loadStory } from '../data/stories';
 import type { SessionSummary } from '../engine/progress';
 import { shuffle } from '../engine/random';
 import { sfx } from '../services/feedback';
@@ -20,8 +21,20 @@ interface QuestionState {
 }
 
 export function StoryReader({ id, onExit }: { id: string; onExit: () => void }) {
-  const story = storyById(id);
-  if (!story) return null;
+  // El texto de cada historia se descarga al abrirla (con la app instalada ya está en caché).
+  const [story, setStory] = useState<Story | null | 'error'>(null);
+  useEffect(() => {
+    let alive = true;
+    loadStory(id).then(
+      (st) => alive && setStory(st ?? 'error'),
+      () => alive && setStory('error'),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  if (story === 'error') return <LoadError onExit={onExit} />;
+  if (!story) return <Loading />;
   return <Reader story={story} onExit={onExit} />;
 }
 
@@ -153,8 +166,8 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
       </header>
 
       <main className="session-body story-body" onClick={() => setWord(null)}>
+        <StoryCover id={story.id} className="story-banner" />
         <div className="story-cover">
-          <span className="story-cover-emoji">{story.cover}</span>
           <div>
             <div className="story-cover-jp" lang="ja">{story.titleJp}</div>
             <h1>{story.title}</h1>

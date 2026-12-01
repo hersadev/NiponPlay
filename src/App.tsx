@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { Deferred, deferred, NeedsLines } from './components/Deferred';
+import { loadLines } from './data';
+import { LoadError } from './components/ui';
 import { BottomNav, TabPane, TopBar } from './components/Chrome';
 import { LESSON_UNIT, lessonById, lessonIndex, LESSONS } from './data';
 import { buildLesson, buildPractice } from './engine/lessonBuilder';
@@ -8,38 +11,60 @@ import { buildKanaLesson } from './engine/kanaBuilder';
 import { KANA_LINE_OF, kanaLessonById, kanaUnlocked } from './data/kana';
 import { hasSystemVoice } from './services/speech';
 import { learnedPhrases } from './data';
-import { Challenge } from './screens/Challenge';
 import { goBack, Redirect, useRoute } from './state/router';
 import { useStore } from './state/store';
 import { Achievements } from './screens/Achievements';
-import { Basics } from './screens/Basics';
-import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
-import { Onboarding } from './screens/Onboarding';
 import { Practice } from './screens/Practice';
-import { Profile } from './screens/Profile';
 import { Session } from './screens/Session';
 import { Stories } from './screens/Stories';
-import { StoryReader } from './screens/StoryReader';
-import { CuriosityReader } from './screens/Curiosity';
 import { curiosityById } from './data/curiosities';
 import { buildKanjiLesson } from './engine/kanjiBuilder';
 import { KANJI_LINE_OF, kanjiLessonById, kanjiUnlocked } from './data/kanjiLine';
 import { STORIES } from './data/stories';
-import { LineExam } from './screens/LineExam';
 import { examLine } from './engine/progress';
 
+// Lo que no hace falta para la ruta y las lecciones se descarga al abrirlo.
+const Onboarding = deferred(() => import('./screens/Onboarding'), (m) => m.Onboarding);
+const Basics = deferred(() => import('./screens/Basics'), (m) => m.Basics);
+// Las que generan ejercicios o muestran frases esperan también al texto de las líneas.
+const withLines = <M,>(load: () => Promise<M>) => () => loadLines().then(load);
+const Guide = deferred(withLines(() => import('./screens/Guide')), (m) => m.Guide);
+const Profile = deferred(() => import('./screens/Profile'), (m) => m.Profile);
+const StoryReader = deferred(() => import('./screens/StoryReader'), (m) => m.StoryReader);
+const CuriosityReader = deferred(() => import('./screens/Curiosity'), (m) => m.CuriosityReader);
+const LineExam = deferred(withLines(() => import('./screens/LineExam')), (m) => m.LineExam);
+const Challenge = deferred(withLines(() => import('./screens/Challenge')), (m) => m.Challenge);
+
 export function App() {
+  return (
+    <Deferred failed={<LoadError onExit={() => goBack('/')} />}>
+      <Screen />
+    </Deferred>
+  );
+}
+
+function Screen() {
   const { progress } = useStore();
   const [section = '', param] = useRoute();
 
   if (!progress.onboarded) return <Onboarding />;
 
-  if (section === 'leccion' && param) return <LessonRoute id={param} />;
+  if (section === 'leccion' && param)
+    return (
+      <NeedsLines>
+        <LessonRoute id={param} />
+      </NeedsLines>
+    );
   if (section === 'kana' && param) return <KanaRoute id={param} />;
   if (section === 'kanji' && param) return <KanjiRoute id={param} />;
   if (section === 'curiosidad' && param && curiosityById(param)) return <CuriosityReader key={param} id={param} onExit={() => goBack('/historias/curiosidades')} />;
-  if (section === 'practica' && param === 'sesion') return <PracticeRoute />;
+  if (section === 'practica' && param === 'sesion')
+    return (
+      <NeedsLines>
+        <PracticeRoute />
+      </NeedsLines>
+    );
   if (section === 'guia' && param) return <Guide unitId={param} />;
   if (section === 'basicos') return <Basics />;
   if (section === 'historia' && param) return <StoryRoute id={param} />;
@@ -55,7 +80,11 @@ export function App() {
         {tab === 'historias' && <Stories view={param === 'curiosidades' ? 'curiosidades' : 'historias'} />}
         {tab === 'practica' && <Practice />}
         {tab === 'logros' && <Achievements />}
-        {tab === 'perfil' && <Profile />}
+        {tab === 'perfil' && (
+          <Deferred failed={<p className="muted center">No se ha podido cargar el perfil. Comprueba la conexión.</p>}>
+            <Profile />
+          </Deferred>
+        )}
       </TabPane>
       <BottomNav current={tab} />
     </div>

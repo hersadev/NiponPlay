@@ -24,8 +24,8 @@ const absolute = (url: string) => new URL(url, document.baseURI).href;
 /** Cuántos audios del curso están guardados, o null si el navegador no tiene caché (http). */
 export async function cachedClips(): Promise<{ saved: number; total: number } | null> {
   if (!supported()) return null;
-  const urls = allClipUrls();
   try {
+    const urls = await allClipUrls();
     const cache = await caches.open(AUDIO_CACHE);
     const keys = new Set((await cache.keys()).map((r) => r.url));
     return { saved: urls.filter((u) => keys.has(absolute(u))).length, total: urls.length };
@@ -39,10 +39,10 @@ export async function cachedClips(): Promise<{ saved: number; total: number } | 
  * (sin conexión, por ejemplo), para no dar por buena una descarga incompleta.
  */
 export async function downloadClips(onProgress: (done: number, total: number) => void): Promise<{ failed: number }> {
-  if (!supported()) return { failed: allClipUrls().length };
+  if (!supported()) return { failed: (await allClipUrls()).length };
   const cache = await caches.open(AUDIO_CACHE);
   const have = new Set((await cache.keys()).map((r) => r.url));
-  const urls = allClipUrls().filter((u) => !have.has(absolute(u)));
+  const urls = (await allClipUrls()).filter((u) => !have.has(absolute(u)));
   const total = urls.length;
   let done = 0;
   let failed = 0;

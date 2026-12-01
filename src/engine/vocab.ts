@@ -2,7 +2,7 @@
 import { PHRASES } from '../data';
 import { kanjiOf } from '../data/kanji';
 import { jpText, roText, wordTokens } from '../data/line';
-import { STORIES } from '../data/stories';
+import { FULL_STORIES } from '../data/stories/all';
 import type { Line, Token } from '../types';
 import { normalizeJa } from './answer';
 import { isContentWord } from './lessonBuilder';
@@ -29,7 +29,7 @@ function gloss(): Map<string, string> {
       for (const t of o.tokens as Token[]) if (t.es && !t.es.startsWith('(') && !map.has(t.jp)) map.set(t.jp, t.es);
     Object.values(o).forEach(walk);
   };
-  walk(STORIES);
+  walk(FULL_STORIES);
   return (glossary = map);
 }
 

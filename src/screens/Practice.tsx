@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { JpLine, SpeakButton } from '../components/ui';
-import { Vocabulary } from '../components/Vocabulary';
-import { LESSON_UNIT, LESSONS, PHRASES, learnedPhrases } from '../data';
+import { Deferred, deferred, NeedsLines } from '../components/Deferred';
+import { LESSON_UNIT, LESSONS, PHRASES, learnedPhrases, loadLines } from '../data';
 import { dayKey } from '../engine/dates';
 import { PRACTICE_MAX } from '../engine/lessonBuilder';
 import { duePhrases, nextReview } from '../engine/progress';
@@ -10,6 +10,9 @@ import { dueLabel, mastery, MASTERY_LABEL } from '../engine/srs';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 import { unitVars } from '../engine/contrast';
+
+/** El vocabulario saca significados de todas las historias: se descarga al abrirlo. */
+const Vocabulary = deferred(() => loadLines().then(() => import('../components/Vocabulary')), (m) => m.Vocabulary);
 
 export function Practice() {
   const { progress } = useStore();
@@ -66,20 +69,11 @@ export function Practice() {
           </div>
 
           {hardest.length > 0 && (
-            <div className="card">
-              <h3>Frases que más te cuestan</h3>
-              <ul className="phrase-list">
-                {hardest.map(({ id }) => (
-                  <li key={id}>
-                    <SpeakButton line={PHRASES[id]} withSlow={false} />
-                    <div>
-                      <JpLine line={PHRASES[id]} size="sm" />
-                      <div className="muted small">{PHRASES[id].es}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Deferred loading={null} failed={null}>
+              <NeedsLines>
+                <HardestPhrases ids={hardest.map((h) => h.id)} />
+              </NeedsLines>
+            </Deferred>
           )}
 
           <div className="card">
@@ -102,7 +96,31 @@ export function Practice() {
       )}
 
       {tab === 'vocabulario' &&
-        (learned.length === 0 ? <p className="muted center pad">Aún no has aprendido ninguna frase.</p> : <Vocabulary learned={learned} />)}
+        (learned.length === 0 ? <p className="muted center pad">Aún no has aprendido ninguna frase.</p> : (
+          <Deferred failed={<p className="muted center pad">No se ha podido cargar el vocabulario. Comprueba la conexión.</p>}>
+            <Vocabulary learned={learned} />
+          </Deferred>
+        ))}
+    </div>
+  );
+}
+
+/** Frases que más se fallan. Va aparte para que lea las frases cuando ya están cargadas. */
+function HardestPhrases({ ids }: { ids: string[] }) {
+  return (
+    <div className="card">
+      <h3>Frases que más te cuestan</h3>
+      <ul className="phrase-list">
+        {ids.map((id) => (
+          <li key={id}>
+            <SpeakButton line={PHRASES[id]} withSlow={false} />
+            <div>
+              <JpLine line={PHRASES[id]} size="sm" />
+              <div className="muted small">{PHRASES[id].es}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

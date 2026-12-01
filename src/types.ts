@@ -62,6 +62,16 @@ export interface Lesson {
   conversation?: Conversation;
 }
 
+/**
+ * El texto de una línea (units/uN.text.ts), que se carga aparte del esqueleto: sus frases,
+ * las situaciones de diálogo de cada lección y los turnos de su conversación, por id de lección.
+ */
+export interface LineText {
+  phrases: Phrase[];
+  respond: Record<string, Respond[]>;
+  turns: Record<string, Turn[]>;
+}
+
 export interface GuideSection {
   title: string;
   body: string;
@@ -76,9 +86,10 @@ export interface Unit {
   color: string;
   /** Puntos del JLPT N5 que trabaja la línea (se ven en la ruta y en la guía). */
   n5: string[];
+  /** Vacío hasta que se carga el texto de las líneas (loadLines). */
   phrases: Phrase[];
   lessons: Lesson[];
-  guide: GuideSection[];
+  /* La guía de gramática va aparte: data/guides.ts. */
 }
 
 // ---------- Ejercicios generados ----------
@@ -187,14 +198,20 @@ export type StoryStep =
   /** Decides qué decir: no hay respuesta incorrecta, la historia reacciona. */
   | { kind: 'choice'; prompt: string; options: { say: Line; reply: { who: string; line: Line } }[] };
 
-export interface Story {
+/** Lo que se ve de una historia en la lista (su portada está en components/StoryCover). */
+export interface StoryMeta {
   id: string;
   title: string;
   titleJp: string;
-  cover: string;
   summary: string;
   /** Lección que hay que completar para desbloquearla. */
   unlockAfter: string;
+}
+
+/** El texto de una historia, que se carga al abrirla. */
+export interface StoryContent {
   cast: Record<string, StoryCharacter>;
   steps: StoryStep[];
 }
+
+export type Story = StoryMeta & StoryContent;

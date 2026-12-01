@@ -8,15 +8,36 @@
  *   Si a una frase le faltase el audio, se usa la voz del sistema.
  */
 import { useEffect, useState } from 'react';
-import manifest from '../data/audio-manifest.json';
 import { jpText } from '../data/line';
-import { audioKey, tokenSpeech } from '../data/utterances';
+import { audioKey, tokenSpeech } from '../data/speechText';
 import type { Line, Token, Voice } from '../types';
 
-const CLIPS = manifest as Record<string, string>;
+/**
+ * Índice de audios grabados (texto → fichero). Pesa casi 90 KB, así que no va en el
+ * arranque: se descarga al activar las voces grabadas o al mirar sus ajustes.
+ */
+let CLIPS: Record<string, string> = {};
+let clipsLoading: Promise<void> | null = null;
+export function loadClips(): Promise<void> {
+  clipsLoading ??= import('../data/audio-manifest.json').then(
+    (m) => {
+      CLIPS = m.default as Record<string, string>;
+      listeners.forEach((l) => l());
+    },
+    (e) => {
+      clipsLoading = null; // sin conexión: se reintenta la próxima vez
+      throw e;
+    },
+  );
+  return clipsLoading;
+}
+/** Hay audios grabados (ya cargado su índice). */
 export const clipsAvailable = () => Object.keys(CLIPS).length > 0;
 export const clipUrl = (file: string) => `audio/${file}.mp3`;
-export const allClipUrls = () => [...new Set(Object.values(CLIPS))].map(clipUrl);
+export async function allClipUrls(): Promise<string[]> {
+  await loadClips();
+  return [...new Set(Object.values(CLIPS))].map(clipUrl);
+}
 
 // ---------- Ajustes ----------
 let enabled = true;
@@ -28,6 +49,7 @@ export function configureSpeech(opts: { enabled: boolean; rate: number; recorded
   enabled = opts.enabled;
   speed = opts.rate;
   recorded = opts.recorded;
+  if (recorded) void loadClips().catch(() => {});
   if (!enabled) stop();
 }
 

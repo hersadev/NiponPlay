@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StreakWeek } from '../components/StreakWeek';
 import { Hanko, OmamoriIcon } from '../components/ui';
 import { lineLetter, UNITS } from '../data';
@@ -9,7 +9,7 @@ import { personalize, sessionCheer, streakCheer } from '../engine/cheer';
 import type { Milestone, SessionResult, SessionSummary } from '../engine/progress';
 import { FULL_XP_TIMES, rankOf } from '../engine/xp';
 import { sfx } from '../services/feedback';
-import { prepareShare, sharePrepared, type PreparedShare, type ShareCard } from '../services/share';
+import type { PreparedShare, ShareCard } from '../services/share';
 import { useStore } from '../state/store';
 import { unitVars } from '../engine/contrast';
 
@@ -200,18 +200,26 @@ function ShareButton({ label, card }: { label: string; card: ShareCard }) {
   const [fixed] = useState(card);
   const [prepared, setPrepared] = useState<PreparedShare | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // El dibujo de las imágenes se descarga aparte, al llegar al billete (no en el arranque).
+  const mod = useRef<typeof import('../services/share') | null>(null);
   useEffect(() => {
     let live = true;
-    void prepareShare(fixed).then((p) => live && setPrepared(p));
+    void import('../services/share')
+      .then((m) => {
+        mod.current = m;
+        return m.prepareShare(fixed);
+      })
+      .then((p) => live && setPrepared(p), () => {});
     return () => {
       live = false;
     };
   }, [fixed]);
 
   const share = async () => {
-    const p = prepared ?? (await prepareShare(fixed));
+    const m = mod.current ?? (await import('../services/share'));
+    const p = prepared ?? (await m.prepareShare(fixed));
     if (!p) return setNote('Este navegador no puede crear la imagen.');
-    const r = await sharePrepared(p);
+    const r = await m.sharePrepared(p);
     setNote(r === 'downloaded' ? 'Imagen descargada y texto con el enlace copiado.' : null);
   };
 

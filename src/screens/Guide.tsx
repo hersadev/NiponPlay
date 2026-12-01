@@ -1,4 +1,7 @@
-import { JpLine, SpeakButton } from '../components/ui';
+import { useEffect, useState } from 'react';
+import { JpLine, Loading, SpeakButton } from '../components/ui';
+import { loadGuide } from '../data/guides';
+import type { GuideSection } from '../types';
 import { UNITS } from '../data';
 import { goBack, navigate } from '../state/router';
 import { useStore } from '../state/store';
@@ -7,6 +10,19 @@ import { unitVars } from '../engine/contrast';
 export function Guide({ unitId }: { unitId: string }) {
   const { progress } = useStore();
   const unit = UNITS.find((u) => u.id === unitId);
+  // La gramática de cada línea se descarga al abrir su guía; lo demás ya está en la app.
+  const [guide, setGuide] = useState<GuideSection[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setGuide(null);
+    loadGuide(unitId).then(
+      (g) => alive && setGuide(g),
+      () => alive && setGuide([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [unitId]);
   if (!unit) return null;
   return (
     <div className="page guide" style={unitVars(unit.color)}>
@@ -31,7 +47,9 @@ export function Guide({ unitId }: { unitId: string }) {
           ))}
         </ul>
       </div>
-      {unit.guide.map((g) => (
+      {!guide && <Loading />}
+      {guide?.length === 0 && <p className="muted small center">No se ha podido cargar la guía. Comprueba la conexión.</p>}
+      {guide?.map((g) => (
         <div key={g.title} className="card">
           <h3>{g.title}</h3>
           <p>{g.body}</p>
