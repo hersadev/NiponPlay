@@ -9,7 +9,7 @@ import { KANA_LINE_OF, kanaLessonById, kanaUnlocked } from './data/kana';
 import { hasSystemVoice } from './services/speech';
 import { learnedPhrases } from './data';
 import { Challenge } from './screens/Challenge';
-import { goBack, navigate, useRoute } from './state/router';
+import { goBack, Redirect, useRoute } from './state/router';
 import { useStore } from './state/store';
 import { Achievements } from './screens/Achievements';
 import { Basics } from './screens/Basics';
@@ -70,8 +70,7 @@ function LessonRoute({ id }: { id: string }) {
   const exercises = useMemo(() => (lesson ? buildLesson(lesson, exerciseOptions(progress.settings)) : []), [id, attempt]);
 
   if (!lesson || !unlocked) {
-    navigate('/', { replace: true });
-    return null;
+    return <Redirect to="/" />;
   }
   return (
     <Session
@@ -98,8 +97,7 @@ function KanaRoute({ id }: { id: string }) {
     [id, attempt],
   );
   if (!lesson || !kanaUnlocked(id, progress.completed)) {
-    navigate('/', { replace: true });
-    return null;
+    return <Redirect to="/" />;
   }
   return (
     <Session
@@ -122,8 +120,7 @@ function KanjiRoute({ id }: { id: string }) {
   // Una vez por intento, como las lecciones.
   const exercises = useMemo(() => (lesson ? buildKanjiLesson(lesson, { stats: progress.stats }) : []), [id, attempt]);
   if (!lesson || !kanjiUnlocked(id, progress.completed)) {
-    navigate('/', { replace: true });
-    return null;
+    return <Redirect to="/" />;
   }
   return (
     <Session
@@ -144,8 +141,7 @@ function PracticeRoute() {
   // Se genera una vez al entrar: el repaso no cambia aunque cambie el progreso.
   const exercises = useMemo(() => buildPractice(progress.completed, progress.stats, exerciseOptions(progress.settings)), []);
   if (!exercises.length) {
-    navigate('/practica', { replace: true });
-    return null;
+    return <Redirect to="/practica" />;
   }
   return <Session exercises={exercises} kind="practice" onExit={() => goBack('/practica')} />;
 }
@@ -154,8 +150,7 @@ function StoryRoute({ id }: { id: string }) {
   const { progress } = useStore();
   const story = STORIES.find((s) => s.id === id);
   if (!story || !progress.completed[story.unlockAfter]) {
-    navigate('/historias', { replace: true });
-    return null;
+    return <Redirect to="/historias" />;
   }
   return <StoryReader key={id} id={id} onExit={() => goBack('/historias')} />;
 }
@@ -165,8 +160,7 @@ function ChallengeRoute() {
   // Solo se comprueba al entrar: al fallar cambia el estado y no hay que sacar al usuario del resultado.
   const [available] = useState(() => challengeStatus(progress, learnedPhrases(progress.completed).length) === 'available');
   if (!available) {
-    navigate('/', { replace: true });
-    return null;
+    return <Redirect to="/" />;
   }
   return <Challenge onExit={() => goBack('/')} />;
 }

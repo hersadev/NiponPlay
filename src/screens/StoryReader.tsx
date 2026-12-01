@@ -116,10 +116,7 @@ function Reader({ story, onExit }: { story: Story; onExit: () => void }) {
   // Atajos: 1–9 eligen en la pregunta o decisión actual, Enter sigue, T traducción, Esc sale.
   useKeys((e) => {
     if (summary) return;
-    if (confirmExit) {
-      if (e.key === 'Escape') setConfirmExit(false);
-      return;
-    }
+    if (confirmExit) return; // la hoja de salir atiende su propio Esc
     if (e.key === 'Enter') {
       e.preventDefault();
       next();

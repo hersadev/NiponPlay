@@ -33,8 +33,8 @@ ensureHomeBelow();
 const notify = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
 /**
- * Vuelta atrás en curso: history.go es asíncrono, y si una pantalla redirige al pintarse
- * (y React la pinta dos veces) no hay que retroceder dos veces y salir de la app.
+ * Vuelta atrás en curso: history.go es asíncrono, y si una redirección se lanza dos veces
+ * (StrictMode repite los efectos) no hay que retroceder dos veces y salir de la app.
  */
 let traversing = false;
 window.addEventListener('popstate', () => (traversing = false));
@@ -85,4 +85,13 @@ export function navigateTab(path: string) {
 export function goBack(fallback = '/') {
   if (depth() > 0) go(-1);
   else navigate(fallback, { replace: true });
+}
+
+/**
+ * Redirige al montarse, desde un efecto: navegar mientras React dibuja la pantalla
+ * cambia el estado de otros componentes a mitad del dibujado.
+ */
+export function Redirect({ to }: { to: string }) {
+  useEffect(() => navigate(to, { replace: true }), [to]);
+  return null;
 }

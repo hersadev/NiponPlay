@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { kanjiOf, rubyParts } from '../data/kanji';
 import { roText } from '../data/line';
@@ -163,11 +163,66 @@ export function Ring({ value, size = 40, stroke = 5, children }: { value: number
   );
 }
 
-/** Hoja inferior. Se monta en <body> para que ningún contenedor (p. ej. la cabecera con desenfoque) la recorte. */
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Hoja inferior. Se monta en <body> para que ningún contenedor (p. ej. la cabecera con desenfoque) la recorte.
+ * Es un diálogo modal: al abrirse recibe el foco (la hoja, no un botón, para que Enter no confirme nada
+ * sin querer), Tab no sale de ella, Esc la cierra y al cerrarse el foco vuelve a donde estaba.
+ */
 export function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const sheet = ref.current!;
+    const before = document.activeElement as HTMLElement | null;
+    // El título es el primer encabezado de la hoja.
+    const title = sheet.querySelector('h1, h2, h3');
+    if (title) {
+      title.id ||= titleId;
+      sheet.setAttribute('aria-labelledby', title.id);
+    }
+    sheet.focus({ preventScroll: true });
+
+    const onKey = (e: KeyboardEvent) => {
+      // Con dos hojas abiertas, solo responde la de encima.
+      const sheets = document.querySelectorAll('.sheet');
+      if (sheets[sheets.length - 1] !== sheet) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (!items.length) {
+        e.preventDefault();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === sheet || !sheet.contains(at))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (at === last || !sheet.contains(at))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [titleId]);
+
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog">
+      <div ref={ref} className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabIndex={-1}>
         {children}
       </div>
     </div>,

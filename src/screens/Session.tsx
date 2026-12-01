@@ -221,10 +221,7 @@ export function Session({
       }
       return;
     }
-    if (confirmExit) {
-      if (e.key === 'Escape') setConfirmExit(false);
-      return;
-    }
+    if (confirmExit) return; // la hoja de salir atiende su propio Esc
     if (e.key === 'Enter') {
       e.preventDefault();
       document.querySelector<HTMLButtonElement>('.session-foot .btn:not(:disabled)')?.click();
@@ -307,7 +304,7 @@ export function Session({
         )}
       </header>
 
-      {toast && <div className="toast">{toast}</div>}
+      <div role="status">{toast && <div className="toast">{toast}</div>}</div>
 
       <main className="session-body">
         {challenge && (
@@ -334,42 +331,47 @@ export function Session({
       </main>
 
       <footer className={`session-foot ${status}`}>
-        {status === 'correct' && (
-          <div className="verdict verdict-ok">
-            <span className="mark" lang="ja">◯</span>
-            <div className="grow">
-              <strong>{praise}</strong>
-              {meaning && <span>{meaning}</span>}
+        {/* Siempre montada: los lectores de pantalla solo anuncian cambios dentro de una región que ya existía. */}
+        <div aria-live="polite">
+          {status === 'correct' && (
+            <div className="verdict verdict-ok">
+              <span className="mark" lang="ja" aria-hidden="true">◯</span>
+              <span className="sr-only">Correcto.</span>
+              <div className="grow">
+                <strong>{praise}</strong>
+                {meaning && <span>{meaning}</span>}
+              </div>
+              {heard && <SpeakButton line={heard} small />}
             </div>
-            {heard && <SpeakButton line={heard} small />}
-          </div>
-        )}
-        {status === 'wrong' && (
-          <div className="verdict verdict-bad">
-            <span className="mark" lang="ja">✕</span>
-            <div>
-              <strong>{item.ex.type === 'trueFalse' ? (item.ex.answer ? 'Sí, significa eso:' : 'No, en realidad significa:') : 'Se dice así:'}</strong>
-              {typeof solution === 'string' ? (
-                <span>{solution}</span>
-              ) : solution ? (
-                <span className="verdict-line">
-                  <JpLine line={solution} size="sm" />
-                  <em>{solution.es}</em>
-                </span>
-              ) : null}
-              <small>
-                {challenge
-                  ? 'Se acabó el desafío por hoy. Mañana podrás intentarlo de nuevo.'
-                  : lives && fails >= MAX_FAILS
-                    ? 'Te has quedado sin vidas: tendrás que empezar la lección de nuevo.'
-                    : lives
-                      ? `Volverá a salir antes de terminar. ${MAX_FAILS - fails === 1 ? 'Te queda 1 vida.' : `Te quedan ${MAX_FAILS - fails} vidas.`}`
-                      : 'Volverá a salir antes de terminar.'}
-              </small>
+          )}
+          {status === 'wrong' && (
+            <div className="verdict verdict-bad">
+              <span className="mark" lang="ja" aria-hidden="true">✕</span>
+              <span className="sr-only">Incorrecto.</span>
+              <div>
+                <strong>{item.ex.type === 'trueFalse' ? (item.ex.answer ? 'Sí, significa eso:' : 'No, en realidad significa:') : 'Se dice así:'}</strong>
+                {typeof solution === 'string' ? (
+                  <span>{solution}</span>
+                ) : solution ? (
+                  <span className="verdict-line">
+                    <JpLine line={solution} size="sm" />
+                    <em>{solution.es}</em>
+                  </span>
+                ) : null}
+                <small>
+                  {challenge
+                    ? 'Se acabó el desafío por hoy. Mañana podrás intentarlo de nuevo.'
+                    : lives && fails >= MAX_FAILS
+                      ? 'Te has quedado sin vidas: tendrás que empezar la lección de nuevo.'
+                      : lives
+                        ? `Volverá a salir antes de terminar. ${MAX_FAILS - fails === 1 ? 'Te queda 1 vida.' : `Te quedan ${MAX_FAILS - fails} vidas.`}`
+                        : 'Volverá a salir antes de terminar.'}
+                </small>
+              </div>
+              {heard && <SpeakButton line={heard} small />}
             </div>
-            {heard && <SpeakButton line={heard} small />}
-          </div>
-        )}
+          )}
+        </div>
         <button
           type="button"
           className={`btn btn-block ${status === 'correct' ? 'btn-ok' : status === 'wrong' ? 'btn-bad' : 'btn-ink'}`}
