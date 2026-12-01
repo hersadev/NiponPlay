@@ -17,7 +17,7 @@ import { useInstallPrompt } from '../services/install';
 import { readLocal, writeLocal } from '../services/storage';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
-import { unitVars } from '../engine/contrast';
+import { unitTextStyle, unitVars } from '../engine/contrast';
 
 /** Cada lección es una estación numerada de su línea. */
 export const stationCode = (unitIdx: number, lessonIdx: number) => `${lineLetter(unitIdx)}${String(lessonIdx + 1).padStart(2, '0')}`;
@@ -189,7 +189,7 @@ export function Home() {
 
       {open && (
         <Sheet onClose={() => setOpen(null)}>
-          <div className="sheet-kicker" style={{ color: LESSON_UNIT[open.lesson.id].color }}>
+          <div className="sheet-kicker" style={unitTextStyle(LESSON_UNIT[open.lesson.id].color)}>
             {open.code} · {open.lesson.kind === 'conversation' ? 'Conversación' : 'Lección'}
           </div>
           <h3>{open.lesson.title}</h3>

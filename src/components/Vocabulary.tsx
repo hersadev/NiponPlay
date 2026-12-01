@@ -6,6 +6,7 @@ import { dueLabel, isDue, mastery, MASTERY_LABEL } from '../engine/srs';
 import { learnedWords, matchesQuery, phraseSearchText, wordLine, wordSearchText } from '../engine/vocab';
 import { useStore } from '../state/store';
 import { JpLine, SpeakButton } from './ui';
+import { unitTextStyle } from '../engine/contrast';
 
 type Kind = 'frases' | 'palabras';
 type Filter = 'todas' | 'repasar' | 'falladas';
@@ -106,7 +107,7 @@ export function Vocabulary({ learned }: { learned: string[] }) {
                 if (!ids.length) return null;
                 return (
                   <div key={u.id} className="card">
-                    <h3 style={{ color: u.color }}>{u.title}</h3>
+                    <h3 style={unitTextStyle(u.color)}>{u.title}</h3>
                     <ul className="phrase-list">{ids.map(phraseItem)}</ul>
                   </div>
                 );

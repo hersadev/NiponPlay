@@ -5,7 +5,7 @@ import { speakText } from '../services/speech';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
 import { Sheet } from './ui';
-import { unitVars } from '../engine/contrast';
+import { unitTextStyle, unitVars } from '../engine/contrast';
 
 const code = (line: KanaLine, i: number) => `${line.badge}${String(i + 1).padStart(2, '0')}`;
 
@@ -93,7 +93,7 @@ export function KanaLines() {
 
       {open && (
         <Sheet onClose={() => setOpen(null)}>
-          <div className="sheet-kicker" style={{ color: open.line.color }} lang="ja">
+          <div className="sheet-kicker" style={unitTextStyle(open.line.color)} lang="ja">
             {code(open.line, open.i)} · {open.line.titleJp}
           </div>
           <h3>{open.lesson.title}</h3>
@@ -125,7 +125,7 @@ function KanaChart({ line, onClose }: { line: KanaLine; onClose: () => void }) {
   const { progress, audioOn } = useStore();
   return (
     <Sheet onClose={onClose}>
-      <div className="sheet-kicker" style={{ color: line.color }} lang="ja">
+      <div className="sheet-kicker" style={unitTextStyle(line.color)} lang="ja">
         {line.titleJp}
       </div>
       <h3>Tabla de {line.title.toLowerCase()}</h3>

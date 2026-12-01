@@ -36,7 +36,7 @@ import { writable } from '../src/engine/lessonBuilder';
 import type { Line, Token } from '../src/types';
 import { katakanaWords, scriptOf, scriptRuns } from '../src/engine/script';
 import { SAMPLE, SITUATIONS } from '../src/data/basics';
-import { contrastRatio, MIN_CONTRAST, textOn } from '../src/engine/contrast';
+import { BACKGROUNDS, contrastRatio, inkFor, MIN_CONTRAST, textOn } from '../src/engine/contrast';
 
 let errors = 0;
 let checks = 0;
@@ -669,7 +669,21 @@ console.log('• Colores');
 for (const { id, color } of [...UNITS, ...KANA_LINES]) {
   const ok = /^#[0-9a-f]{6}$/i.test(color);
   check(ok, `color: ${id} no es un hex de 6 cifras (${color})`);
-  if (ok) check(contrastRatio(textOn(color), color) >= MIN_CONTRAST, `color: el texto no se lee sobre la línea ${id} (${color})`);
+  if (!ok) continue;
+  check(contrastRatio(textOn(color), color) >= MIN_CONTRAST, `color: el texto no se lee sobre la línea ${id} (${color})`);
+  for (const theme of ['light', 'dark'] as const)
+    for (const bg of BACKGROUNDS[theme])
+      check(contrastRatio(inkFor(color, theme), bg) >= MIN_CONTRAST, `color: el texto de la línea ${id} no se lee sobre ${bg} (tema ${theme})`);
+}
+// Los fondos de contrast.ts deben ser los de styles.css, o el cálculo no serviría.
+{
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const block = (sel: string) => css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)));
+  const value = (b: string, v: string) => new RegExp(`${v}:\\s*(#[0-9a-f]{6})`, 'i').exec(b)?.[1].toLowerCase();
+  for (const [theme, sel] of [['light', ':root {'], ['dark', ":root[data-theme='dark'] {"]] as const) {
+    const b = block(sel);
+    check(value(b, '--paper') === BACKGROUNDS[theme][0] && value(b, '--card') === BACKGROUNDS[theme][1], `color: BACKGROUNDS.${theme} no coincide con --paper/--card de styles.css`);
+  }
 }
 
 console.log(`\n${UNITS.length} unidades · ${LESSONS.length} lecciones · ${Object.keys(PHRASES).length} frases · ${STORIES.length} historias · ${Object.keys(manifest).length} audios · ${generated} ejercicios generados · ${checks} comprobaciones`);
