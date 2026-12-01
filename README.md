@@ -177,6 +177,11 @@ Los ejercicios se **generan** a partir de las frases de cada lección
 ([src/engine/lessonBuilder.ts](src/engine/lessonBuilder.ts)); solo los diálogos se escriben a mano.
 Un fallo vuelve al final de la lección hasta acertarlo.
 
+Cada lección (también las de kana) empieza con **4 vidas** (♥ en la cabecera). Cada ejercicio
+fallado resta una; en parejas y conversaciones, una sola por ejercicio aunque haya varios errores.
+Al perder la cuarta, la lección se corta y hay que **empezarla desde el principio**, con
+ejercicios nuevos. El repaso y el desafío del omamori no tienen vidas.
+
 ### Progreso
 
 - **Puntos**: 10 por lección, 15 por conversación, 8 por repaso, +5 si no hay fallos.

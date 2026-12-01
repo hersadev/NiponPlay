@@ -16,6 +16,9 @@ interface Item {
   retry: boolean;
 }
 
+/** Ejercicios que se pueden fallar en una lección antes de tener que empezarla de nuevo. */
+export const MAX_FAILS = 4;
+
 const PRAISE = ['Correcto', 'Muy bien', 'Exacto', 'Así se dice', 'Perfecto', 'その とおり！'];
 
 export function Session({
@@ -26,7 +29,13 @@ export function Session({
   title,
   onExit,
   onChallengeEnd,
+  onRestart,
 }: {
+  /**
+   * Activa las vidas: al fallar MAX_FAILS ejercicios la lección se corta y hay
+   * que empezarla desde el principio, con ejercicios nuevos.
+   */
+  onRestart?: () => void;
   /**
    * Modo desafío: al primer fallo se termina (no se repite al final) y no se
    * cuenta como lección. Recibe si se ha superado y cuántas se acertaron seguidas.
@@ -49,10 +58,28 @@ export function Session({
   const [confirmExit, setConfirmExit] = useState(false);
   const [partial, setPartial] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [fails, setFails] = useState(0);
+  const [out, setOut] = useState(false);
+  /** Posiciones de la cola ya penalizadas, para que parejas y conversaciones resten una sola vida. */
+  const penalized = useRef(new Set<number>());
   const stats = useRef({ graded: 0, mistakes: 0, phrases: {} as Record<string, PhraseStat> });
   const startedAt = useRef(Date.now());
   const praise = useMemo(() => PRAISE[Math.floor(Math.random() * PRAISE.length)], [pos]);
   const challenge = !!onChallengeEnd;
+  const lives = !!onRestart;
+
+  const penalize = () => {
+    if (!lives || penalized.current.has(pos)) return;
+    penalized.current.add(pos);
+    setFails((f) => f + 1);
+  };
+
+  // Si la última vida se pierde a mitad de unas parejas o una conversación, se corta ahí mismo.
+  useEffect(() => {
+    if (!lives || fails < MAX_FAILS || status !== 'answering') return;
+    const t = setTimeout(() => setOut(true), 700);
+    return () => clearTimeout(t);
+  }, [lives, fails, status]);
 
   useEffect(() => {
     if (!toast) return;
@@ -88,6 +115,7 @@ export function Session({
 
   const advance = () => {
     if (challenge && status === 'wrong') return onChallengeEnd!(false, done.size);
+    if (lives && fails >= MAX_FAILS) return setOut(true);
     if (challenge && pos + 1 >= queue.length) {
       sfx.complete();
       return onChallengeEnd!(true, done.size + 1);
@@ -120,6 +148,7 @@ export function Session({
       setStatus('correct');
     } else {
       sfx.wrong();
+      penalize();
       setStatus('wrong');
       if (!challenge) setQueue((q) => [...q, { ex: item.ex, origin: item.origin, retry: true }]);
     }
@@ -144,6 +173,13 @@ export function Session({
   // Atajos: 1–9 eligen opción (o ficha), Enter comprueba/continúa, Retroceso quita la última ficha, Esc sale.
   useKeys((e) => {
     if (summary || !item) return;
+    if (out) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        onRestart!();
+      }
+      return;
+    }
     if (confirmExit) {
       if (e.key === 'Escape') setConfirmExit(false);
       return;
@@ -167,6 +203,29 @@ export function Session({
 
   if (summary) return <Complete summary={summary} kind={kind} title={title} seconds={Math.round((Date.now() - startedAt.current) / 1000)} onContinue={onExit} />;
   if (!item) return null;
+  if (out)
+    return (
+      <div className="complete">
+        <div className="complete-body">
+          <span className="page-kanji big" lang="ja">
+            迷
+          </span>
+          <h1>Te has perdido por el camino</h1>
+          <p className="muted">
+            Has fallado {MAX_FAILS} ejercicios en esta lección. Para seguir adelante tendrás que hacerla de nuevo desde el principio.
+          </p>
+          <LivesBar left={0} />
+        </div>
+        <footer className="complete-foot">
+          <button type="button" className="btn btn-ink btn-block" onClick={onRestart}>
+            Empezar de nuevo
+          </button>
+          <button type="button" className="btn btn-ghost btn-block" onClick={onExit}>
+            Salir
+          </button>
+        </footer>
+      </div>
+    );
 
   const solution = status === 'wrong' ? solutionOf(item.ex) : null;
   /** La frase en japonés del ejercicio, para escucharla después de comprobar. */
@@ -187,6 +246,7 @@ export function Session({
           ✕
         </button>
         <Segments total={exercises.length} done={done.size} partial={item.retry ? 0 : partial} />
+        {lives && <LivesBar left={MAX_FAILS - fails} />}
         {progress.settings.voice && (
           <button
             type="button"
@@ -223,6 +283,7 @@ export function Session({
           onChange={setValue}
           onMistake={() => {
             stats.current.mistakes++;
+            penalize();
           }}
           onProgress={setPartial}
           onSkipAudio={skipAudio}
@@ -254,7 +315,15 @@ export function Session({
                   <em>{solution.es}</em>
                 </span>
               ) : null}
-              <small>{challenge ? 'Se acabó el desafío por hoy. Mañana podrás intentarlo de nuevo.' : 'Volverá a salir antes de terminar.'}</small>
+              <small>
+                {challenge
+                  ? 'Se acabó el desafío por hoy. Mañana podrás intentarlo de nuevo.'
+                  : lives && fails >= MAX_FAILS
+                    ? 'Te has quedado sin vidas: tendrás que empezar la lección de nuevo.'
+                    : lives
+                      ? `Volverá a salir antes de terminar. ${MAX_FAILS - fails === 1 ? 'Te queda 1 vida.' : `Te quedan ${MAX_FAILS - fails} vidas.`}`
+                      : 'Volverá a salir antes de terminar.'}
+              </small>
             </div>
             {heard && <SpeakButton line={heard} small />}
           </div>
@@ -288,6 +357,19 @@ export function Session({
           </button>
         </Sheet>
       )}
+    </div>
+  );
+}
+
+/** Las vidas que quedan en la lección: llenas las que quedan, vacías las perdidas. */
+function LivesBar({ left }: { left: number }) {
+  return (
+    <div className="lives" role="img" aria-label={left === 1 ? 'Queda 1 vida' : `Quedan ${left} vidas`} title={left === 1 ? 'Queda 1 vida' : `Quedan ${left} vidas`}>
+      {Array.from({ length: MAX_FAILS }, (_, i) => (
+        <span key={i} className={`life ${i < left ? 'on' : ''}`} aria-hidden>
+          ♥
+        </span>
+      ))}
     </div>
   );
 }

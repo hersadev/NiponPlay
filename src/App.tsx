@@ -57,9 +57,10 @@ function LessonRoute({ id }: { id: string }) {
   const idx = lessonIndex(id);
   const firstPending = LESSONS.findIndex((l) => !progress.completed[l.id]);
   const unlocked = lesson && (progress.completed[id] || idx === firstPending);
-  // Se genera una vez por visita: si cambiara el progreso a mitad, la lección no se rehace.
+  const [attempt, setAttempt] = useState(0);
+  // Se genera una vez por intento: si cambiara el progreso a mitad, la lección no se rehace.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const exercises = useMemo(() => (lesson ? buildLesson(lesson, exerciseOptions(progress.settings)) : []), [id]);
+  const exercises = useMemo(() => (lesson ? buildLesson(lesson, exerciseOptions(progress.settings)) : []), [id, attempt]);
 
   if (!lesson || !unlocked) {
     navigate('/', { replace: true });
@@ -67,13 +68,14 @@ function LessonRoute({ id }: { id: string }) {
   }
   return (
     <Session
-      key={id}
+      key={`${id}-${attempt}`}
       exercises={exercises}
       kind={lesson.kind}
       lessonId={id}
       color={LESSON_UNIT[id].color}
       title={lesson.title}
       onExit={() => goBack('/')}
+      onRestart={() => setAttempt((a) => a + 1)}
     />
   );
 }
@@ -81,22 +83,27 @@ function LessonRoute({ id }: { id: string }) {
 function KanaRoute({ id }: { id: string }) {
   const { progress } = useStore();
   const lesson = kanaLessonById(id);
+  const [attempt, setAttempt] = useState(0);
   // Los audios grabados no incluyen kana sueltos: la escucha usa la voz del móvil.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const exercises = useMemo(() => (lesson ? buildKanaLesson(lesson, { audio: audioActive(progress.settings) && hasSystemVoice(), stats: progress.stats }) : []), [id]);
+  const exercises = useMemo(
+    () => (lesson ? buildKanaLesson(lesson, { audio: audioActive(progress.settings) && hasSystemVoice(), stats: progress.stats }) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [id, attempt],
+  );
   if (!lesson || !kanaUnlocked(id, progress.completed)) {
     navigate('/', { replace: true });
     return null;
   }
   return (
     <Session
-      key={id}
+      key={`${id}-${attempt}`}
       exercises={exercises}
       kind="learn"
       lessonId={id}
       color={KANA_LINE_OF[id].color}
       title={`${KANA_LINE_OF[id].title} · ${lesson.title}`}
       onExit={() => goBack('/')}
+      onRestart={() => setAttempt((a) => a + 1)}
     />
   );
 }
