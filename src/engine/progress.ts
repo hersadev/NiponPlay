@@ -5,7 +5,7 @@ import { STORIES } from '../data/stories';
 import { addDays, dayKey, diffDays } from './dates';
 import { isDue, overdue, reschedule, type Schedule } from './srs';
 import { addFreeze, emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
-import { levelOf, XP } from './xp';
+import { FULL_XP_TIMES, levelOf, sessionXp } from './xp';
 
 export interface Settings {
   romaji: boolean;
@@ -208,6 +208,8 @@ export interface SessionResult {
 
 export interface SessionSummary {
   xp: number;
+  /** Ha dado menos puntos: lección repetida muchas veces o repaso sin frases pendientes. */
+  reduced: boolean;
   perfect: boolean;
   accuracy: number;
   streak: number;
@@ -248,7 +250,12 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
   const today = dayKey(r.finishedAt);
   const perfect = r.mistakes === 0;
   const accuracy = r.graded ? Math.max(0, (r.graded - r.mistakes) / r.graded) : 1;
-  const xp = XP[r.kind] + (perfect ? XP.perfectBonus : 0);
+  // Menos puntos al repetir una y otra vez lo mismo, o al repasar sin nada pendiente.
+  const reduced =
+    r.kind === 'practice'
+      ? !Object.keys(r.phrases).some((id) => isDue(p.stats[id], today))
+      : !!r.lessonId && (p.completed[r.lessonId]?.times ?? 0) >= FULL_XP_TIMES;
+  const xp = sessionXp(r.kind, perfect, reduced);
 
   const prevToday = p.dayXp[today] ?? 0;
   const todayXp = prevToday + xp;
@@ -299,6 +306,7 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
     progress: unlocked.progress,
     summary: {
       xp,
+      reduced,
       perfect,
       accuracy,
       streak: activity.streak.current,

@@ -34,3 +34,16 @@ export const XP = {
   story: 12,
   perfectBonus: 5,
 };
+
+/** Veces que una lección o historia da todos sus puntos; desde la siguiente, da la mitad. */
+export const FULL_XP_TIMES = 2;
+
+/**
+ * Puntos de una sesión. Si es de menos valor (lección o historia repetida más de
+ * FULL_XP_TIMES veces, o repaso sin frases pendientes), la mitad y sin el extra por no fallar:
+ * así no se sube de rango ni se cumple el objetivo repitiendo lo mismo sin aprender nada.
+ */
+export function sessionXp(kind: keyof Omit<typeof XP, 'perfectBonus'>, perfect: boolean, reduced: boolean): number {
+  if (reduced) return Math.ceil(XP[kind] / 2);
+  return XP[kind] + (perfect ? XP.perfectBonus : 0);
+}

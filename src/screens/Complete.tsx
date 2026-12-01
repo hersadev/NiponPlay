@@ -6,7 +6,7 @@ import { achievementById } from '../data/achievements';
 import { KANA_LINES } from '../data/kana';
 import { personalize, sessionCheer, streakCheer } from '../engine/cheer';
 import type { Milestone, SessionResult, SessionSummary } from '../engine/progress';
-import { rankOf } from '../engine/xp';
+import { FULL_XP_TIMES, rankOf } from '../engine/xp';
 import { sfx } from '../services/feedback';
 import { useStore } from '../state/store';
 import { unitVars } from '../engine/contrast';
@@ -101,7 +101,14 @@ export function Complete({
               )}
               <p>{cheer.es}</p>
             </div>
-            {summary.goalReachedNow && <p className="note-line">{personalize('Objetivo del día cumplido{n}.', name)}</p>}
+            {summary.reduced && (
+              <p className="note-line">
+                {kind === 'practice'
+                  ? 'No tenías frases pendientes de repaso: este repaso da la mitad de puntos.'
+                  : `Desde la ${FULL_XP_TIMES + 1}.ª vez, repetir ${kind === 'story' ? 'una historia' : 'una lección'} da la mitad de puntos.`}
+              </p>
+            )}
+            {summary.goalReachedNow &&<p className="note-line">{personalize('Objetivo del día cumplido{n}.', name)}</p>}
             {summary.levelAfter > summary.levelBefore && (
               <p className="note-line">
                 Nuevo rango: <b lang="ja">{rankOf(summary.levelAfter).jp}</b> ({rankOf(summary.levelAfter).ro})
