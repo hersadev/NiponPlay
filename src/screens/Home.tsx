@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { KanaLines } from '../components/KanaLines';
+import { reminderShown, StreakReminder } from '../components/StreakReminder';
 import { StreakWeek } from '../components/StreakWeek';
 import { Sheet, StreakBadge } from '../components/ui';
 import { learnedPhrases } from '../data';
@@ -41,7 +42,8 @@ export function Home() {
   const due = learnedPhrases(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
 
   useEffect(() => {
-    if (Object.keys(progress.completed).length > 0) currentRef.current?.scrollIntoView({ block: 'center' });
+    // Con el aviso de racha a la vista, la página se queda arriba para que se vea.
+    if (Object.keys(progress.completed).length > 0 && !reminderShown(progress.streak)) currentRef.current?.scrollIntoView({ block: 'center' });
     // Solo al entrar.
   }, []);
 
@@ -55,6 +57,8 @@ export function Home() {
           <span className="icon-btn" aria-hidden="true">✕</span>
         </button>
       )}
+
+      <StreakReminder />
 
       <section className="today">
         <div className="today-head">

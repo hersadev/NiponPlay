@@ -19,6 +19,7 @@ import { SELF_GRADED } from '../src/types';
 import { applySession, duePhrases, initialProgress, migrate, nextReview, type Progress } from '../src/engine/progress';
 import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak, type StreakState } from '../src/engine/streak';
+import { reminderText, streakAtRisk } from '../src/engine/reminder';
 import type { Exercise, LineRef } from '../src/types';
 import { STORIES } from '../src/data/stories';
 import { collectUtterances } from '../src/data/utterances';
@@ -513,6 +514,31 @@ console.log('• Repaso espaciado');
   check(ids.every((id) => old.stats[id]?.due === '2026-02-02' && old.stats[id].box === 0), 'migrate debe programar las frases ya aprendidas');
   check(old.stats[ids[0]].seen === 4 && old.stats[ids[0]].wrong === 2, 'migrate conserva vistas y fallos');
   check(JSON.stringify(migrate(old).stats) === JSON.stringify(old.stats), 'migrate dos veces no cambia nada');
+}
+
+console.log('• Recordatorio de racha');
+{
+  const at = (day: string, h: number, m = 0) => {
+    const [y, mo, d] = day.split('-').map(Number);
+    return new Date(y, mo - 1, d, h, m);
+  };
+  const T = '2026-05-10';
+  const streak = (over: Partial<StreakState>): StreakState => ({ ...emptyStreak(), current: 5, best: 5, lastDay: addDays(T, -1), ...over });
+  check(streakAtRisk(emptyStreak(), at(T, 10)) === null, 'sin racha no hay aviso');
+  check(streakAtRisk(streak({ lastDay: T }), at(T, 10)) === null, 'si ya se practicó hoy no hay aviso');
+  check(streakAtRisk(streak({ lastDay: addDays(T, -3) }), at(T, 10)) === null, 'si la racha ya se perdió no hay aviso');
+  const morning = streakAtRisk(streak({}), at(T, 10))!;
+  check(morning?.streak === 5 && morning.freezes === 0 && morning.hoursLeft === 14, `por la mañana: 5 días, 14 h (${JSON.stringify(morning)})`);
+  const mt = reminderText(morning);
+  check(mt.title.includes('5 días') && mt.body.includes('la perderás') && !mt.body.includes('Queda'), `texto de la mañana: ${mt.body}`);
+  check(reminderText(streakAtRisk(streak({}), at(T, 21, 30))!).body.startsWith('Quedan 3 horas'), 'por la noche avisa de las horas que quedan');
+  check(reminderText(streakAtRisk(streak({}), at(T, 23, 30))!).body.startsWith('Queda 1 hora'), 'a última hora: «Queda 1 hora»');
+  check(reminderText(streakAtRisk(streak({ freezes: 1 }), at(T, 10))!).body.includes('tu único omamori'), 'con un omamori lo dice');
+  check(reminderText(streakAtRisk(streak({ freezes: 2 }), at(T, 10))!).body.includes('uno de tus 2 omamori'), 'con varios omamori los cuenta');
+  check(reminderText(streakAtRisk(streak({ current: 1 }), at(T, 10))!).title.includes('1 día '), 'singular: «1 día»');
+  // Un día saltado cubierto por un omamori: la racha sigue en juego, ya sin omamori.
+  const covered = streakAtRisk(streak({ lastDay: addDays(T, -2), freezes: 1 }), at(T, 10));
+  check(covered?.streak === 5 && covered.freezes === 0, 'tras gastar el omamori la racha sigue en juego');
 }
 
 console.log('• Vocabulario');

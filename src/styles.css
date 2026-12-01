@@ -146,6 +146,19 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .notice > span:first-child { font-size: 1.4rem; }
 .notice p { margin: 0; flex: 1; font-size: 0.9rem; }
 .install-banner { flex-direction: column; align-items: stretch; }
+.streak-reminder {
+  display: flex; align-items: flex-start; gap: 12px; background: var(--card); border: 1px solid var(--line);
+  border-left: 4px solid var(--kin); border-radius: 10px; padding: 12px; margin-bottom: 14px;
+}
+.streak-reminder.urgent { border-left-color: var(--shu); background: color-mix(in srgb, var(--shu-bg) 55%, var(--card)); }
+.streak-reminder-kanji {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px;
+  background: var(--kin); color: #fff; font-weight: 700; font-size: 1.1rem;
+}
+.streak-reminder.urgent .streak-reminder-kanji { background: var(--shu); }
+.streak-reminder strong { display: block; font-size: 0.95rem; }
+.streak-reminder p { margin: 3px 0 10px; font-size: 0.88rem; color: var(--muted); }
+.streak-reminder .icon-btn { flex: none; margin: -6px -6px 0 0; }
 .install-banner p { margin: 0; font-size: 0.9rem; }
 .install-banner .row { margin: 0; }
 
