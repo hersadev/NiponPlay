@@ -64,12 +64,12 @@ export function Kit() {
       <div className="chips kit-chips" role="tablist" aria-label="Situaciones">
         {pinned.length > 0 && (
           <button type="button" role="tab" aria-selected={section === PINNED} className={`chip ${section === PINNED ? 'active' : ''}`} onClick={() => setSection(PINNED)}>
-            ★ Mis frases
+            <span aria-hidden="true">★</span> Mis frases
           </button>
         )}
         {KIT.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className={`chip ${section === s.id ? 'active' : ''}`} onClick={() => setSection(s.id)}>
-            {s.emoji} {s.title}
+            <span aria-hidden="true">{s.emoji}</span> {s.title}
           </button>
         ))}
       </div>
