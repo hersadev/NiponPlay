@@ -22,7 +22,7 @@ const text: LineText = {
       { npc: 'u6-nanigasuki', answer: 'u6-anime', wrong: ['u3-okuni', 'u5-eki'] },
     ],
     'u6-l2': [
-      { context: 'A ti también te gusta el sushi.', npc: 'u6-sushi', answer: 'u6-watashimo', wrong: ['u6-nattou', 'u5-wakarimasen'] },
+      { context: 'A ti también te gusta el sushi.', npc: 'u6-sushi', answer: 'u6-watashimo', wrong: ['u6-nattou', 'u21-wakarimasen'] },
       { npc: L('なっとう|nattou は|wa すき|suki です|desu か|ka 。', '¿Te gusta el natto?'), context: 'No te convence nada.', answer: 'u6-nattou', wrong: ['u6-anime', 'u6-iidesune'] },
     ],
     'u6-l3': [

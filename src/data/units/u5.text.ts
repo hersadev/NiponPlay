@@ -13,9 +13,9 @@ const text: LineText = {
     P('u5-chikai', 'ちかい|chikai です|desu か|ka', '¿Está cerca?'),
     P('u5-tooi', 'ちょっと|chotto とおい|tooi です|desu', 'Está un poco lejos'),
     P('u5-gofun', 'あるいて|aruite ごふん|gofun です|desu', 'Son cinco minutos a pie'),
-    P('u5-wakarimasen', 'わかりません|wakarimasen', 'No lo entiendo'),
-    P('u5-mouichido', 'もう|mou いちど|ichido おねがいします|onegaishimasu', 'Otra vez, por favor'),
-    P('u5-yukkuri', 'ゆっくり|yukkuri おねがいします|onegaishimasu', 'Más despacio, por favor'),
+    P('u5-mayoimashita', 'みち|michi に|ni まよいました|mayoimashita', 'Me he perdido', 'まよいました es el pasado de まよいます (perderse, no saber por dónde ir).'),
+    P('u5-kokowa', 'ここ|koko は|wa どこ|doko です|desu か|ka', '¿Dónde estoy?', 'Literalmente, «¿qué sitio es este?». Enséñale el mapa del móvil a quien se lo preguntes.'),
+    P('u5-chizu', 'この|kono ちず|chizu で|de おしえて|oshiete ください|kudasai', 'Enséñemelo en el mapa, por favor', 'おしえて ください es «enséñeme» o «dígame». Con un mapa delante, las indicaciones se entienden mucho mejor.'),
   ],
   respond: {
     'u5-l1': [
@@ -30,13 +30,14 @@ const text: LineText = {
       { context: 'Está a media hora en autobús.', npc: 'u5-chikai', answer: 'u5-tooi', wrong: ['u5-asoko', 'u5-gofun'] },
     ],
     'u5-l4': [
+      { context: 'Llevas un rato dando vueltas y no sabes volver al hotel.', npc: L('どう|dou しました|shimashita か|ka 。', '¿Qué le ocurre?'), answer: 'u5-mayoimashita', wrong: ['u5-asoko', 'u5-gofun'] },
+      { context: 'Sales del metro y no tienes ni idea de en qué parte de la ciudad estás.', npc: L('なにか|nanika おさがし|osagashi です|desu か|ka 。', '¿Busca algo?'), answer: 'u5-kokowa', wrong: ['u5-toire', 'u5-tooi'] },
       {
-        context: 'Te han contestado demasiado rápido.',
+        context: 'Te explican el camino, pero preferirías verlo.',
         npc: L('えき|eki は|wa あの|ano かど|kado を|o みぎ|migi です|desu よ|yo 。', 'La estación está girando a la derecha en aquella esquina.'),
-        answer: 'u5-yukkuri',
-        wrong: ['u4-itadakimasu', 'u2-kochirakoso'],
+        answer: 'u5-chizu',
+        wrong: ['u4-itadakimasu', 'u5-mayoimashita'],
       },
-      { context: 'No lo has oído bien.', npc: 'u5-gofun', answer: 'u5-mouichido', wrong: ['u4-gochisousama', 'u5-asoko'] },
     ],
   },
   turns: {
@@ -45,11 +46,11 @@ const text: LineText = {
         { npc: L('えき|eki です|desu か|ka 。 まっすぐ|massugu いって|itte 、 みぎ|migi に|ni まがって|magatte ください|kudasai 。', '¿La estación? Siga recto y gire a la derecha.') },
         { me: { answer: 'u5-chikai', wrong: ['u5-hidari', 'u1-oyasumi'], hint: 'Quieres saber si está cerca.' } },
         { npc: L('はい|hai 、 あるいて|aruite ごふん|gofun です|desu 。 しんごう|shingou を|o わたって|watatte …', 'Sí, cinco minutos a pie. Cruzando el semáforo…') },
-        { me: { answer: 'u5-yukkuri', wrong: ['u4-oishii', 'u3-sukoshi'], hint: 'Habla demasiado rápido.' } },
+        { me: { answer: 'u21-yukkuri', wrong: ['u4-oishii', 'u3-sukoshi'], hint: 'Habla demasiado rápido.' } },
         { npc: L('まっすぐ|massugu 、 それから|sorekara みぎ|migi 。', 'Recto, y luego a la derecha.') },
         { me: { answer: 'u1-arigatou', wrong: ['u1-douitashimashite', 'u4-itadakimasu'], hint: 'Ahora sí lo has entendido.' } },
         { npc: L('どういたしまして|douitashimashite 。 きをつけて|kiotsukete 。', 'De nada. ¡Vaya con cuidado!') },
-        { me: { answer: 'u1-sayounara', wrong: ['u1-ohayou', 'u5-mouichido'] } },
+        { me: { answer: 'u1-sayounara', wrong: ['u1-ohayou', 'u21-mouichido'] } },
     ],
   },
 };

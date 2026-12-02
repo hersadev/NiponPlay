@@ -163,7 +163,7 @@ export function initialProgress(): Progress {
 export function migrate(raw: unknown): Progress {
   const base = initialProgress();
   if (!raw || typeof raw !== 'object') return base;
-  const p = raw as Partial<Progress>;
+  const p = moveSurvivalLesson(raw as Partial<Progress>);
   return {
     ...base,
     ...p,
@@ -173,6 +173,30 @@ export function migrate(raw: unknown): Progress {
     settings: { ...base.settings, ...p.settings },
     version: 1,
   };
+}
+
+/** Frases que estaban en la línea u5 y ahora abren la línea u21 («Cuando no entiendes»). */
+const MOVED_PHRASES: Record<string, string> = {
+  'u5-wakarimasen': 'u21-wakarimasen',
+  'u5-mouichido': 'u21-mouichido',
+  'u5-yukkuri': 'u21-yukkuri',
+};
+
+/**
+ * La antigua estación u5-l4 enseñaba esas tres frases y ahora enseña otras. Quien la hizo ya las
+ * sabe: su registro pasa a u21-l1 (la estación que las enseña ahora), u5-l4 queda por hacer y el
+ * repaso de cada frase sigue con su nuevo id. Con u21-l1 ya hecha no se toca nada.
+ */
+function moveSurvivalLesson(p: Partial<Progress>): Partial<Progress> {
+  const completed = p.completed;
+  if (!completed?.['u5-l4'] || completed['u21-l1']) return p;
+  const { 'u5-l4': rec, ...rest } = completed;
+  const stats = { ...p.stats };
+  for (const [from, to] of Object.entries(MOVED_PHRASES)) {
+    if (stats[from] && !stats[to]) stats[to] = stats[from];
+    delete stats[from];
+  }
+  return { ...p, completed: { ...rest, 'u21-l1': rec }, stats };
 }
 
 /**

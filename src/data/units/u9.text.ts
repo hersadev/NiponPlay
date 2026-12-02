@@ -55,7 +55,7 @@ const text: LineText = {
         { npc: L('しちじ|shichiji から|kara くじ|kuji まで|made です|desu 。', 'De siete a nueve.') },
         { me: { answer: 'u9-wifi', wrong: ['u9-kagi', 'u6-yoku'], hint: 'Ahora quieres conectarte a internet.' } },
         { npc: L('へや|heya の|no カード|kaado に|ni かいて|kaite あります|arimasu 。 ごゆっくり|goyukkuri どうぞ|douzo 。', 'Viene en la tarjeta de la habitación. Que disfrute de su estancia.') },
-        { me: { answer: 'u1-arigatou', wrong: ['u4-itadakimasu', 'u5-yukkuri'] } },
+        { me: { answer: 'u1-arigatou', wrong: ['u4-itadakimasu', 'u21-yukkuri'] } },
     ],
   },
 };

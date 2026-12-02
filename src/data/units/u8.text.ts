@@ -53,7 +53,7 @@ const text: LineText = {
         { npc: L('わあ|waa 、 わたし|watashi も|mo この|kono キャラ|kyara が|ga だいすき|daisuki です|desu ！', '¡Hala, a mí también me encanta ese personaje!') },
         { me: { answer: 'u8-shashin', wrong: ['u8-figyua', 'u8-mainichi'], hint: 'Quieres un recuerdo de este momento.' } },
         { npc: L('はい|hai 、 いい|ii です|desu よ|yo 。 ポーズ|poozu ！', '¡Claro! ¡Posando!') },
-        { me: { answer: 'u1-arigatou', wrong: ['u4-gochisousama', 'u5-wakarimasen'] } },
+        { me: { answer: 'u1-arigatou', wrong: ['u4-gochisousama', 'u21-wakarimasen'] } },
     ],
   },
 };

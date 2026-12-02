@@ -16,8 +16,9 @@ const guide: GuideSection[] = [
     body: 'みぎ = derecha, ひだり = izquierda, まっすぐ = recto. に marca hacia dónde giras.',
   },
   {
-    title: 'Tu salvavidas',
-    body: 'もういちど おねがいします (otra vez, por favor) y ゆっくり おねがいします (más despacio, por favor) te sacan de cualquier apuro. Nadie se molesta por oírlas.',
+    title: 'Si te pierdes',
+    body: 'みちに まよいました (me he perdido) usa el pasado en ました: まよいます → まよいました. Y si no entiendes las indicaciones, tira de lo que aprendiste en «Cuando no entiendes»: もういちど, ゆっくり, かいて もらえますか.',
+    examples: [{ jp: 'すみません、ここは どこですか。', ro: 'sumimasen, koko wa doko desu ka.', es: 'Perdone, ¿dónde estoy?' }],
   },
 ];
 

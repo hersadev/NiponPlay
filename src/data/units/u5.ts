@@ -8,7 +8,7 @@ export const u5: Unit = {
   id: 'u5',
   title: 'Preguntar el camino',
   titleJp: 'みちを きく',
-  description: 'Encuentra la estación, entiende las indicaciones y pide que te repitan.',
+  description: 'Encuentra la estación, entiende las indicaciones y pide ayuda si te pierdes.',
   color: '#f76707',
   n5: ['どこ (¿dónde?)', '〜て ください', 'みぎ・ひだり・まっすぐ', 'Adjetivos い: ちかい, とおい'],
   phrases: [], // las frases están en u5.text.ts
@@ -33,9 +33,9 @@ export const u5: Unit = {
     },
     {
       id: 'u5-l4',
-      title: 'Cuando no entiendes',
+      title: 'Me he perdido',
       kind: 'learn',
-      phrases: ['u5-wakarimasen', 'u5-mouichido', 'u5-yukkuri'],
+      phrases: ['u5-mayoimashita', 'u5-kokowa', 'u5-chizu'],
     },
     {
       id: 'u5-c',

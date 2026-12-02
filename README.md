@@ -4,7 +4,7 @@ Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, his
 rachas diarias y un cuaderno de sellos. Pensada para Android: se instala como app desde el navegador
 y funciona sin conexión.
 
-**20 líneas · 100 estaciones · 273 frases · 11 historias · 17 curiosidades**, más dos líneas para
+**22 líneas · 109 estaciones · 299 frases · 11 historias · 17 curiosidades**, más dos líneas para
 aprender a leer kana y otras dos con los kanji del JLPT N5 y N4.
 
 La ruta de aprendizaje es un plano de metro: cada unidad es una **línea** (A, B, C…) y cada lección
@@ -123,8 +123,8 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 ## Cómo se aprende
 
-La ruta tiene **20 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
-**conversación** final, y una **guía** con la gramática justa (partículas, negación, invitaciones…)
+La ruta tiene **22 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
+**conversación** final (la D, más corta, tiene 3), y una **guía** con la gramática justa (partículas, negación, invitaciones…)
 y los puntos del JLPT N5 que trabaja.
 
 | Línea | | Situación |
@@ -132,23 +132,25 @@ y los puntos del JLPT N5 que trabaja.
 | A | あいさつ | Saludar, dar las gracias, despedirse |
 | B | じこしょうかい | Presentarse, profesión, sí / no |
 | C | しゅっしん | País, nacionalidad, idiomas, cumplidos |
-| D | カフェで | Pedir, preguntar el precio, pagar, comer |
-| E | みちを きく | Preguntar el camino, entender indicaciones |
-| F | すきな もの | Gustos, aficiones, invitar |
-| G | じかんと やくそく | La hora, quedar con alguien |
-| H | オタクの せかい | Manga, anime, compras en Akihabara, fotos a cosplayers |
-| I | ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
-| J | あやまる | Disculparse según la situación y responder a una disculpa |
-| K | けしき | Describir paisajes, estaciones y el tiempo |
-| L | タメぐち | El japonés informal de los amigos, los mensajes y las series |
-| M | ふつうけい | Verbos en forma simple: diccionario, negativa en ない, pasado en た |
-| N | だいがくと バイト | Universidad, exámenes y un trabajo a tiempo parcial |
-| O | れんらくさき | Pasar el LINE, contestar mensajes, quedar por chat |
-| P | いざかや | Una noche en la taberna: pedir, brindar, pagar entre amigos |
-| Q | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
-| R | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
-| S | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
-| T | レジで | Entender lo que te preguntan al pagar en el konbini: bolsa, calentar, palillos, puntos, cambio |
+| D | わからない とき | Pedir que te repitan, más despacio o por escrito, y preguntar qué significa algo |
+| E | カフェで | Pedir, preguntar el precio, pagar, comer |
+| F | みちを きく | Preguntar el camino, entender indicaciones, pedir ayuda si te pierdes |
+| G | すきな もの | Gustos, aficiones, invitar |
+| H | じかんと やくそく | La hora, quedar con alguien |
+| I | オタクの せかい | Manga, anime, compras en Akihabara, fotos a cosplayers |
+| J | ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
+| K | あやまる | Disculparse según la situación y responder a una disculpa |
+| L | けしき | Describir paisajes, estaciones y el tiempo |
+| M | タメぐち | El japonés informal de los amigos, los mensajes y las series |
+| N | ふつうけい | Verbos en forma simple: diccionario, negativa en ない, pasado en た |
+| O | だいがくと バイト | Universidad, exámenes y un trabajo a tiempo parcial |
+| P | れんらくさき | Pasar el LINE, contestar mensajes, quedar por chat |
+| Q | いざかや | Una noche en la taberna: pedir, brindar, pagar entre amigos |
+| R | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
+| S | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
+| T | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
+| U | レジで | Entender lo que te preguntan al pagar en el konbini: bolsa, calentar, palillos, puntos, cambio |
+| V | レストランで | Comer fuera: máquina de tickets, ramen a tu gusto, alergias y dieta |
 
 ### Saltar líneas con un examen
 
@@ -217,7 +219,7 @@ significado, la clave `kana#significado` tiene prioridad (`'ゆき#Yuki': ''` de
 
 ### Historias
 
-Al terminar cada una de las líneas A a K se desbloquea una **historia** corta (11 en total), con su
+Al terminar cada una de las líneas A a L (salvo la D) se desbloquea una **historia** corta (11 en total), con su
 portada ilustrada: se lee y se escucha línea a línea, con voces distintas para cada personaje.
 
 - **Cada palabra se puede tocar** para oírla y ver su lectura y significado.
