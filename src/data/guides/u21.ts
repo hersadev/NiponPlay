@@ -22,7 +22,7 @@ const guide: GuideSection[] = [
   },
   {
     title: 'Pedir un favor: 〜て もらえますか',
-    body: 'Con la forma en て + もらえますか pides que alguien haga algo por ti: かいて もらえますか (¿me lo puede escribir?). Es más suave que 〜て ください.',
+    body: 'Con la forma en て + もらえますか pides que alguien haga algo por ti: かいて もらえますか (¿me lo puede escribir?). Es más suave que 〜て ください. Cómo se forma la て lo verás en la guía de «Preguntar el camino».',
   },
 ];
 

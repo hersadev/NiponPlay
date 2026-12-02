@@ -10,7 +10,7 @@ export const u5: Unit = {
   titleJp: 'みちを きく',
   description: 'Encuentra la estación, entiende las indicaciones y pide ayuda si te pierdes.',
   color: '#f76707',
-  n5: ['どこ (¿dónde?)', '〜て ください', 'みぎ・ひだり・まっすぐ', 'Adjetivos い: ちかい, とおい'],
+  n5: ['どこ (¿dónde?)', '〜て ください', 'Cómo se forma la て', 'みぎ・ひだり・まっすぐ', 'Adjetivos い: ちかい, とおい'],
   phrases: [], // las frases están en u5.text.ts
   lessons: [
     {
