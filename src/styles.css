@@ -251,7 +251,8 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .daily-countdown { margin: 0; font-size: 0.82rem; font-weight: 600; }
 .daily-countdown b { font-family: var(--serif); }
 
-.line { margin-bottom: 26px; }
+/* Cada línea es su propia tarjeta, también en el móvil, para que no se confundan unas con otras. */
+.line { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 14px 12px; margin-bottom: 20px; }
 .line-head { display: flex; gap: 12px; align-items: flex-start; }
 .line-badge {
   flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
@@ -1051,7 +1052,7 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
 .line-fold-meta { font-family: var(--sans); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .line-kana .guide-link { position: relative; z-index: 1; }
 /* Plegada: una sola fila compacta. */
-.line-folded { margin-bottom: 12px; }
+.line-folded { padding: 10px 14px; margin-bottom: 10px; }
 .line-folded .line-head { align-items: center; }
 .line-folded .line-badge { width: 34px; height: 34px; border-width: 4px; font-size: 0.95rem; }
 .line-folded .line-head h2 { font-size: 1.1rem; margin: 0; }
