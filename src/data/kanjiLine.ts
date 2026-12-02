@@ -89,7 +89,7 @@ export const KANJI_LINES: KanjiLine[] = [
     badge: '字',
     title: 'Kanji del N5',
     titleJp: 'かんじ',
-    description: 'Los kanji del JLPT N5: significado, lecturas y palabras que ya conoces. Mejor después del hiragana.',
+    description: 'Los kanji del JLPT N5: significado, lecturas y palabras que ya conoces. El JLPT es el examen oficial de japonés; el N5 es su primer nivel. Mejor después del hiragana.',
     color: '#5f3dc4',
     lessons: N5,
   },
