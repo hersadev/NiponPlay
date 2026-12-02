@@ -31,6 +31,11 @@ export interface Respond {
   context?: string;
   answer: LineRef;
   wrong: LineRef[];
+  /**
+   * Frase que se practica cuando la respuesta es una línea suelta (no un id): acertar o
+   * fallar la situación cuenta para su repaso. Obligatoria en ese caso (verify lo exige).
+   */
+  phrase?: string;
 }
 
 export interface Partner {

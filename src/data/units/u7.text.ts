@@ -35,6 +35,7 @@ const text: LineText = {
         npc: L('どようび|doyoubi 、 たのしみ|tanoshimi です|desu ね|ne 。', 'Qué ganas de que llegue el sábado, ¿eh?'),
         answer: L('わたし|watashi も|mo たのしみ|tanoshimi です|desu', '¡Yo también tengo ganas!'),
         wrong: ['u7-isogashii', 'u4-ikura'],
+        phrase: 'u7-tanoshimi',
       },
     ],
   },

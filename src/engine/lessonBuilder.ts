@@ -195,7 +195,7 @@ export function resolveRespond(r: Respond, rng: Rng): Exercise {
     context: r.context,
     options,
     answer: options.indexOf(answer),
-    phraseId: typeof r.answer === 'string' ? r.answer : undefined,
+    phraseId: typeof r.answer === 'string' ? r.answer : r.phrase,
   };
 }
 

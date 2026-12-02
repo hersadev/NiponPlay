@@ -142,6 +142,12 @@ for (const l of LESSONS) {
       const opts = [r.answer, ...r.wrong].map((x) => jpText(resolve(x)));
       check(new Set(opts).size === opts.length, `${where}: opciones repetidas`);
       check(r.wrong.length >= 1, `${where}: necesita al menos una opción incorrecta`);
+      // Una respuesta suelta no tiene estadística propia: cuenta para la frase que practica.
+      if (typeof r.answer === 'string') check(!r.phrase, `${where}: phrase sobra si la respuesta es un id`);
+      else {
+        check(r.phrase, `${where}: la respuesta suelta necesita phrase (la frase que practica)`);
+        if (r.phrase) checkRef(r.phrase, known, where);
+      }
     }
   } else {
     const c = l.conversation!;
