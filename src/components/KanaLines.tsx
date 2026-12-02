@@ -8,6 +8,7 @@ import { useStore } from '../state/store';
 import { Sheet } from './ui';
 import { unitTextStyle, unitVars } from '../engine/contrast';
 import { Deferred, NeedsContent } from './Deferred';
+import { readLocal, writeLocal } from '../services/storage';
 
 /** Una línea de lectura (hiragana, katakana o kanji) tal como se pinta en el plano. */
 interface ReadingLine {
@@ -47,22 +48,41 @@ type Lesson = ReadingLine['lessons'][number];
 const nextLesson = (line: ReadingLine, completed: Record<string, unknown>) => line.lessons.find((l) => !completed[l.id]) ?? null;
 const code = (line: ReadingLine, i: number) => `${line.badge}${String(i + 1).padStart(2, '0')}`;
 
+/** Líneas que plegaste o desplegaste a mano: { id: plegada }. */
+const FOLD_KEY = 'niponplay:kana-folded';
+function readFolded(): Record<string, boolean> {
+  try {
+    const v: unknown = JSON.parse(readLocal(FOLD_KEY) ?? '{}');
+    return v && typeof v === 'object' ? (v as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
 /** Líneas de hiragana, katakana y kanji en el plano: opcionales y en paralelo a la ruta. */
 export function KanaLines() {
   const { progress } = useStore();
   const [open, setOpen] = useState<{ line: ReadingLine; lesson: Lesson; i: number } | null>(null);
   const [chart, setChart] = useState<ReadingLine | null>(null);
   const [folded, setFolded] = useState<Record<string, boolean>>(() => {
-    // Empiezan plegadas para no tapar la ruta: las terminadas y, si ya has empezado
-    // la ruta principal, las que aún no has empezado. Las que estás haciendo, abiertas.
+    // Empiezan plegadas para no tapar la ruta: las terminadas, las bloqueadas y, si ya has
+    // empezado la ruta principal, las que aún no has empezado. Las que estás haciendo, abiertas.
+    // Lo que hayas plegado o desplegado a mano se respeta en la siguiente visita.
     const onRoute = LESSONS.some((l) => progress.completed[l.id]);
+    const saved = readFolded();
     const out: Record<string, boolean> = {};
     for (const l of LINES) {
       const started = l.lessons.some((k) => progress.completed[k.id]);
-      out[l.id] = !nextLesson(l, progress.completed) || (!started && onRoute);
+      out[l.id] = saved[l.id] ?? (!l.open(progress.completed) || !nextLesson(l, progress.completed) || (!started && onRoute));
     }
     return out;
   });
+  const toggle = (id: string) =>
+    setFolded((f) => {
+      const next = { ...f, [id]: !f[id] };
+      writeLocal(FOLD_KEY, JSON.stringify({ ...readFolded(), [id]: next[id] }));
+      return next;
+    });
 
   return (
     <>
@@ -78,24 +98,30 @@ export function KanaLines() {
         const done = line.lessons.filter((l) => progress.completed[l.id]).length;
         const isFolded = folded[line.id];
         return (
-          <section key={line.id} className="line line-kana" style={unitVars(line.color)}>
+          <section key={line.id} className={`line line-kana ${isFolded ? 'line-folded' : ''}`} style={unitVars(line.color)}>
             <header className="line-head">
               <span className="line-badge" lang="ja">{line.badge}</span>
               <div className="grow">
                 <div className="line-name">
                   Línea <span lang="ja">{line.badge}</span> · <span lang="ja">{line.titleJp}</span>
                 </div>
-                <h2>{line.title}</h2>
-                <p className="muted small">{line.description}</p>
-                {!open && line.lockedNote && <p className="line-locked small">🔒 {line.lockedNote}</p>}
+                <h2>
+                  {/* Toda la cabecera pliega la línea: el botón se estira por encima con ::after. */}
+                  <button type="button" className="line-fold" onClick={() => toggle(line.id)} aria-expanded={!isFolded}>
+                    {line.title}
+                    <span className="line-fold-meta muted">
+                      {!open && '🔒 '}
+                      {done}/{line.lessons.length} <span aria-hidden="true">{isFolded ? '▾' : '▴'}</span>
+                    </span>
+                  </button>
+                </h2>
+                {!isFolded && <p className="muted small">{line.description}</p>}
+                {!isFolded && !open && line.lockedNote && <p className="line-locked small">🔒 {line.lockedNote}</p>}
               </div>
               <button type="button" className="guide-link" onClick={() => setChart(line)}>
                 Tabla
               </button>
             </header>
-            <button type="button" className="line-progress line-fold muted small" onClick={() => setFolded((f) => ({ ...f, [line.id]: !isFolded }))} aria-expanded={!isFolded}>
-              {done}/{line.lessons.length} estaciones · {isFolded ? 'mostrar ▾' : 'ocultar ▴'}
-            </button>
             {!isFolded && (
               <ol className="stations">
                 {line.lessons.map((lesson, i) => {
