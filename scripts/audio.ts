@@ -44,8 +44,16 @@ const READING_HINTS: [string, string][] = [
   ['ほけんにはいって', '保険に入って'], // «hoken ni haitte», no «hoken ni waitte»
   ['ほかのいろは', 'ほかの色は'], // «iro wa», no «iroha»
   ['ふくろはいりません', '袋は要りません'], // «fukuro wa irimasen», no «fukuro hairimasen»
+  ['はははせんせい', '母は先生'], // «haha wa sensei», no «wawa ha sensei»
+  ['ははです', '母です'], // «haha desu», no «wawa desu»
+  ['ちちはかいしゃいん', '父は会社員'], // «chichi wa kaishain», no «chichi ha kaishain»
+  ['ちちはいしゃ', '父は医者'], // «chichi wa isha», no «chichi ha isha»
 ];
-const engineText = (text: string) => READING_HINTS.reduce((t, [from, to]) => t.split(from).join(to), text);
+/** Pistas para un texto entero (una palabra suelta), cuando cambiar un trozo estropearía otros (はは y あはは). */
+const EXACT_HINTS: Record<string, string> = {
+  はは: '母', // «haha», no «wawa»
+};
+const engineText = (text: string) => EXACT_HINTS[text] ?? READING_HINTS.reduce((t, [from, to]) => t.split(from).join(to), text);
 
 async function synthesize(u: Utterance): Promise<{ mp3: Uint8Array; kana: string }> {
   const speaker = SPEAKERS[u.voice];
