@@ -6,24 +6,25 @@ import { CHALLENGE_LENGTH } from '../engine/lessonBuilder';
 import { CHALLENGE_COOLDOWN_DAYS, challengeStatus, duePhrases } from '../engine/progress';
 import { challengeNote } from './omamoriText';
 import { FREEZE_EVERY, MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
-import { levelOf, rankOf } from '../engine/xp';
+import { levelOf, levelProgress, rankOf } from '../engine/xp';
 import { OmamoriSlots } from '../screens/Challenge';
 import { navigate, navigateTab } from '../state/router';
 import { useStore } from '../state/store';
-import { OmamoriIcon, Sheet, StreakBadge } from './ui';
+import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from './ui';
 
 export function TopBar() {
   const { progress } = useStore();
   const [omamori, setOmamori] = useState(false);
+  const [rankOpen, setRankOpen] = useState(false);
   const today = dayKey();
   const streak = visibleStreak(progress.streak, today);
   const rank = rankOf(levelOf(progress.xp));
   return (
     <header className="topbar">
-      <div className="brand">
+      <button type="button" className="brand" onClick={() => navigate('/')} aria-label="NiponPlay: ir a la pantalla principal">
         <img src="icons/icon-192.png" alt="" />
         <span>NiponPlay</span>
-      </div>
+      </button>
       <div className="topbar-stats">
         <button type="button" className="topbar-item" onClick={() => navigateTab('/perfil')} aria-label={`Racha de ${streak} días`}>
           <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
@@ -37,11 +38,19 @@ export function TopBar() {
         >
           <OmamoriIcon /> {progress.streak.freezes}
         </button>
-        <button type="button" className="topbar-item topbar-rank" lang="ja" onClick={() => navigateTab('/perfil')} title={`Rango ${rank.ro}`}>
+        <button
+          type="button"
+          className="topbar-item topbar-rank"
+          lang="ja"
+          onClick={() => setRankOpen(true)}
+          title={`Tu rango: ${rank.jp} (${rank.ro})`}
+          aria-label={`Tu rango: ${rank.ro}`}
+        >
           {rank.jp}
         </button>
       </div>
       {omamori && <OmamoriSheet onClose={() => setOmamori(false)} />}
+      {rankOpen && <RankSheet onClose={() => setRankOpen(false)} />}
     </header>
   );
 }
@@ -86,6 +95,56 @@ function OmamoriSheet({ onClose }: { onClose: () => void }) {
         </>
       )}
       {status !== 'available' && <p className="note-line">{challengeNote(status, progress)}</p>}
+      <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>
+        Cerrar
+      </button>
+    </Sheet>
+  );
+}
+
+/** Qué significa el sello de rango y cuánto falta para el siguiente. */
+function RankSheet({ onClose }: { onClose: () => void }) {
+  const { progress } = useStore();
+  const level = levelOf(progress.xp);
+  const rank = rankOf(level);
+  const next = rankOf(level + 1);
+  const [inLevel, levelSize] = levelProgress(progress.xp);
+  return (
+    <Sheet onClose={onClose}>
+      <div className="sheet-kicker" lang="ja" style={{ color: 'var(--shu)' }}>
+        {rank.jp} · {rank.ro}
+      </div>
+      <h3>Tu rango</h3>
+      <p>
+        Estás en el <b>nivel {level}</b>, y a ese nivel le corresponde el rango <b lang="ja">{rank.jp}</b>.
+      </p>
+      <p className="muted">
+        {level <= 10 ? (
+          <>
+            Como los cinturones de las artes marciales, se empieza en <span lang="ja">10級</span> y se cuenta hacia atrás hasta{' '}
+            <span lang="ja">1級</span>: cuanto más bajo el número, más alto el rango. Después vienen los <span lang="ja">段</span> (dan).
+          </>
+        ) : (
+          <>
+            Ya has pasado los <span lang="ja">級</span> (kyuu, de <span lang="ja">10級</span> a <span lang="ja">1級</span>): ahora subes por los{' '}
+            <span lang="ja">段</span> (dan), como en las artes marciales.
+          </>
+        )}
+      </p>
+      <ProgressBar value={inLevel / levelSize} />
+      <p className="small center">
+        {inLevel}/{levelSize} puntos para <span lang="ja">{next.jp}</span>
+      </p>
+      <button
+        type="button"
+        className="btn btn-ink btn-block"
+        onClick={() => {
+          onClose();
+          navigateTab('/perfil');
+        }}
+      >
+        Ver mi perfil
+      </button>
       <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>
         Cerrar
       </button>
@@ -187,10 +246,10 @@ export function BottomNav({ current }: { current: string }) {
   const due = reviewIds(progress.completed).length >= 3 ? duePhrases(progress).length : 0;
   return (
     <nav className="bottomnav">
-      <div className="nav-brand desktop-only">
+      <button type="button" className="nav-brand desktop-only" onClick={() => navigate('/')} aria-label="NiponPlay: ir a la pantalla principal">
         <img src="icons/icon-192.png" alt="" />
         <span>NiponPlay</span>
-      </div>
+      </button>
       {TABS.map((t) => (
         <button
           key={t.path}

@@ -122,6 +122,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: -0.02em; }
+.brand, .nav-brand { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 800; cursor: pointer; text-align: left; }
 .brand img { width: 26px; height: 26px; }
 .topbar-stats { display: flex; align-items: center; gap: 14px; background: none; border: 0; padding: 4px 0; font-weight: 700; }
 .topbar-omamori { display: inline-flex; align-items: center; gap: 4px; }
