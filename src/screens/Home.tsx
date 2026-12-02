@@ -140,6 +140,15 @@ export function Home() {
         <DailyCard onShown={scrollToCurrent} />
       </Deferred>
 
+      <button type="button" className="card basics-link kit-link" onClick={() => navigate('/kit')}>
+        <span lang="ja" aria-hidden="true">旅</span>
+        <span className="grow">
+          <strong>Kit de viaje</strong>
+          <small className="muted">Frases para enseñar el móvil en Japón: alergias, emergencias, «¿me lo escribe?». Sin conexión.</small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </button>
+
       {install && !hideInstall && (
         <div className="install-banner">
           <p>Instala NiponPlay en tu móvil para abrirla como una app, incluso sin conexión.</p>

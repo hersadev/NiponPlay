@@ -252,6 +252,25 @@ El contenido está en [src/data/daily.ts](src/data/daily.ts) y qué sale cada d�
 [src/engine/daily.ts](src/engine/daily.ts). `npm run verify` comprueba que cada día del año tiene
 algo, que cada mes tiene contenido de temporada y que el romaji coincide con la lectura.
 
+### Kit de viaje
+
+Para usar en Japón, no solo para estudiar antes: frases por situación (cuando no entiendes,
+alergias y dieta, salud y emergencias, transporte, comer y comprar, hotel) para **enseñarle el
+móvil** a quien te atiende. Se abre desde la portada, desde **Repaso** o manteniendo pulsado el
+icono de la app instalada (acceso directo «Kit de viaje»).
+
+- Al tocar una frase sale **a pantalla completa**, en letra grande y escrita con kanji, como la
+  leería un japonés. Debajo, para ti: la lectura con romaji, la traducción y el audio (normal y
+  despacio).
+- **↻ Girar** da la vuelta solo al japonés, para que lo lea quien está al otro lado del mostrador.
+- La pantalla no se apaga mientras enseñas una frase (si el navegador lo permite).
+- Con la ★ se fijan frases en **Mis frases**, que sale la primera: tu alergia, tu dieta…
+- Funciona sin conexión. Los audios del kit se pueden guardar aparte con un botón, sin descargar
+  los de todo el curso; si no están guardados, se usa la voz japonesa del móvil.
+
+Las tarjetas están en [src/data/kit.ts](src/data/kit.ts): frases del curso (por su id) o propias.
+`npm run verify` comprueba que no se repitan, que tengan audio y su escritura con kanji.
+
 ### Tipos de ejercicio
 
 | Tipo | Qué pide |

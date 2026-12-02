@@ -68,6 +68,15 @@ export function Practice() {
             </button>
           </div>
 
+          <button type="button" className="card basics-link kit-link" onClick={() => navigate('/kit')}>
+            <span lang="ja" aria-hidden="true">旅</span>
+            <span className="grow">
+              <strong>Kit de viaje</strong>
+              <small className="muted">Frases para enseñar el móvil en Japón: alergias, emergencias, «¿me lo escribe?». Sin conexión.</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+
           {hardest.length > 0 && (
             <Deferred loading={null} failed={null}>
               <NeedsContent>

@@ -35,6 +35,7 @@ const StoryReader = deferred(withContent(() => import('./screens/StoryReader')),
 const CuriosityReader = deferred(withContent(() => import('./screens/Curiosity')), (m) => m.CuriosityReader);
 const LineExam = deferred(withContent(() => import('./screens/LineExam')), (m) => m.LineExam);
 const Challenge = deferred(withContent(() => import('./screens/Challenge')), (m) => m.Challenge);
+const Kit = deferred(withContent(() => import('./screens/Kit')), (m) => m.Kit);
 
 export function App() {
   return (
@@ -77,6 +78,7 @@ function Screen() {
     );
   if (section === 'guia' && param) return <Guide unitId={param} />;
   if (section === 'basicos') return <Basics />;
+  if (section === 'kit') return <Kit />;
   if (section === 'historia' && param) return <StoryRoute id={param} />;
   if (section === 'desafio') return <ChallengeRoute />;
   if (section === 'examen' && param) return <ExamRoute key={param} unitId={param} />;

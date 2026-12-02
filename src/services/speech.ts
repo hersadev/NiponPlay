@@ -34,6 +34,11 @@ export function loadClips(): Promise<void> {
 /** Hay audios grabados (ya cargado su índice). */
 export const clipsAvailable = () => Object.keys(CLIPS).length > 0;
 export const clipUrl = (file: string) => `audio/${file}.mp3`;
+/** Audios grabados de unas líneas (los que existan), con la voz indicada. */
+export async function clipUrlsFor(lines: Line[], voice: Voice = 'f'): Promise<string[]> {
+  await loadClips();
+  return [...new Set(lines.map((l) => CLIPS[audioKey(voice, jpText(l))]).filter(Boolean))].map(clipUrl);
+}
 export async function allClipUrls(): Promise<string[]> {
   await loadClips();
   return [...new Set(Object.values(CLIPS))].map(clipUrl);
@@ -261,12 +266,14 @@ export interface SpeakOptions {
   /** Suena aunque el audio esté en pausa (botón «Probar la voz»). */
   force?: boolean;
   voice?: Voice;
+  /** Usa el audio grabado si lo hay, aunque el ajuste «Voces grabadas» esté apagado (kit de viaje). */
+  recorded?: boolean;
 }
 
 /** Pronuncia un texto. La promesa se cumple al terminar (no si se interrumpe o el audio está en pausa). */
 export function speakText(text: string, opts: SpeakOptions = {}): Promise<void> {
   if (!enabled && !opts.force) return new Promise(() => {});
-  const clip = recorded ? playClip(text, opts.voice ?? 'f', !!opts.slow) : null;
+  const clip = recorded || opts.recorded ? playClip(text, opts.voice ?? 'f', !!opts.slow) : null;
   if (clip) return track(clip);
   stop();
   return track(speakWithSystem(text, !!opts.slow));

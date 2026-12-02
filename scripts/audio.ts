@@ -39,6 +39,7 @@ const READING_HINTS: [string, string][] = [
   ['ではなします', 'で話します'], // «de hanashimasu», no «de wa nashimasu»
   ['はちがつ', '八月'], // «hachigatsu», no «wachigatsu»
   ['つぎはしぶや', '次は渋谷'], // «tsugi wa shibuya», no «tsugi ha shibuya»
+  ['これにはいって', 'これに入って'], // «kore ni haitte», no «kore ni wa itte»
   ['きのうはねなかった', '昨日は寝なかった'], // «kinou wa nenakatta», no «kinou hane nakatta»
   ['ほけんにはいって', '保険に入って'], // «hoken ni haitte», no «hoken ni waitte»
   ['ほかのいろは', 'ほかの色は'], // «iro wa», no «iroha»

@@ -37,6 +37,7 @@ import { isKanji, KANJI_LESSONS, KANJI_LINE_OF, KANJI_LINES, kanjiReady, kanjiUn
 import KANJI_TEXT from '../src/data/kanjiText';
 import { buildKanjiLesson } from '../src/engine/kanjiBuilder';
 import { CURIOSITIES } from '../src/data/curiosities';
+import { KIT, KIT_CARDS } from '../src/data/kit';
 import { reviewIds } from '../src/engine/reviewItems';
 import { applyStats } from '../src/engine/progress';
 import { backupDue, BACKUP_EVERY_DAYS, lastBackupLabel } from '../src/engine/backup';
@@ -218,6 +219,7 @@ for (const st of FULL_STORIES)
     if (step.kind === 'line') addLine(step.line);
     if (step.kind === 'choice') step.options.forEach((o) => [o.say, o.reply.line].forEach(addLine));
   }
+for (const c of KIT_CARDS) addLine(resolve(c.line));
 for (const [key, value] of Object.entries(KANJI)) {
   const kana = key.split('#')[0];
   if (value) {
@@ -228,6 +230,29 @@ for (const [key, value] of Object.entries(KANJI)) {
   check(used, `kanji: «${key}» no aparece en ninguna frase ni historia`);
 }
 check(allTokens.some((t) => kanjiOf(t) === null && t.jp === 'ゆき' && t.es === 'Yuki'), 'kanji: el nombre Yuki debería quedarse en kana');
+
+// ---------- 1d bis. Kit de viaje ----------
+console.log('• Kit de viaje');
+{
+  const kitIds = new Set<string>();
+  const kitJp = new Set<string>();
+  for (const sec of KIT) {
+    check(sec.cards.length >= 3, `kit ${sec.id}: pocas tarjetas`);
+    for (const c of sec.cards) {
+      check(!kitIds.has(c.id), `kit: id repetido ${c.id}`);
+      kitIds.add(c.id);
+      check(typeof c.line !== 'string' || c.id === c.line, `kit: ${c.id} debería llamarse como la frase ${c.line}`);
+      check(typeof c.line !== 'string' || !!PHRASES[c.line], `kit: ${c.id} usa una frase que no existe`);
+      check(typeof c.line === 'string' || c.id.startsWith('kit-'), `kit: ${c.id} debería empezar por kit-`);
+      const line = resolve(c.line);
+      const jp = jpText(line).replace(/。$/, '');
+      check(!kitJp.has(jp), `kit: la frase «${jp}» está dos veces`);
+      kitJp.add(jp);
+      check(typeof c.line === 'string' || !Object.values(PHRASES).some((p) => jpText(p) === jp), `kit: ${c.id} repite una frase del curso; usa su id`);
+      for (const t of line.tokens) check(t.punct || /^[a-z]+$/.test(t.ro), `kit: romaji raro «${t.ro}» en ${c.id}`);
+    }
+  }
+}
 
 // ---------- 1e. Kana ----------
 console.log('• Kana');

@@ -69,6 +69,8 @@ export interface Progress {
   askedName: boolean;
   /** Ya ha abierto «Primeros pasos» (o dijo en la bienvenida que no lo necesita). */
   basicsSeen: boolean;
+  /** Tarjetas del kit de viaje fijadas arriba («Mis frases»), por id. */
+  kitPinned: string[];
   /** Cuándo se exportó la última copia (ISO), o null si nunca. */
   lastBackupAt: string | null;
   dailyGoal: number;
@@ -129,6 +131,7 @@ export function initialProgress(): Progress {
     name: '',
     askedName: false,
     basicsSeen: false,
+    kitPinned: [],
     lastBackupAt: null,
     dailyGoal: 20,
     xp: 0,
@@ -168,6 +171,7 @@ export function migrate(raw: unknown): Progress {
     ...base,
     ...p,
     stats: backfillSchedule(p.completed ?? {}, p.stats ?? {}),
+    kitPinned: Array.isArray(p.kitPinned) ? p.kitPinned.filter((id) => typeof id === 'string') : [],
     streak: { ...base.streak, ...p.streak },
     counters: { ...base.counters, ...p.counters },
     settings: { ...base.settings, ...p.settings },

@@ -3,6 +3,7 @@ import { LESSONS, PHRASES, resolve } from './index';
 import { jpText } from './line';
 import { FULL_STORIES } from './stories/all';
 import { CURIOSITIES } from './curiosities';
+import { KIT_CARDS } from './kit';
 import { audioKey, tokenSpeech, VOICE_SAMPLE } from './speechText';
 
 export { audioKey, tokenSpeech, VOICE_SAMPLE };
@@ -52,6 +53,9 @@ export function collectUtterances(): Utterance[] {
         }
     }
   }
+
+  // Kit de viaje (las frases del curso ya están; las propias, con la voz principal).
+  for (const c of KIT_CARDS) addLine(resolve(c.line), 'f');
 
   // Vocabulario de las curiosidades: cada palabra se oye sola.
   for (const c of CURIOSITIES) for (const w of c.words) addLine({ tokens: [{ jp: w.jp, ro: w.ro }], es: w.es }, 'f');

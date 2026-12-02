@@ -21,11 +21,14 @@ try {
 
 const absolute = (url: string) => new URL(url, document.baseURI).href;
 
-/** Cuántos audios del curso están guardados, o null si el navegador no tiene caché (http). */
-export async function cachedClips(): Promise<{ saved: number; total: number } | null> {
+/**
+ * Cuántos audios están guardados, o null si el navegador no tiene caché (http). Sin `only`,
+ * los de todo el curso; con `only`, solo esos (los del kit de viaje, por ejemplo).
+ */
+export async function cachedClips(only?: string[]): Promise<{ saved: number; total: number } | null> {
   if (!supported()) return null;
   try {
-    const urls = await allClipUrls();
+    const urls = only ?? (await allClipUrls());
     const cache = await caches.open(AUDIO_CACHE);
     const keys = new Set((await cache.keys()).map((r) => r.url));
     return { saved: urls.filter((u) => keys.has(absolute(u))).length, total: urls.length };
@@ -38,11 +41,12 @@ export async function cachedClips(): Promise<{ saved: number; total: number } | 
  * Descarga los audios que falten y los guarda en la caché. Devuelve cuántos fallaron
  * (sin conexión, por ejemplo), para no dar por buena una descarga incompleta.
  */
-export async function downloadClips(onProgress: (done: number, total: number) => void): Promise<{ failed: number }> {
-  if (!supported()) return { failed: (await allClipUrls()).length };
+export async function downloadClips(onProgress: (done: number, total: number) => void, only?: string[]): Promise<{ failed: number }> {
+  const wanted = only ?? (await allClipUrls());
+  if (!supported()) return { failed: wanted.length };
   const cache = await caches.open(AUDIO_CACHE);
   const have = new Set((await cache.keys()).map((r) => r.url));
-  const urls = (await allClipUrls()).filter((u) => !have.has(absolute(u)));
+  const urls = wanted.filter((u) => !have.has(absolute(u)));
   const total = urls.length;
   let done = 0;
   let failed = 0;
