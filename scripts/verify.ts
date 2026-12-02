@@ -567,6 +567,9 @@ for (const l of LESSONS) {
     check(exs.length > 0, `${l.id}: lección vacía`);
     if (l.kind === 'learn') check(exs.length >= 8 && exs.length <= 26, `${l.id}: ${exs.length} ejercicios (esperado 8–26)`);
     if (l.kind === 'learn' && all) check(exs.some((e) => e.type === 'speak'), `${l.id}: falta el ejercicio de hablar`);
+    // Producir: con el teclado activado, dos frases para escribir si hay dos que quepan.
+    if (l.kind === 'learn' && seed % 4 !== 1 && (l.phrases ?? []).filter((id) => writable(PHRASES[id])).length >= 2)
+      check(exs.filter((e) => e.type === 'write').length === 2, `${l.id}: deberían salir dos ejercicios de escribir`);
     exs.forEach((ex, i) => checkExercise(ex, `${l.id}#${i}`));
     generated += exs.length;
   }

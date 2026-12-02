@@ -80,18 +80,23 @@ function listen(p: Phrase, preferred: Phrase[], rng: Rng): Exercise {
   return { type: 'listen', line: p, options, answer: options.indexOf(p), phraseId: p.id };
 }
 
-function build(p: Phrase, preferred: Phrase[], rng: Rng): Exercise {
+/**
+ * Ordenar fichas. Con `hard` (frases ya aprendidas) hay más fichas de distracción: no basta
+ * con reconocer las piezas, hay que saber cuáles sobran.
+ */
+function build(p: Phrase, preferred: Phrase[], rng: Rng, hard = false): Exercise {
   const words = wordTokens(p);
   const used = new Set(words.map((t) => t.jp));
   const extra: Token[] = [];
-  for (const other of shuffle(distractorPool(p, preferred).slice(0, 12), rng)) {
+  const want = (words.length > 3 ? 3 : 2) + (hard ? 2 : 0);
+  for (const other of shuffle(distractorPool(p, preferred).slice(0, hard ? 16 : 12), rng)) {
     for (const t of shuffle(wordTokens(other), rng)) {
       if (used.has(t.jp)) continue;
       used.add(t.jp);
       extra.push(t);
       break;
     }
-    if (extra.length >= (words.length > 3 ? 3 : 2)) break;
+    if (extra.length >= want) break;
   }
   return { type: 'build', es: p.es, line: p, tiles: shuffle([...words, ...extra], rng), phraseId: p.id };
 }
@@ -210,8 +215,8 @@ function practiceExercise(p: Phrase, preferred: Phrase[], opts: BuildOptions, rn
   const kinds: ((p: Phrase) => Exercise | null)[] = [
     (x) => pickMeaning(x, preferred, rng),
     (x) => pickJapanese(x, preferred, rng),
-    (x) => (wordTokens(x).length >= 2 ? build(x, preferred, rng) : null),
-    (x) => (wordTokens(x).length >= 2 ? build(x, preferred, rng) : null),
+    (x) => (wordTokens(x).length >= 2 ? build(x, preferred, rng, true) : null),
+    (x) => (wordTokens(x).length >= 2 ? build(x, preferred, rng, true) : null),
     (x) => fill(x, rng),
     (x) => trueFalse(x, preferred, rng),
     (x) => word(x, preferred, rng),
@@ -242,6 +247,8 @@ export function buildLesson(lesson: Lesson, opts: BuildOptions): Exercise[] {
   const intro: Exercise[] = [];
   for (const p of fresh) intro.push({ type: 'intro', phrase: p }, pickMeaning(p, preferred, rng));
 
+  const reviewPool = knownInUnit.length >= 2 ? knownInUnit : known;
+
   // 2) Práctica variada de lo nuevo y repaso de algo anterior.
   const practice: Exercise[] = [];
   for (const p of fresh) practice.push(wordTokens(p).length >= 2 ? build(p, preferred, rng) : pickJapanese(p, preferred, rng));
@@ -251,12 +258,17 @@ export function buildLesson(lesson: Lesson, opts: BuildOptions): Exercise[] {
     practice.push(listen(a, preferred, rng));
     if (b) practice.push(wordTokens(b).length >= 2 ? dictation(b, preferred, rng) : listen(b, preferred, rng));
   }
-  practice.push(trueFalse(sample(fresh, 1, rng)[0], preferred, rng));
-  // Una frase para escribir con el teclado y otra para decir en voz alta.
+  // Producir, no solo reconocer: dos frases para escribir (una nueva y otra nueva o ya
+  // aprendida, que hay que sacar de memoria) y otra para decir en voz alta. Con dos para
+  // escribir sobra el verdadero o falso, que es lo más fácil de acertar al azar.
+  const toWrite: Phrase[] = [];
   if (opts.write) {
-    const p = shuffle(fresh, rng).find(writable);
-    if (p) practice.push(write(p));
+    const newOnes = shuffle(fresh, rng).filter(writable);
+    const oldOnes = shuffle(reviewPool, rng).filter(writable);
+    toWrite.push(...[...newOnes, ...oldOnes].slice(0, 2));
   }
+  if (toWrite.length < 2) practice.push(trueFalse(sample(fresh, 1, rng)[0], preferred, rng));
+  for (const p of toWrite) practice.push(write(p));
   if (opts.speak) practice.push(speak(sample(fresh, 1, rng)[0], preferred, rng));
   for (const p of shuffle(fresh, rng)) {
     const ex = word(p, preferred, rng);
@@ -274,8 +286,10 @@ export function buildLesson(lesson: Lesson, opts: BuildOptions): Exercise[] {
       fills++;
     }
   }
-  const reviewPool = knownInUnit.length >= 2 ? knownInUnit : known;
-  for (const p of sample(reviewPool, 2, rng)) practice.push(practiceExercise(p, preferred, opts, rng));
+  const reviewOthers = reviewPool.filter((p) => !toWrite.includes(p));
+  // El repaso de lo anterior ya no añade más frases para escribir: con dos basta.
+  const reviewOpts = toWrite.length ? { ...opts, write: false } : opts;
+  for (const p of sample(reviewOthers.length >= 2 ? reviewOthers : reviewPool, 2, rng)) practice.push(practiceExercise(p, preferred, reviewOpts, rng));
 
   // 3) Parejas y, para terminar, situaciones de diálogo.
   const pairs = match([...fresh, ...sample(reviewPool, Math.max(0, 5 - fresh.length), rng)], rng);

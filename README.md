@@ -308,6 +308,11 @@ transcripciones coincide o se parece mucho; tras dos intentos se puede seguir si
 Ninguno de los dos aparece en el desafío del omamori ni en el examen de línea, para que un error
 del teclado o del micrófono no haga perderlos. Ambos se pueden desactivar en el perfil.
 
+Para que no todo sea reconocer, cada lección pide **producir**: con el teclado activado salen
+**dos frases para escribir** (una nueva y otra nueva o ya aprendida, que hay que sacar de memoria;
+con dos, sobra el verdadero o falso) y, con el micrófono, una para decir en voz alta. Al repasar
+frases anteriores, el ejercicio de ordenar trae más fichas de distracción.
+
 Los ejercicios se **generan** a partir de las frases de cada lección
 ([src/engine/lessonBuilder.ts](src/engine/lessonBuilder.ts)); solo los diálogos se escriben a mano.
 Un fallo vuelve al final de la lección hasta acertarlo.
