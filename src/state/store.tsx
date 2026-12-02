@@ -120,9 +120,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const backupNow = useCallback(() => {
     const next = { ...ref.current, lastBackupAt: new Date().toISOString() };
-    ref.current = next;
-    setProgress(next);
-    exportProgress(next);
+    // Solo cuenta como copia si se ha guardado: cerrar el menú de compartir no la cuenta.
+    void exportProgress(next).then((saved) => {
+      if (!saved) return;
+      ref.current = { ...ref.current, lastBackupAt: next.lastBackupAt };
+      setProgress(ref.current);
+    });
   }, []);
 
   const recordStats = useCallback((phrases: Record<string, PhraseStat>) => {

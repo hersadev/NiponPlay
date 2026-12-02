@@ -280,7 +280,7 @@ export function Profile() {
         <input
           ref={fileRef}
           type="file"
-          accept="application/json,.json"
+          accept="application/json,.json,text/plain,.txt"
           hidden
           onChange={async (e) => {
             const f = e.target.files?.[0];

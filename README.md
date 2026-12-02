@@ -356,7 +356,9 @@ ejercicios nuevos. El repaso, el desafío del omamori y el examen de línea no t
 Todo se guarda en el propio dispositivo (`localStorage`). Tras la primera lección se pide al navegador
 almacenamiento persistente, para que no lo borre si le falta espacio (se pide entonces y no en la
 primera visita porque Firefox lo pregunta con un aviso). Desde el perfil se puede exportar e
-importar una copia en JSON para cambiar de móvil.
+importar una copia en JSON para cambiar de móvil. En el móvil, «Exportar copia» abre el menú de
+compartir (Drive, correo, Archivos…); como Chrome no comparte archivos `.json`, la copia va como
+`.txt` con el mismo contenido, e «Importar copia» admite los dos.
 
 ## Añadir contenido
 

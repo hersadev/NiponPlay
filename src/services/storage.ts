@@ -76,14 +76,34 @@ export async function requestPersistence(): Promise<boolean> {
   }
 }
 
-export function exportProgress(p: Progress) {
-  const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+/**
+ * Guarda una copia del progreso. En el móvil abre el menú de compartir (Drive, correo, WhatsApp,
+ * Archivos…), que es más cómodo que buscar luego la descarga; en el ordenador, o si el navegador
+ * no sabe compartir archivos, la descarga. Devuelve false si se cancela el menú de compartir.
+ */
+export async function exportProgress(p: Progress): Promise<boolean> {
+  const json = JSON.stringify(p, null, 2);
+  const name = `niponplay-progreso-${new Date().toISOString().slice(0, 10)}`;
+  // Chrome solo comparte unas extensiones concretas y .json no está: va como .txt (mismo
+  // contenido; «Importar copia» admite las dos).
+  const file = new File([json], `${name}.txt`, { type: 'text/plain' });
+  const touch = window.matchMedia?.('(pointer: coarse)').matches;
+  if (touch && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Copia de NiponPlay' });
+      return true;
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return false;
+      // Cualquier otro fallo (permiso, archivo rechazado): se descarga como siempre.
+    }
+  }
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `niponplay-progreso-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `${name}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
