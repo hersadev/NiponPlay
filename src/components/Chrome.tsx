@@ -12,46 +12,93 @@ import { navigate, navigateTab } from '../state/router';
 import { useStore } from '../state/store';
 import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from './ui';
 
+/** Barra superior del móvil y la tableta; en el ordenador sus datos van al pie de la barra lateral. */
 export function TopBar() {
-  const { progress } = useStore();
-  const [omamori, setOmamori] = useState(false);
-  const [rankOpen, setRankOpen] = useState(false);
-  const today = dayKey();
-  const streak = visibleStreak(progress.streak, today);
-  const rank = rankOf(levelOf(progress.xp));
   return (
     <header className="topbar">
       <button type="button" className="brand" onClick={() => navigate('/')} aria-label="NiponPlay: ir a la pantalla principal">
         <img src="icons/icon-192.png" alt="" />
         <span>NiponPlay</span>
       </button>
-      <div className="topbar-stats">
-        <button type="button" className="topbar-item" onClick={() => navigateTab('/perfil')} aria-label={`Racha de ${streak} días`}>
-          <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
-        </button>
-        <button
-          type="button"
-          className="topbar-item topbar-omamori"
-          onClick={() => setOmamori(true)}
-          title={`Tienes ${progress.streak.freezes} de ${MAX_FREEZES} omamori. Si un día no practicas, se gasta uno y tu racha sigue viva.`}
-          aria-label={`Omamori: tienes ${progress.streak.freezes} de ${MAX_FREEZES} protectores de racha`}
-        >
-          <OmamoriIcon /> {progress.streak.freezes}
-        </button>
-        <button
-          type="button"
-          className="topbar-item topbar-rank"
-          lang="ja"
-          onClick={() => setRankOpen(true)}
-          title={`Tu rango: ${rank.jp} (${rank.ro})`}
-          aria-label={`Tu rango: ${rank.ro}`}
-        >
-          {rank.jp}
-        </button>
-      </div>
+      <QuickStats />
+    </header>
+  );
+}
+
+/**
+ * Racha, omamori y rango. Arriba es una fila compacta; en la barra lateral del ordenador
+ * (`side`) el rango se acompaña del nivel y de lo que falta para el siguiente.
+ */
+function QuickStats({ side }: { side?: boolean }) {
+  const { progress } = useStore();
+  const [omamori, setOmamori] = useState(false);
+  const [rankOpen, setRankOpen] = useState(false);
+  const today = dayKey();
+  const streak = visibleStreak(progress.streak, today);
+  const level = levelOf(progress.xp);
+  const rank = rankOf(level);
+  const [inLevel, levelSize] = levelProgress(progress.xp);
+  const streakBtn = (
+    <button type="button" className="topbar-item" onClick={() => navigateTab('/perfil')} aria-label={`Racha de ${streak} días`} title={`Racha de ${streak} días`}>
+      <StreakBadge days={streak} active={practicedToday(progress.streak, today)} />
+    </button>
+  );
+  const omamoriBtn = (
+    <button
+      type="button"
+      className="topbar-item topbar-omamori"
+      onClick={() => setOmamori(true)}
+      title={`Tienes ${progress.streak.freezes} de ${MAX_FREEZES} omamori. Si un día no practicas, se gasta uno y tu racha sigue viva.`}
+      aria-label={`Omamori: tienes ${progress.streak.freezes} de ${MAX_FREEZES} protectores de racha`}
+    >
+      <OmamoriIcon /> {progress.streak.freezes}
+    </button>
+  );
+  const sheets = (
+    <>
       {omamori && <OmamoriSheet onClose={() => setOmamori(false)} />}
       {rankOpen && <RankSheet onClose={() => setRankOpen(false)} />}
-    </header>
+    </>
+  );
+
+  if (side) {
+    return (
+      <div className="nav-stats">
+        <button type="button" className="nav-level" onClick={() => setRankOpen(true)} aria-label={`Tu rango: ${rank.ro}, nivel ${level}`} title={`Tu rango: ${rank.jp} (${rank.ro})`}>
+          <span className="nav-seal" lang="ja">{rank.jp}</span>
+          <span className="nav-level-text">
+            <strong>Nivel {level}</strong>
+            <ProgressBar value={inLevel / levelSize} />
+            <small>
+              {inLevel}/{levelSize} puntos
+            </small>
+          </span>
+        </button>
+        <div className="nav-stats-row">
+          {streakBtn}
+          {omamoriBtn}
+        </div>
+        {sheets}
+      </div>
+    );
+  }
+
+  return (
+    <div className="topbar-stats">
+      {streakBtn}
+      {omamoriBtn}
+      <button
+        type="button"
+        className="topbar-item topbar-rank"
+        lang="ja"
+        onClick={() => setRankOpen(true)}
+        title={`Tu rango: ${rank.jp} (${rank.ro})`}
+        aria-label={`Tu rango: ${rank.ro}`}
+      >
+        {rank.jp}
+      </button>
+      {sheets}
+    </div>
   );
 }
 
@@ -266,6 +313,9 @@ export function BottomNav({ current }: { current: string }) {
           )}
         </button>
       ))}
+      <div className="nav-foot desktop-only">
+        <QuickStats side />
+      </div>
     </nav>
   );
 }

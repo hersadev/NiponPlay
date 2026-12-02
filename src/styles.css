@@ -890,19 +890,17 @@ kbd {
 @media (min-width: 900px) {
   .desktop-only { display: revert !important; }
   .side-widgets.desktop-only { display: flex !important; }
-  #root { max-width: 1280px; }
+  /* La app ocupa todo el ancho: la barra lateral va pegada al borde y cada pantalla centra su contenido. */
+  #root { max-width: none; }
 
-  /* --- Estructura: barra lateral a la izquierda --- */
-  .shell {
-    display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto 1fr;
-    grid-template-areas: 'nav top' 'nav main'; min-height: 100dvh;
-  }
-  .topbar { grid-area: top; padding: 14px 32px; }
-  .topbar .brand { visibility: hidden; }
+  /* --- Estructura: barra lateral a la izquierda, sin barra superior --- */
+  .shell { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'nav main'; min-height: 100dvh; }
+  .topbar { display: none; }
   .shell-main { grid-area: main; padding-bottom: 40px; }
   .bottomnav {
-    grid-area: nav; position: sticky; top: 0; left: auto; transform: none; height: 100dvh; max-width: none;
-    display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; border-top: 0; border-right: 1px solid var(--line);
+    grid-area: nav; position: sticky; top: 0; left: auto; transform: none; width: 248px; height: 100dvh; max-width: none;
+    display: flex; flex-direction: column; gap: 4px; padding: 20px 14px 16px; border-top: 0; border-right: 1px solid var(--line);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
   }
   .nav-brand { display: flex !important; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; padding: 4px 10px 22px; }
   .nav-brand img { width: 34px; height: 34px; }
@@ -914,12 +912,41 @@ kbd {
   .tab.active::before { top: 50%; left: 0; transform: translateY(-50%); width: 3px; height: 22px; border-radius: 0 3px 3px 0; }
   .tab-badge { position: static; margin-left: auto; }
 
+  /* Pie de la barra lateral: rango, nivel, racha y omamori (lo que en el móvil va arriba). */
+  .nav-foot.desktop-only { display: block !important; margin-top: auto; padding-top: 16px; }
+  .nav-stats { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .nav-level { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+  .nav-seal {
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--shu); border-radius: 6px;
+    color: var(--shu); font-weight: 800; font-size: 0.92rem; transform: rotate(-4deg);
+    box-shadow: inset 0 0 0 2px var(--card), inset 0 0 0 3px var(--shu);
+  }
+  .nav-level-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .nav-level-text strong { font-size: 0.92rem; }
+  .nav-level-text small { color: var(--muted); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+  .nav-level-text .bar { flex: none; height: 6px; --unit: var(--ink); }
+  .nav-stats-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .nav-level:hover .nav-seal { background: var(--shu-bg); }
+
   .page { max-width: 1080px; margin: 0 auto; padding: 28px 32px 40px; }
 
   /* --- Ruta: dos columnas y líneas de metro en horizontal --- */
-  .home { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; padding: 24px 32px 40px; max-width: 1180px; margin: 0 auto; }
-  .home-side { grid-column: 2; grid-row: 1; position: sticky; top: 78px; display: flex; flex-direction: column; }
-  .home-main { grid-column: 1; grid-row: 1; }
+  .home {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 25vw, 370px); gap: 28px; align-items: start;
+    padding: 0 32px; max-width: 1480px; margin: 0 auto;
+  }
+  .home-main { grid-column: 1; grid-row: 1; padding: 24px 0 40px; }
+  /* La columna derecha se queda fija mientras la ruta avanza y, si no cabe, tiene su propio scroll. */
+  .home-side {
+    grid-column: 2; grid-row: 1; position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; padding: 24px 10px 24px 4px; margin: 0 -10px 0 -4px;
+    scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  }
+  .home-side::-webkit-scrollbar { width: 8px; }
+  .home-side::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; }
+  .home-side > :last-child { margin-bottom: 0; }
+  /* En la columna estrecha, los dos botones de audio uno encima del otro dejan más sitio al japonés. */
+  .home-side .daily-word > .speak { flex-direction: column; gap: 6px; }
   .side-widgets { flex-direction: column; }
   .side-widgets .card { margin-bottom: 14px; }
   .side-title { display: flex; justify-content: space-between; align-items: center; }
@@ -949,7 +976,8 @@ kbd {
   .station-body { flex-direction: column; align-items: flex-start; gap: 6px; height: 100%; min-height: 118px; padding: 12px; }
   .station-current .station-body { padding: 11px; }
   .station-body .grow { flex: 1; }
-  .station-body strong { font-size: 0.95rem; }
+  /* Palabras largas («Nacionalidades») se parten en vez de salirse de la tarjeta. */
+  .station-body strong { font-size: 0.95rem; hyphens: auto; overflow-wrap: break-word; max-width: 100%; }
   .station-go, .station-best { align-self: stretch; text-align: center; }
   .station-lock { align-self: flex-end; }
   .station-body:not(:disabled):hover { border-color: var(--unit); }
@@ -997,8 +1025,15 @@ kbd {
   .phrase-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 18px; align-items: start; }
   .profile-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
   .guide { max-width: 1000px; }
-  .guide-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
+  /* Dos columnas que se rellenan de arriba abajo: las tarjetas de distinta altura no dejan huecos. */
+  .guide-cards { columns: 2; column-gap: 18px; }
+  .guide-cards > * { break-inside: avoid; }
+  .guide .phrase-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .guide .phrase-list li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+  .curio-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px 14px; }
+  .kit-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
   .page-head h1 { font-size: 1.9rem; }
+  .page-head .page-kanji { font-size: 2.1rem; }
 
   /* --- Diálogos centrados en vez de hojas inferiores --- */
   .sheet-backdrop { align-items: center; }
@@ -1015,6 +1050,36 @@ kbd {
 }
 @media (min-width: 900px) {
   .session-foot .verdict .speak-small { flex-direction: row; align-self: center; }
+}
+
+/* Portátiles pequeños: la barra lateral se queda en un carril de iconos para dejar sitio a la ruta. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .bottomnav { width: 92px; padding: 16px 8px 12px; }
+  .nav-brand { justify-content: center; padding: 4px 0 18px; }
+  .nav-brand span { display: none; }
+  .tab { flex-direction: column; justify-content: center; gap: 3px; padding: 10px 0 8px; }
+  .tab-kanji { width: auto; }
+  .tab-label { font-size: 0.74rem; }
+  .tab-badge { position: absolute; top: 4px; left: calc(50% + 8px); margin: 0; }
+  .nav-stats { align-items: center; padding: 10px 4px; gap: 8px; }
+  .nav-level { justify-content: center; }
+  .nav-level-text { display: none; }
+  .nav-stats-row { flex-direction: column; gap: 6px; padding-top: 8px; width: 100%; }
+  /* Con 5 estaciones por línea, caben las 5 en una fila desde unos 960 px de ventana. */
+  .home { gap: 24px; padding: 0 24px; grid-template-columns: minmax(0, 1fr) 272px; }
+  .line { padding: 16px 16px 18px; }
+  .line-progress { margin-left: 56px; }
+  .stations { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+  .station-body { padding: 10px; }
+  .station-current .station-body { padding: 9px; }
+  .page { padding-left: 24px; padding-right: 24px; }
+}
+
+/* Monitores grandes: algo más de ancho para que las rejillas respiren. */
+@media (min-width: 1440px) {
+  .page { max-width: 1200px; }
+  .guide, .curiosity { max-width: 1100px; }
+  .home { gap: 36px; padding: 0 40px; }
 }
 
 /* ---------- Kanji con furigana ---------- */
