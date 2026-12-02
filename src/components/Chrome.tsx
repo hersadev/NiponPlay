@@ -2,12 +2,12 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'rea
 import { learnedPhrases } from '../data';
 import { reviewIds } from '../engine/reviewItems';
 import { dayKey } from '../engine/dates';
-import { CHALLENGE_LENGTH } from '../engine/lessonBuilder';
+import { CHALLENGE_LENGTH } from '../engine/sizes';
 import { CHALLENGE_COOLDOWN_DAYS, challengeStatus, duePhrases } from '../engine/progress';
 import { challengeNote } from './omamoriText';
 import { FREEZE_EVERY, MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
 import { levelOf, levelProgress, rankOf } from '../engine/xp';
-import { OmamoriSlots } from '../screens/Challenge';
+import { OmamoriSlots } from './OmamoriSlots';
 import { navigate, navigateTab } from '../state/router';
 import { useStore } from '../state/store';
 import { OmamoriIcon, ProgressBar, Sheet, StreakBadge } from './ui';

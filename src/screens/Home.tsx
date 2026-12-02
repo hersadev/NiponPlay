@@ -11,7 +11,7 @@ import { reviewIds } from '../engine/reviewItems';
 import { STORIES } from '../data/stories';
 import { challengeStatus, duePhrases, examLine } from '../engine/progress';
 import { MAX_FREEZES, practicedToday, visibleStreak } from '../engine/streak';
-import { OmamoriSlots } from './Challenge';
+import { OmamoriSlots } from '../components/OmamoriSlots';
 import { challengeNote } from '../components/omamoriText';
 import { LESSON_UNIT, LESSONS, lineLetter, UNITS } from '../data';
 import { cleanName, greeting, NAME_MAX } from '../engine/cheer';

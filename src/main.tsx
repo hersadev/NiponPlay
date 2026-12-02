@@ -19,7 +19,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// El texto de las líneas y del kanji no hace falta para pintar la ruta: se descarga en cuanto
-// el móvil está libre, para que al tocar «Empezar» ya esté.
+// El texto de las líneas y del kanji y las pantallas de lección no hacen falta para pintar la
+// ruta: se descargan en cuanto el móvil está libre, para que al tocar «Empezar» ya estén.
 const whenIdle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 300));
-whenIdle(() => void loadContent().catch(() => {}), { timeout: 2000 });
+whenIdle(() => void Promise.all([loadContent(), import('./screens/LessonRoutes')]).catch(() => {}), { timeout: 2000 });

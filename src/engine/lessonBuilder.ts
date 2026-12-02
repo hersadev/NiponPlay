@@ -10,6 +10,7 @@ import { reviewIds } from './reviewItems';
 import { kanaReviewExercise } from './kanaBuilder';
 import { kanjiReviewExercise } from './kanjiBuilder';
 import { curiosityReviewExercise } from './curiosityBuilder';
+import { CHALLENGE_LENGTH, PRACTICE_MAX, PRACTICE_MIN } from './sizes';
 
 export interface BuildOptions {
   /** Hay voz japonesa disponible: se añaden ejercicios de escucha. */
@@ -300,10 +301,6 @@ export function buildLesson(lesson: Lesson, opts: BuildOptions): Exercise[] {
   return [...intro, ...shuffle(practice, rng), ...(pairs.type === 'match' && pairs.pairs.length >= 3 ? [pairs] : []), ...respond];
 }
 
-/** Frases por sesión de repaso: al menos PRACTICE_MIN y, si hay muchas pendientes, hasta PRACTICE_MAX. */
-export const PRACTICE_MIN = 7;
-export const PRACTICE_MAX = 10;
-
 /**
  * Sesión de repaso: primero lo que toca (repaso espaciado), lo más atrasado antes; si
  * falta, completa con lo que más se falla y lo menos visto. Entra todo lo aprendido:
@@ -346,9 +343,6 @@ function reviewExercise(id: string, learned: Phrase[], opts: BuildOptions, rng: 
   if (id.startsWith('kanji:')) return kanjiReviewExercise(id, rng);
   return curiosityReviewExercise(id, { audio: opts.audio, rng });
 }
-
-/** Preguntas seguidas que hay que acertar para ganar un omamori. */
-export const CHALLENGE_LENGTH = 10;
 
 /**
  * Desafío del omamori: preguntas corregibles (sin presentaciones ni parejas)

@@ -4,7 +4,7 @@ import { Loading } from './ui';
 
 /**
  * Pantallas que se descargan aparte, al abrirlas: la app arranca solo con lo necesario para
- * la ruta y las lecciones. El service worker las guarda todas tras la primera visita.
+ * pintar la ruta. El service worker las guarda todas tras la primera visita.
  *
  *   const Profile = deferred(() => import('../screens/Profile'), (m) => m.Profile);
  */

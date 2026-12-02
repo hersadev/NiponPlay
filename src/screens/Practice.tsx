@@ -3,7 +3,7 @@ import { JpLine, SpeakButton } from '../components/ui';
 import { Deferred, deferred, NeedsContent } from '../components/Deferred';
 import { LESSON_UNIT, LESSONS, PHRASES, learnedPhrases, loadContent } from '../data';
 import { dayKey } from '../engine/dates';
-import { PRACTICE_MAX } from '../engine/lessonBuilder';
+import { PRACTICE_MAX } from '../engine/sizes';
 import { duePhrases, nextReview } from '../engine/progress';
 import { reviewIds } from '../engine/reviewItems';
 import { dueLabel, mastery, MASTERY_LABEL } from '../engine/srs';

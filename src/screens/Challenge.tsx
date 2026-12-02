@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Hanko, OmamoriIcon } from '../components/ui';
+import { OmamoriSlots } from '../components/OmamoriSlots';
+import { Hanko } from '../components/ui';
 import { achievementById } from '../data/achievements';
 import { personalize } from '../engine/cheer';
-import { buildChallenge, CHALLENGE_LENGTH } from '../engine/lessonBuilder';
+import { buildChallenge } from '../engine/lessonBuilder';
+import { CHALLENGE_LENGTH } from '../engine/sizes';
 import { CHALLENGE_COOLDOWN_DAYS } from '../engine/progress';
-import { MAX_FREEZES } from '../engine/streak';
 import { exerciseOptions } from '../services/exerciseOptions';
 import { useStore } from '../state/store';
 import { Session } from './Session';
@@ -81,18 +82,5 @@ export function Challenge({ onExit }: { onExit: () => void }) {
       onExit={onExit}
       onChallengeEnd={(won, streak) => setResult({ won, streak, achievements: won ? winChallenge() : [] })}
     />
-  );
-}
-
-/** Los huecos de omamori: llenos los que tienes, vacíos los que puedes ganar. */
-export function OmamoriSlots({ count }: { count: number }) {
-  return (
-    <div className="omamori-slots" aria-label={`${count} de ${MAX_FREEZES} omamori`}>
-      {Array.from({ length: MAX_FREEZES }, (_, i) => (
-        <span key={i} className={`omamori-slot ${i < count ? 'on' : ''}`}>
-          <OmamoriIcon size={34} />
-        </span>
-      ))}
-    </div>
   );
 }
