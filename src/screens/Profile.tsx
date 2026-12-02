@@ -74,6 +74,20 @@ export function Profile() {
             {inLevel}/{levelSize} puntos para <span lang="ja">{nextRank.jp}</span>
           </small>
         </div>
+        <p className="muted small rank-note">
+          {level <= 10 ? (
+            <>
+              <span lang="ja">{rank.jp}</span> no es tu nivel, es tu rango: como los cinturones de las artes marciales, se empieza en{' '}
+              <span lang="ja">10級</span> y se cuenta hacia atrás hasta <span lang="ja">1級</span>. Después vienen los{' '}
+              <span lang="ja">段</span> (dan).
+            </>
+          ) : (
+            <>
+              Ya has pasado los <span lang="ja">級</span> (kyuu, de <span lang="ja">10級</span> a <span lang="ja">1級</span>): ahora subes por los{' '}
+              <span lang="ja">段</span> (dan), como en las artes marciales.
+            </>
+          )}
+        </p>
       </div>
 
       <dl className="stat-list">

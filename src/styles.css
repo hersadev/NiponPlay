@@ -697,7 +697,8 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .example-ro { color: var(--muted); font-size: 0.85rem; }
 
 /* ---------- Perfil ---------- */
-.profile-head { display: flex; gap: 16px; align-items: center; }
+.profile-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.rank-note { flex-basis: 100%; margin: -4px 0 0; }
 .profile-head .bar { flex: none; width: 100%; margin: 6px 0 4px; --unit: var(--ink); }
 .rank-seal {
   flex: none; width: 70px; height: 70px; display: grid; place-items: center; border: 3px solid var(--shu); border-radius: 8px;
