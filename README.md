@@ -203,6 +203,10 @@ Cada estación presenta unos caracteres, los practica (leerlos, buscarlos, oírl
 repasa los anteriores que más se han fallado y termina con palabras que solo usan lo aprendido.
 El botón **Tabla** muestra todos los caracteres de la línea; los aprendidos, en color.
 
+Al terminar las dos, la celebración propone **quitar el romaji** con un botón, y deja volver a
+activarlo en el mismo sitio (o en Perfil → Ajustes). Si solo se ha terminado una, avisa de que se
+propondrá al acabar la otra.
+
 Están en [src/data/kana.ts](src/data/kana.ts). La escucha de kana sueltos usa siempre la voz del móvil.
 
 ### Kanji

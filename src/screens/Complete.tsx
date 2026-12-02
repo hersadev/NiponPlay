@@ -248,6 +248,41 @@ function ShareIcon() {
   );
 }
 
+/**
+ * Al terminar las dos líneas de kana, propone quitar el romaji: ya no hace falta y, si se
+ * queda, se lee el romaji en vez del japonés. Se puede volver a activar aquí mismo o en el perfil.
+ * Con solo una de las dos terminada, avisa de que se propondrá al acabar la otra.
+ */
+function RomajiNudge() {
+  const { progress, update } = useStore();
+  // Se decide al aparecer: si se apaga aquí, el aviso sigue a la vista para poder deshacerlo.
+  const [wasOn] = useState(progress.settings.romaji);
+  if (!wasOn) return null;
+  const pending = KANA_LINES.filter((k) => !k.lessons.every((l) => progress.completed[l.id]));
+  if (pending.length) {
+    return (
+      <p className="note-line">
+        Cuando termines la línea {pending[0].badge} ({pending[0].title.toLowerCase()}) te propondremos quitar el romaji.
+      </p>
+    );
+  }
+  const romaji = progress.settings.romaji;
+  const setRomaji = (v: boolean) => update((p) => ({ ...p, settings: { ...p.settings, romaji: v } }));
+  return (
+    <div className="card romaji-nudge">
+      <strong>{romaji ? '¿Quitamos el romaji?' : 'Romaji quitado'}</strong>
+      <p className="muted small">
+        {romaji
+          ? 'Ya lees hiragana y katakana. Sin las letras latinas debajo, tu vista irá al japonés y leerás cada vez más rápido.'
+          : 'Ahora leerás directamente en kana. Si te cuesta, vuelve a activarlo aquí o en Perfil → Ajustes.'}
+      </p>
+      <button type="button" className={`btn btn-block ${romaji ? 'btn-ink' : 'btn-secondary'}`} onClick={() => setRomaji(!romaji)}>
+        {romaji ? 'Quitar el romaji' : 'Volver a mostrar el romaji'}
+      </button>
+    </div>
+  );
+}
+
 /** Celebración al terminar una línea entera, la ruta o todas las historias. */
 function MilestoneView({ milestone: m, name }: { milestone: Milestone; name: string }) {
   if (m.kind === 'unit') {
@@ -284,6 +319,7 @@ function MilestoneView({ milestone: m, name }: { milestone: Milestone; name: str
         <p className="muted">
           Ya conoces todos los caracteres de <span lang="ja">{line.titleJp}</span>. Ahora puedes leer cualquier palabra escrita con ellos.
         </p>
+        <RomajiNudge />
       </div>
     );
   }

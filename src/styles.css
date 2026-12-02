@@ -600,6 +600,7 @@ p { margin: 0 0 10px; line-height: 1.5; }
 }
 .milestone-kicker { color: var(--unit-text); font-weight: 800; letter-spacing: 0.06em; margin-top: 6px; }
 .milestone .note-line { margin-top: 10px; }
+.romaji-nudge { margin: 14px 0 0; width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
 
 .streak-hero { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .streak-hero-kanji { writing-mode: vertical-rl; color: var(--shu); font-size: 1.4rem; font-weight: 700; }
