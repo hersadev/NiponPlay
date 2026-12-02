@@ -351,7 +351,10 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
   const [done, setDone] = useState<Set<number>>(new Set());
   const [bad, setBad] = useState<[number, number] | null>(null);
   // Lo que oye el lector de pantalla tras cada intento (las parejas no pasan por el veredicto de abajo).
-  const [said, setSaid] = useState('');
+  // `n` cambia en cada intento: el texto va en un nodo nuevo, y así se anuncia aunque se repita
+  // (dos fallos seguidos dicen lo mismo, y un cambio de texto idéntico no se lee).
+  const [said, setSaid] = useState({ text: '', n: 0 });
+  const say = (text: string) => setSaid((s) => ({ text, n: s.n + 1 }));
   const badTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(badTimer.current), []);
 
@@ -361,14 +364,14 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
       sfx.correct();
       const next = new Set(done).add(selL);
       setDone(next);
-      setSaid(next.size === ex.pairs.length ? 'Pareja correcta. Todas unidas.' : `Pareja correcta. Quedan ${ex.pairs.length - next.size}.`);
+      say(next.size === ex.pairs.length ? 'Pareja correcta. Todas unidas.' : `Pareja correcta. Quedan ${ex.pairs.length - next.size}.`);
       if (next.size === ex.pairs.length) onChange('done');
     } else {
       sfx.wrong();
       // Se confundieron dos frases: cuenta como fallo de las dos.
       onMistake([ex.pairs[selL].phraseId, ex.pairs[selR].phraseId]);
       setBad([selL, selR]);
-      setSaid('No son pareja. Prueba otra vez.');
+      say('No son pareja. Prueba otra vez.');
       // Un fallo nuevo reinicia la marca roja; al salir del ejercicio no queda pendiente.
       clearTimeout(badTimer.current);
       badTimer.current = setTimeout(() => setBad(null), 500);
@@ -416,7 +419,9 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
           ))}
         </div>
       </div>
-      <p className="sr-only" aria-live="polite">{said}</p>
+      <p className="sr-only" aria-live="polite">
+        <span key={said.n}>{said.text}</span>
+      </p>
     </div>
   );
 }
@@ -453,6 +458,8 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
   const [typing, setTyping] = useState(false);
   const [wrong, setWrong] = useState<Set<number>>(new Set());
   const [hint, setHint] = useState<string | null>(null);
+  // Cuenta los fallos para que la pista vaya en un nodo nuevo cada vez y se anuncie aunque se repita.
+  const [misses, setMisses] = useState(0);
   const [openEs, setOpenEs] = useState<Set<number>>(new Set());
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -504,6 +511,7 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
       onMistake([turn.me.phraseId]);
       setWrong((w) => new Set(w).add(i));
       setHint(turn.me.hint ?? 'Esa respuesta no encaja aquí. Prueba otra.');
+      setMisses((n) => n + 1);
     }
   };
 
@@ -555,7 +563,9 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
           <p className="conv-ask">Tu turno: ¿qué dices?</p>
           {hint && <p className="conv-hint" aria-hidden="true">💡 {hint}</p>}
           {/* Siempre montada (posición absoluta: no ocupa hueco) para que el lector anuncie la pista. */}
-          <p className="sr-only" aria-live="polite">{hint ?? ''}</p>
+          <p className="sr-only" aria-live="polite">
+            <span key={misses}>{hint ?? ''}</span>
+          </p>
           {turn.me.options.map((o, i) => (
             <button key={jpText(o) + step} type="button" className={`opt opt-jp ${wrong.has(i) ? 'wrong shake' : ''}`} disabled={wrong.has(i)} onClick={() => choose(i)}>
               <JpLine line={o} />
