@@ -23,9 +23,12 @@ import { u19 } from './units/u19';
 import { u20 } from './units/u20';
 import { u21 } from './units/u21';
 import { u22 } from './units/u22';
+import { u23 } from './units/u23';
+import { u24 } from './units/u24';
 
-// u21 («Cuando no entiendes») va pronto porque sirve para todas las demás.
-export const UNITS: Unit[] = [u1, u2, u3, u21, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u19, u20, u22];
+// u21 («Cuando no entiendes») va pronto porque sirve para todas las demás; u24 («Decir que no»)
+// sigue a las invitaciones y los planes de u6 y u7, y u23 («Problemas y emergencias») a la salud de u18.
+export const UNITS: Unit[] = [u1, u2, u3, u21, u4, u5, u6, u7, u24, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u23, u19, u20, u22];
 
 /** Cada unidad es una línea de metro con su letra (A, B, C…). */
 const LINE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -61,6 +64,8 @@ const TEXT: Record<string, () => Promise<{ default: LineText }>> = {
   u20: () => import('./units/u20.text'),
   u21: () => import('./units/u21.text'),
   u22: () => import('./units/u22.text'),
+  u23: () => import('./units/u23.text'),
+  u24: () => import('./units/u24.text'),
 };
 
 let loading: Promise<void> | null = null;

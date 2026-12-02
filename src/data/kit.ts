@@ -83,9 +83,11 @@ export const KIT: KitSection[] = [
       ref('u18-byouin'),
       ref('u18-eigo'),
       ref('u18-hoken'),
-      { id: 'kit-saifu', line: L('さいふ|saifu を|o なくしました|nakushimashita 。', 'He perdido la cartera.'), note: 'En Japón se devuelve casi todo: pregunta en el こうばん (puesto de policía) más cercano.' },
+      ref('u23-saifu', 'En Japón se devuelve casi todo: pregunta en el こうばん (puesto de policía) más cercano.'),
+      ref('u23-kouban'),
       { id: 'kit-pasupooto', line: L('パスポート|pasupooto を|o なくしました|nakushimashita 。', 'He perdido el pasaporte.') },
       { id: 'kit-taishikan', line: L('たいしかん|taishikan に|ni れんらく|renraku したい|shitai です|desu 。', 'Quiero contactar con mi embajada.') },
+      ref('u23-hinanjo', 'Tras un terremoto fuerte: suelen ser colegios o polideportivos.'),
     ],
   },
   {

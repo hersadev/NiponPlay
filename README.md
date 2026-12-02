@@ -4,7 +4,7 @@ Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, his
 rachas diarias y un cuaderno de sellos. Pensada para Android: se instala como app desde el navegador
 y funciona sin conexión.
 
-**22 líneas · 109 estaciones · 299 frases · 11 historias · 17 curiosidades**, más dos líneas para
+**24 líneas · 119 estaciones · 329 frases · 11 historias · 17 curiosidades**, más dos líneas para
 aprender a leer kana y otras dos con los kanji del JLPT N5 y N4.
 
 La ruta de aprendizaje es un plano de metro: cada unidad es una **línea** (A, B, C…) y cada lección
@@ -123,7 +123,7 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 ## Cómo se aprende
 
-La ruta tiene **22 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
+La ruta tiene **24 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
 **conversación** final (la D, más corta, tiene 3), y una **guía** con la gramática justa (partículas, negación, invitaciones…)
 y los puntos del JLPT N5 que trabaja.
 
@@ -137,20 +137,22 @@ y los puntos del JLPT N5 que trabaja.
 | F | みちを きく | Preguntar el camino, entender indicaciones, pedir ayuda si te pierdes |
 | G | すきな もの | Gustos, aficiones, invitar |
 | H | じかんと やくそく | La hora, quedar con alguien |
-| I | オタクの せかい | Manga, anime, compras en Akihabara, fotos a cosplayers |
-| J | ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
-| K | あやまる | Disculparse según la situación y responder a una disculpa |
-| L | けしき | Describir paisajes, estaciones y el tiempo |
-| M | タメぐち | El japonés informal de los amigos, los mensajes y las series |
-| N | ふつうけい | Verbos en forma simple: diccionario, negativa en ない, pasado en た |
-| O | だいがくと バイト | Universidad, exámenes y un trabajo a tiempo parcial |
-| P | れんらくさき | Pasar el LINE, contestar mensajes, quedar por chat |
-| Q | いざかや | Una noche en la taberna: pedir, brindar, pagar entre amigos |
-| R | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
-| S | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
-| T | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
-| U | レジで | Entender lo que te preguntan al pagar en el konbini: bolsa, calentar, palillos, puntos, cambio |
-| V | レストランで | Comer fuera: máquina de tickets, ramen a tu gusto, alergias y dieta |
+| I | ことわりかた | Decir que no con tacto: ちょっと…, また こんど, にがてで, y reconocer un «no» indirecto |
+| J | オタクの せかい | Manga, anime, compras en Akihabara, fotos a cosplayers |
+| K | ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
+| L | あやまる | Disculparse según la situación y responder a una disculpa |
+| M | けしき | Describir paisajes, estaciones y el tiempo |
+| N | タメぐち | El japonés informal de los amigos, los mensajes y las series |
+| O | ふつうけい | Verbos en forma simple: diccionario, negativa en ない, pasado en た |
+| P | だいがくと バイト | Universidad, exámenes y un trabajo a tiempo parcial |
+| Q | れんらくさき | Pasar el LINE, contestar mensajes, quedar por chat |
+| R | いざかや | Una noche en la taberna: pedir, brindar, pagar entre amigos |
+| S | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
+| T | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
+| U | こまった とき | Objetos perdidos y 交番, trenes con retraso o cancelados, y qué hacer en un terremoto |
+| V | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
+| W | レジで | Entender lo que te preguntan al pagar en el konbini: bolsa, calentar, palillos, puntos, cambio |
+| X | レストランで | Comer fuera: máquina de tickets, ramen a tu gusto, alergias y dieta |
 
 ### Saltar líneas con un examen
 
@@ -219,7 +221,7 @@ significado, la clave `kana#significado` tiene prioridad (`'ゆき#Yuki': ''` de
 
 ### Historias
 
-Al terminar cada una de las líneas A a L (salvo la D) se desbloquea una **historia** corta (11 en total), con su
+Al terminar cada una de las líneas A a M (salvo la D y la I) se desbloquea una **historia** corta (11 en total), con su
 portada ilustrada: se lee y se escucha línea a línea, con voces distintas para cada personaje.
 
 - **Cada palabra se puede tocar** para oírla y ver su lectura y significado.
