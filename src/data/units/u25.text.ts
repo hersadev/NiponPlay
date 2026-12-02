@@ -45,7 +45,7 @@ const text: LineText = {
   turns: {
     'u25-c': [
       { npc: L('あ|a 、 この|kono ひと|hito は|wa だれ|dare です|desu か|ka 。', 'Anda, ¿quién es esta persona?') },
-      { me: { answer: L('はは|haha です|desu 。', 'Es mi madre.'), wrong: ['u25-okaasan', 'u25-dare'], hint: 'Es tu madre.' } },
+      { me: { answer: L('はは|haha です|desu 。', 'Es mi madre.'), wrong: ['u25-okaasan', 'u25-dare'], hint: 'Es tu madre.', phrase: 'u25-haha' } },
       { npc: L('きれい|kirei な|na ひと|hito です|desu ね|ne 。 なんにん|nannin かぞく|kazoku です|desu か|ka 。', 'Qué guapa. ¿Cuántos sois en tu familia?') },
       { me: { answer: 'u25-yonin', wrong: ['u25-hitorikko', 'u25-nijuugo'], hint: 'Tus padres, tu hermano mayor y tú.' } },
       { npc: 'u25-otousan' },
@@ -55,7 +55,7 @@ const text: LineText = {
       { npc: L('いい|ii です|desu ね|ne 。 わたし|watashi は|wa ひとりっこ|hitorikko です|desu 。', 'Qué bien. Yo soy hija única.') },
       { me: { answer: 'u25-otousan', wrong: ['u25-chichi', 'u25-ani'], hint: 'Ahora pregúntale tú a qué se dedica su padre.' } },
       { npc: L('ちち|chichi は|wa いしゃ|isha です|desu 。 とても|totemo やさしい|yasashii ひと|hito です|desu よ|yo 。', 'Mi padre es médico. Es muy buena persona.') },
-      { me: { answer: L('いい|ii です|desu ね|ne ！', '¡Qué bien!'), wrong: ['u21-wakarimasen', 'u25-dare'] } },
+      { me: { answer: L('いい|ii です|desu ね|ne ！', '¡Qué bien!'), wrong: ['u21-wakarimasen', 'u25-dare'], phrase: null } },
     ],
   },
 };

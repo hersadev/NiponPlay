@@ -52,7 +52,7 @@ const text: LineText = {
       { npc: L('ここ|koko に|ni おかね|okane を|o いれて|irete 、 ボタン|botan を|o おして|oshite ください|kudasai 。', 'Meta aquí el dinero y pulse el botón.') },
       { me: { answer: 'u22-taberaremasen', wrong: ['u22-oomori', 'u22-onaji'], hint: 'Casi todos los botones dicen とんこつ, y tú no comes cerdo.' } },
       { npc: L('とんこつ|tonkotsu は|wa ぶた|buta の|no スープ|suupu です|desu 。 しお|shio ラーメン|raamen は|wa だいじょうぶ|daijoubu です|desu よ|yo 。', 'El tonkotsu es caldo de cerdo. El ramen de sal sí puede tomarlo.') },
-      { me: { answer: L('チャーシュー|chaashuu ぬき|nuki で|de おねがいします|onegaishimasu 。', 'Sin chashu, por favor.'), wrong: ['u22-kaedama', 'u22-torizara'], hint: 'El ramen lleva チャーシュー, cerdo asado.' } },
+      { me: { answer: L('チャーシュー|chaashuu ぬき|nuki で|de おねがいします|onegaishimasu 。', 'Sin chashu, por favor.'), wrong: ['u22-kaedama', 'u22-torizara'], hint: 'El ramen lleva チャーシュー, cerdo asado.', phrase: 'u22-nuki' } },
       { npc: L('かしこまりました|kashikomarimashita 。 めん|men の|no かたさ|katasa は|wa ？', 'Entendido. ¿Cómo quiere los fideos?') },
       { me: { answer: 'u22-katame', wrong: ['u22-betsubetsu', 'u22-arerugii'], hint: 'Te gustan duros.' } },
       { npc: L('おまちどおさま|omachidoosama 。', 'Aquí tiene, perdone la espera.') },

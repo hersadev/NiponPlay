@@ -26,7 +26,7 @@ import { applySession, duePhrases, examLine, initialProgress, migrate, nextRevie
 import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak, type StreakState } from '../src/engine/streak';
 import { reminderText, streakAtRisk } from '../src/engine/reminder';
-import type { Exercise, LineRef } from '../src/types';
+import type { Exercise, LineRef, Practiced } from '../src/types';
 import { loadStory, STORIES } from '../src/data/stories';
 import { FULL_STORIES } from '../src/data/stories/all';
 import { collectUtterances } from '../src/data/utterances';
@@ -132,6 +132,13 @@ function checkRef(ref: LineRef, known: Set<string>, where: string) {
   check(known.has(ref), `${where}: usa ${ref} antes de haberla enseñado`);
 }
 
+/** Una respuesta suelta no tiene estadística propia: dice qué frase practica (o null si ninguna). */
+function checkPracticed(answer: LineRef, practiced: Practiced | undefined, known: Set<string>, where: string) {
+  if (typeof answer === 'string') return check(practiced === undefined, `${where}: phrase sobra si la respuesta es un id`);
+  check(practiced !== undefined, `${where}: la respuesta suelta necesita phrase (la frase que practica, o null)`);
+  if (practiced) checkRef(practiced, known, where);
+}
+
 for (const l of LESSONS) {
   const known = new Set([...phrasesBefore(l.id), ...(l.phrases ?? [])]);
   if (l.kind === 'learn') {
@@ -142,12 +149,7 @@ for (const l of LESSONS) {
       const opts = [r.answer, ...r.wrong].map((x) => jpText(resolve(x)));
       check(new Set(opts).size === opts.length, `${where}: opciones repetidas`);
       check(r.wrong.length >= 1, `${where}: necesita al menos una opción incorrecta`);
-      // Una respuesta suelta no tiene estadística propia: cuenta para la frase que practica.
-      if (typeof r.answer === 'string') check(!r.phrase, `${where}: phrase sobra si la respuesta es un id`);
-      else {
-        check(r.phrase, `${where}: la respuesta suelta necesita phrase (la frase que practica)`);
-        if (r.phrase) checkRef(r.phrase, known, where);
-      }
+      checkPracticed(r.answer, r.phrase, known, where);
     }
   } else {
     const c = l.conversation!;
@@ -159,6 +161,7 @@ for (const l of LESSONS) {
         [t.me.answer, ...t.me.wrong].forEach((x) => checkRef(x, known, where));
         const opts = [t.me.answer, ...t.me.wrong].map((x) => jpText(resolve(x)));
         check(new Set(opts).size === opts.length, `${where}: opciones repetidas`);
+        checkPracticed(t.me.answer, t.me.phrase, known, where);
       }
     }
   }
@@ -803,7 +806,7 @@ for (const l of LESSONS) {
   for (const ex of buildLesson(l, { audio: false, write: false, speak: false, rng: seeded(LESSONS.indexOf(l) + 1) })) {
     if (ex.type === 'match') check(ex.pairs.every((pr) => pr.phraseId), `${l.id}: pareja sin frase`);
     if (ex.type === 'conversation') {
-      const expected = l.conversation!.turns.flatMap((t) => ('me' in t ? [typeof t.me.answer === 'string' ? t.me.answer : undefined] : []));
+      const expected = l.conversation!.turns.flatMap((t) => ('me' in t ? [typeof t.me.answer === 'string' ? t.me.answer : (t.me.phrase ?? undefined)] : []));
       const got = ex.conversation.turns.flatMap((t) => ('me' in t ? [t.me.phraseId] : []));
       check(JSON.stringify(got) === JSON.stringify(expected), `${l.id}: turnos sin su frase`);
     }

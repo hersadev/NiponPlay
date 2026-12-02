@@ -31,12 +31,15 @@ export interface Respond {
   context?: string;
   answer: LineRef;
   wrong: LineRef[];
-  /**
-   * Frase que se practica cuando la respuesta es una línea suelta (no un id): acertar o
-   * fallar la situación cuenta para su repaso. Obligatoria en ese caso (verify lo exige).
-   */
-  phrase?: string;
+  phrase?: Practiced;
 }
+
+/**
+ * Frase del curso que se practica cuando la respuesta es una línea suelta (no un id): acertar
+ * o fallar cuenta para su repaso. null si no practica ninguna. Con una línea suelta es
+ * obligatorio decidirlo (verify lo exige); con un id sobra.
+ */
+export type Practiced = string | null;
 
 export interface Partner {
   name: string;
@@ -49,7 +52,7 @@ export type Voice = 'f' | 'm';
 
 export type Turn =
   | { npc: LineRef }
-  | { me: { answer: LineRef; wrong: LineRef[]; hint?: string } };
+  | { me: { answer: LineRef; wrong: LineRef[]; hint?: string; phrase?: Practiced } };
 
 export interface Conversation {
   scene: string;

@@ -54,6 +54,7 @@ const text: LineText = {
             answer: L('でんしゃ|densha を|o まちがえました|machigaemashita 。', 'Me he equivocado de tren.'),
             wrong: ['u10-shukudai', 'u8-oshi'],
             hint: 'Cogiste el tren equivocado.',
+            phrase: null,
           },
         },
         { npc: L('あはは|ahaha 、 だいじょうぶ|daijoubu です|desu よ|yo 。', 'Jaja, no pasa nada.') },
@@ -61,7 +62,7 @@ const text: LineText = {
         { npc: 'u10-kinishinaide' },
         { me: { answer: 'u10-korekara', wrong: ['u8-iidesuyo', 'u9-juuichiji'] } },
         { npc: L('じゃあ|jaa 、 いきましょう|ikimashou か|ka 。', 'Bueno, ¿nos vamos?') },
-        { me: { answer: L('はい|hai 、 いきましょう|ikimashou ！', '¡Sí, vamos!'), wrong: ['u10-moushiwake', 'u9-taoru'] } },
+        { me: { answer: L('はい|hai 、 いきましょう|ikimashou ！', '¡Sí, vamos!'), wrong: ['u10-moushiwake', 'u9-taoru'], phrase: null } },
     ],
   },
 };

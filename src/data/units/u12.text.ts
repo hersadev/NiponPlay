@@ -44,7 +44,7 @@ const text: LineText = {
         { npc: L('ひさしぶり|hisashiburi ！ げんき|genki ？', '¡Cuánto tiempo! ¿Qué tal?') },
         { me: { answer: 'u12-genkidayo', wrong: ['u1-genki', 'u12-ryoukai'], hint: 'Es tu amiga: habla en informal.' } },
         { npc: 'u12-nanishiteru' },
-        { me: { answer: L('いえ|ie で|de アニメ|anime を|o みてる|miteru 。', 'Estoy en casa viendo anime.'), wrong: ['u12-hisashiburi', 'u12-matane'] } },
+        { me: { answer: L('いえ|ie で|de アニメ|anime を|o みてる|miteru 。', 'Estoy en casa viendo anime.'), wrong: ['u12-hisashiburi', 'u12-matane'], phrase: 'u12-nanishiteru' } },
         { npc: L('あした|ashita ひま|hima ？ カラオケ|karaoke いかない|ikanai ？', '¿Estás libre mañana? ¿Vamos al karaoke?') },
         { me: { answer: 'u12-iiyo', wrong: ['u12-uun', 'u12-genki'], hint: 'Te apetece ir.' } },
         { npc: L('じゃあ|jaa 、 ろくじ|rokuji に|ni えき|eki で|de ！', 'Pues a las seis en la estación.') },

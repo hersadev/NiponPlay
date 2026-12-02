@@ -48,7 +48,7 @@ const text: LineText = {
         { npc: L('おっけー|okkee ！ じゅういちじ|juuichiji ね|ne 。', '¡Vale! A las once, entonces.') },
         { me: { answer: 'u15-tsuitara', wrong: ['u15-insta', 'u15-appu'], hint: 'Pídele que te avise al llegar.' } },
         { npc: L('ごめん|gomen 、 でんしゃ|densha が|ga おくれてる|okureteru 。', 'Perdona, el tren va con retraso.') },
-        { me: { answer: L('だいじょうぶ|daijoubu だ|da よ|yo 。', 'No pasa nada.'), wrong: ['u15-sutanpu', 'u15-hachiko'] } },
+        { me: { answer: L('だいじょうぶ|daijoubu だ|da よ|yo 。', 'No pasa nada.'), wrong: ['u15-sutanpu', 'u15-hachiko'], phrase: 'u10-daijoubuyo' } },
     ],
   },
 };

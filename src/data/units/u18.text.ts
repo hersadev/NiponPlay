@@ -45,11 +45,11 @@ const text: LineText = {
         { npc: 'u18-itsukara' },
         { me: { answer: 'u18-kinou', wrong: ['u18-shokugo', 'u18-tasukete'] } },
         { npc: L('ねつ|netsu は|wa あります|arimasu か|ka 。', '¿Tiene fiebre?') },
-        { me: { answer: L('いいえ|iie 、 ありません|arimasen 。', 'No, no tengo.'), wrong: ['u18-arerugii', 'u18-byouin'], hint: 'No tienes fiebre.' } },
+        { me: { answer: L('いいえ|iie 、 ありません|arimasen 。', 'No, no tengo.'), wrong: ['u18-arerugii', 'u18-byouin'], hint: 'No tienes fiebre.', phrase: null } },
         { npc: L('じゃあ|jaa 、 この|kono くすり|kusuri を|o どうぞ|douzo 。', 'Entonces, tome este medicamento.') },
         { me: { answer: 'u18-ichinichi', wrong: ['u18-guai', 'u18-tasukete'], hint: 'Pregunta cuántas veces al día.' } },
         { npc: L('いちにち|ichinichi さんかい|sankai 、 しょくご|shokugo に|ni のんで|nonde ください|kudasai 。', 'Tres veces al día, después de comer.') },
-        { me: { answer: L('わかりました|wakarimashita 。 ありがとう|arigatou ございます|gozaimasu 。', 'Entendido. Muchas gracias.'), wrong: ['u18-onaka', 'u18-kyuukyuusha'] } },
+        { me: { answer: L('わかりました|wakarimashita 。 ありがとう|arigatou ございます|gozaimasu 。', 'Entendido. Muchas gracias.'), wrong: ['u18-onaka', 'u18-kyuukyuusha'], phrase: 'u1-arigatou' } },
     ],
   },
 };

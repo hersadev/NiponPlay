@@ -46,13 +46,13 @@ const text: LineText = {
   turns: {
     'u26-c': [
       { npc: L('はじめまして|hajimemashite 。 となり|tonari の|no すずき|suzuki です|desu 。', 'Encantada. Soy Suzuki, la vecina de al lado.') },
-      { me: { answer: L('はじめまして|hajimemashite 。 アレックス|arekkusu です|desu 。 よろしく|yoroshiku おねがいします|onegaishimasu 。', 'Encantado/a. Soy Alex. Mucho gusto.'), wrong: ['u26-shirimasen', 'u26-heya'] } },
+      { me: { answer: L('はじめまして|hajimemashite 。 アレックス|arekkusu です|desu 。 よろしく|yoroshiku おねがいします|onegaishimasu 。', 'Encantado/a. Soy Alex. Mucho gusto.'), wrong: ['u26-shirimasen', 'u26-heya'], phrase: 'u2-hajimemashite' } },
       { npc: L('これ|kore 、 ごみ|gomi の|no カレンダー|karendaa です|desu 。', 'Toma, el calendario de la basura.') },
       { me: { answer: 'u26-moeru', wrong: ['u26-yachin', 'u26-kouza'], hint: 'Quieres saber qué día se saca la basura que se quema.' } },
       { npc: L('げつようび|getsuyoubi と|to もくようび|mokuyoubi です|desu 。 あさ|asa はちじ|hachiji まで|made に|ni だして|dashite ください|kudasai 。', 'Los lunes y los jueves. Sáquela antes de las ocho de la mañana.') },
       { me: { answer: 'u21-wakarimashita', wrong: ['u26-heya', 'u26-ekikara'] } },
       { npc: L('なにか|nanika しつもん|shitsumon は|wa あります|arimasu か|ka 。', '¿Alguna pregunta?') },
-      { me: { answer: L('ペットボトル|pettobotoru は|wa なに|nani ごみ|gomi です|desu か|ka 。', '¿Y las botellas de plástico a qué basura van?'), wrong: ['u26-sim', 'u26-zairyuu'], hint: 'Tienes un montón de botellas de plástico.' } },
+      { me: { answer: L('ペットボトル|pettobotoru は|wa なに|nani ごみ|gomi です|desu か|ka 。', '¿Y las botellas de plástico a qué basura van?'), wrong: ['u26-sim', 'u26-zairyuu'], hint: 'Tienes un montón de botellas de plástico.', phrase: 'u26-nanigomi' } },
       { npc: L('キャップ|kyappu と|to ラベル|raberu を|o とって|totte 、 しげん|shigen ごみ|gomi です|desu 。', 'Sin tapón ni etiqueta, van al reciclaje.') },
       { me: { answer: 'u26-shirimasen', wrong: ['u26-kouza', 'u26-hanko'], hint: 'Ayer las tiraste tal cual con la basura normal.' } },
       { npc: L('だいじょうぶ|daijoubu です|desu よ|yo 。 なにか|nanika あったら|attara 、 いつでも|itsudemo どうぞ|douzo 。', 'No pasa nada. Si necesita algo, aquí estoy.') },

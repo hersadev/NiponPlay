@@ -42,7 +42,7 @@ const text: LineText = {
   },
   turns: {
     'u5-c': [
-        { me: { answer: L('すみません|sumimasen 。 えき|eki は|wa どこ|doko です|desu か|ka 。', 'Disculpe, ¿dónde está la estación?'), wrong: ['u4-irasshaimase', 'u5-asoko'], hint: 'Llama su atención y pregunta.' } },
+        { me: { answer: L('すみません|sumimasen 。 えき|eki は|wa どこ|doko です|desu か|ka 。', 'Disculpe, ¿dónde está la estación?'), wrong: ['u4-irasshaimase', 'u5-asoko'], hint: 'Llama su atención y pregunta.', phrase: 'u5-eki' } },
         { npc: L('えき|eki です|desu か|ka 。 まっすぐ|massugu いって|itte 、 みぎ|migi に|ni まがって|magatte ください|kudasai 。', '¿La estación? Siga recto y gire a la derecha.') },
         { me: { answer: 'u5-chikai', wrong: ['u5-hidari', 'u1-oyasumi'], hint: 'Quieres saber si está cerca.' } },
         { npc: L('はい|hai 、 あるいて|aruite ごふん|gofun です|desu 。 しんごう|shingou を|o わたって|watatte …', 'Sí, cinco minutos a pie. Cruzando el semáforo…') },

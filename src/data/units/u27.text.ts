@@ -53,7 +53,7 @@ const text: LineText = {
         { npc: L('きょうと|kyouto の|no りょうり|ryouri は|wa どう|dou でした|deshita か|ka 。', '¿Y la comida de Kioto?') },
         { me: { answer: 'u27-oishikatta', wrong: ['u27-shizukajanai', 'u27-yori'] } },
         { npc: L('とうきょう|toukyou と|to きょうと|kyouto と|to どちら|dochira が|ga すき|suki です|desu か|ka 。', '¿Qué te gusta más, Tokio o Kioto?') },
-        { me: { answer: L('きょうと|kyouto の|no ほう|hou が|ga すき|suki です|desu', 'Prefiero Kioto'), wrong: ['u27-sukijanai', 'u27-takakunai'], hint: 'Elige una de las dos ciudades con の ほうが.' } },
+        { me: { answer: L('きょうと|kyouto の|no ほう|hou が|ga すき|suki です|desu', 'Prefiero Kioto'), wrong: ['u27-sukijanai', 'u27-takakunai'], hint: 'Elige una de las dos ciudades con の ほうが.', phrase: 'u27-hougasuki' } },
         { npc: L('わたし|watashi も|mo です|desu 。 あき|aki の|no きょうと|kyouto が|ga いちばん|ichiban きれい|kirei です|desu よ|yo 。', 'Yo también. Kioto en otoño es lo más bonito.') },
         { me: { answer: 'u6-iidesune', wrong: ['u27-yokunai', 'u10-gomennasai'] } },
     ],

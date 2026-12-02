@@ -52,9 +52,9 @@ const text: LineText = {
       { npc: L('あ|a 、 そう|sou なん|nan です|desu ね|ne 。 ざんねん|zannen です|desu 。', 'Ah, vaya. Qué pena.') },
       { me: { answer: 'u24-raishuu', wrong: ['u24-enryo', 'u24-chotto'], hint: 'Te cae bien: propón quedar otro día.' } },
       { npc: L('らいしゅう|raishuu ？ いい|ii です|desu ね|ne ！ なに|nani を|o しましょう|shimashou か|ka 。', '¿La semana que viene? ¡Genial! ¿Qué hacemos?') },
-      { me: { answer: L('ラーメン|raamen を|o たべ|tabe に|ni いきません|ikimasen か|ka 。', '¿Vamos a comer ramen?'), wrong: ['u24-yotei', 'u24-muzukashii'], hint: 'Te apetece un ramen.' } },
+      { me: { answer: L('ラーメン|raamen を|o たべ|tabe に|ni いきません|ikimasen か|ka 。', '¿Vamos a comer ramen?'), wrong: ['u24-yotei', 'u24-muzukashii'], hint: 'Te apetece un ramen.', phrase: null } },
       { npc: L('いい|ii です|desu ね|ne 。 たのしみ|tanoshimi です|desu ！', '¡Buena idea! ¡Qué ganas!') },
-      { me: { answer: L('じゃあ|jaa 、 また|mata らいしゅう|raishuu 。', 'Hasta la semana que viene, entonces.'), wrong: ['u24-chotto', 'u24-enryo'] } },
+      { me: { answer: L('じゃあ|jaa 、 また|mata らいしゅう|raishuu 。', 'Hasta la semana que viene, entonces.'), wrong: ['u24-chotto', 'u24-enryo'], phrase: 'u1-jaamata' } },
     ],
   },
 };

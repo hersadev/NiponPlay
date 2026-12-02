@@ -42,9 +42,9 @@ const text: LineText = {
         { npc: L('はい|hai 、 どう|dou しました|shimashita か|ka 。', 'Sí, ¿qué le ocurre?') },
         { me: { answer: 'u17-ic', wrong: ['u17-oriru', 'u17-manin'], hint: 'Tu tarjeta no tiene saldo.' } },
         { npc: L('あちら|achira の|no きかい|kikai で|de できます|dekimasu よ|yo 。', 'Puede hacerlo en esa máquina.') },
-        { me: { answer: L('しんじゅく|shinjuku に|ni いきたい|ikitai です|desu 。 なんばんせん|nanbansen です|desu か|ka 。', 'Quiero ir a Shinjuku. ¿Qué andén es?'), wrong: ['u17-norisugoshita', 'u17-tsugi'] } },
+        { me: { answer: L('しんじゅく|shinjuku に|ni いきたい|ikitai です|desu 。 なんばんせん|nanbansen です|desu か|ka 。', 'Quiero ir a Shinjuku. ¿Qué andén es?'), wrong: ['u17-norisugoshita', 'u17-tsugi'], phrase: 'u17-nanbansen' } },
         { npc: L('ちゅうおうせん|chuuousen の|no いちばんせん|ichibansen です|desu 。', 'El andén 1, línea Chuo.') },
-        { me: { answer: L('わかりました|wakarimashita 。 ありがとう|arigatou ございます|gozaimasu 。', 'Entendido. Muchas gracias.'), wrong: ['u17-norisugoshita', 'u17-kippu'] } },
+        { me: { answer: L('わかりました|wakarimashita 。 ありがとう|arigatou ございます|gozaimasu 。', 'Entendido. Muchas gracias.'), wrong: ['u17-norisugoshita', 'u17-kippu'], phrase: 'u1-arigatou' } },
     ],
   },
 };

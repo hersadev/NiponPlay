@@ -195,7 +195,7 @@ export function resolveRespond(r: Respond, rng: Rng): Exercise {
     context: r.context,
     options,
     answer: options.indexOf(answer),
-    phraseId: typeof r.answer === 'string' ? r.answer : r.phrase,
+    phraseId: typeof r.answer === 'string' ? r.answer : (r.phrase ?? undefined),
   };
 }
 
@@ -207,7 +207,7 @@ export function resolveConversation(c: Conversation, rng: Rng): ResolvedConversa
       if ('npc' in t) return { npc: resolve(t.npc) };
       const answer = resolve(t.me.answer);
       const options = shuffle([answer, ...t.me.wrong.map(resolve)], rng);
-      const phraseId = typeof t.me.answer === 'string' ? t.me.answer : undefined;
+      const phraseId = typeof t.me.answer === 'string' ? t.me.answer : (t.me.phrase ?? undefined);
       return { me: { options, answer: options.indexOf(answer), hint: t.me.hint, phraseId } };
     }),
   };

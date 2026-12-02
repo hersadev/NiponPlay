@@ -41,7 +41,7 @@ const text: LineText = {
   turns: {
     'u13-c': [
         { npc: 'u13-itta' },
-        { me: { answer: L('きょうと|kyouto に|ni いった|itta よ|yo 。', 'Fui a Kioto.'), wrong: ['u13-ikanai', 'u13-tabeta'], hint: 'Cuéntale tu escapada.' } },
+        { me: { answer: L('きょうと|kyouto に|ni いった|itta よ|yo 。', 'Fui a Kioto.'), wrong: ['u13-ikanai', 'u13-tabeta'], hint: 'Cuéntale tu escapada.', phrase: 'u13-itta' } },
         { npc: L('いい|ii ね|ne ！ どう|dou だった|datta ？', '¡Qué bien! ¿Qué tal?') },
         { me: { answer: 'u13-tanoshikatta', wrong: ['u13-wakaranai', 'u13-nenakatta'] } },
         { npc: L('ぼく|boku は|wa ずっと|zutto バイト|baito だった|datta 。', 'Yo me pasé el finde trabajando.') },
