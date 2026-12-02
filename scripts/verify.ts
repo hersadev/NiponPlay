@@ -359,7 +359,7 @@ console.log('• Portada');
   const html = readFileSync('index.html', 'utf8');
   for (const [n, label] of [[UNITS.length, 'líneas'], [LESSONS.length, 'lecciones'], [Object.keys(PHRASES).length, 'frases'], [STORIES.length, 'historias']] as const)
     check(html.includes(`<b>${n}</b> ${label}`), `portada: la cifra de ${label} no es ${n} (index.html)`);
-  const listed = [...html.matchAll(/<li><b>([A-Z])<\/b> ([^<]+)<\/li>/g)].map((m) => `${m[1]} ${m[2]}`);
+  const listed = [...html.matchAll(/<li><b>([A-Z]{1,2})<\/b> ([^<]+)<\/li>/g)].map((m) => `${m[1]} ${m[2]}`);
   check(listed.join('|') === UNITS.map((u, i) => `${lineLetter(i)} ${u.title}`).join('|'), `portada: la lista de líneas de index.html no coincide con las líneas (${listed.length} de ${UNITS.length})`);
   check(['landing/leccion.jpg', 'landing/ruta.jpg', 'landing/historia.jpg'].every((f) => existsSync(`public/${f}`) && html.includes(f)), 'portada: falta alguna captura en public/landing');
   check(/<h1>[^<]*japonés[^<]*<\/h1>/i.test(html), 'portada: el título principal debería hablar de aprender japonés');

@@ -4,7 +4,7 @@ Aprende japonés conversacional jugando. Lecciones cortas, diálogos reales, his
 rachas diarias y un cuaderno de sellos. Pensada para Android: se instala como app desde el navegador
 y funciona sin conexión.
 
-**26 líneas · 129 estaciones · 360 frases · 11 historias · 17 curiosidades**, más dos líneas para
+**28 líneas · 139 estaciones · 390 frases · 11 historias · 17 curiosidades**, más dos líneas para
 aprender a leer kana y otras dos con los kanji del JLPT N5 y N4.
 
 La ruta de aprendizaje es un plano de metro: cada unidad es una **línea** (A, B, C…) y cada lección
@@ -123,7 +123,7 @@ vuelve solo al acabar la pausa, o antes desde el mismo botón o desde el perfil.
 
 ## Cómo se aprende
 
-La ruta tiene **26 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
+La ruta tiene **28 líneas** orientadas a situaciones. Cada una tiene 4 lecciones y una
 **conversación** final (la D, más corta, tiene 3), y una **guía** con la gramática justa (partículas, negación, invitaciones…)
 y los puntos del JLPT N5 que trabaja.
 
@@ -143,18 +143,25 @@ y los puntos del JLPT N5 que trabaja.
 | L | ホテルで | Check-in, horarios, pedir cosas, avisar de problemas |
 | M | あやまる | Disculparse según la situación y responder a una disculpa |
 | N | けしき | Describir paisajes, estaciones y el tiempo |
-| O | タメぐち | El japonés informal de los amigos, los mensajes y las series |
-| P | ふつうけい | Verbos en forma simple: diccionario, negativa en ない, pasado en た |
-| Q | だいがくと バイト | Universidad, exámenes y un trabajo a tiempo parcial |
-| R | れんらくさき | Pasar el LINE, contestar mensajes, quedar por chat |
-| S | いざかや | Una noche en la taberna: pedir, brindar, pagar entre amigos |
-| T | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
-| U | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
-| V | こまった とき | Objetos perdidos y 交番, trenes con retraso o cancelados, y qué hacer en un terremoto |
-| W | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
-| X | レジで | Entender lo que te preguntan al pagar en el konbini: bolsa, calentar, palillos, puntos, cambio |
-| Y | レストランで | Comer fuera: máquina de tickets, ramen a tu gusto, alergias y dieta |
-| Z | にほんで くらす | Vivir en Japón con una Working Holiday: 区役所, tarjeta de residencia, SIM, banco, piso y basura |
+| O | くらべる | Adjetivos en negativo y en pasado (たかくない, おいしかった, きれいでした) y comparar: より, どちらが, の ほうが, いちばん |
+| P | タメぐち | El japonés informal de los amigos, los mensajes y las series |
+| Q | ふつうけい | Verbos en forma simple: diccionario, negativa en ない, pasado en た |
+| R | どうして・いつ | Dar motivos con から y ordenar en el tiempo: とき, まえに, あとで |
+| S | だいがくと バイト | Universidad, exámenes y un trabajo a tiempo parcial |
+| T | れんらくさき | Pasar el LINE, contestar mensajes, quedar por chat |
+| U | いざかや | Una noche en la taberna: pedir, brindar, pagar entre amigos |
+| V | でんしゃと ちかてつ | Billetes, tarjetas IC, transbordos y taxis |
+| W | くすりやと びょういん | Farmacia y médico: explicar qué te pasa y pedir ayuda |
+| X | こまった とき | Objetos perdidos y 交番, trenes con retraso o cancelados, y qué hacer en un terremoto |
+| Y | ふくを かう | Comprar ropa: tallas, colores, probador y tax free |
+| Z | レジで | Entender lo que te preguntan al pagar en el konbini: bolsa, calentar, palillos, puntos, cambio |
+| AA | レストランで | Comer fuera: máquina de tickets, ramen a tu gusto, alergias y dieta |
+| AB | にほんで くらす | Vivir en Japón con una Working Holiday: 区役所, tarjeta de residencia, SIM, banco, piso y basura |
+
+Tras la Z, las letras siguen como las columnas de una hoja de cálculo: AA, AB… La guía de la G
+explica **cómo se forma la て** a partir de la forma en ます (las sílabas い/ち/り → って,
+み/び/に → んで, き → いて…, los verbos en る y los dos irregulares), porque desde ahí la usan
+casi todas las líneas.
 
 ### Saltar líneas con un examen
 

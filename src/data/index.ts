@@ -27,16 +27,23 @@ import { u23 } from './units/u23';
 import { u24 } from './units/u24';
 import { u25 } from './units/u25';
 import { u26 } from './units/u26';
+import { u27 } from './units/u27';
+import { u28 } from './units/u28';
 
 // u21 («Cuando no entiendes») va pronto porque sirve para todas las demás, y u25 («Familia y gente»)
 // detrás, porque sale en las primeras charlas. u24 («Decir que no») sigue a las invitaciones y los
-// planes de u6 y u7, y u23 («Problemas y emergencias») a la salud de u18.
-// Ojo: con 26 líneas se acaban las letras (LINE_LETTERS).
-export const UNITS: Unit[] = [u1, u2, u3, u21, u25, u4, u5, u6, u7, u24, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u23, u19, u20, u22, u26];
+// planes de u6 y u7, y u23 («Problemas y emergencias») a la salud de u18. u27 («Comparar y contar
+// cómo fue») sigue a los adjetivos de u11, y u28 («Por qué y cuándo») a la forma simple de u13,
+// que necesita para とき, まえに y あとで.
+export const UNITS: Unit[] = [u1, u2, u3, u21, u25, u4, u5, u6, u7, u24, u8, u9, u10, u11, u27, u12, u13, u28, u14, u15, u16, u17, u18, u23, u19, u20, u22, u26];
 
-/** Cada unidad es una línea de metro con su letra (A, B, C…). */
-const LINE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-export const lineLetter = (unitIdx: number) => LINE_LETTERS[unitIdx];
+/**
+ * Cada unidad es una línea de metro con su letra (A, B, C…). Tras la Z siguen AA, AB…, como
+ * las columnas de una hoja de cálculo.
+ */
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const lineLetter = (unitIdx: number) =>
+  unitIdx < LETTERS.length ? LETTERS[unitIdx] : LETTERS[Math.floor(unitIdx / LETTERS.length) - 1] + LETTERS[unitIdx % LETTERS.length];
 
 /**
  * Frases de todas las líneas por id. Se rellena al cargar el texto (loadLines): la ruta solo
@@ -72,6 +79,8 @@ const TEXT: Record<string, () => Promise<{ default: LineText }>> = {
   u24: () => import('./units/u24.text'),
   u25: () => import('./units/u25.text'),
   u26: () => import('./units/u26.text'),
+  u27: () => import('./units/u27.text'),
+  u28: () => import('./units/u28.text'),
 };
 
 let loading: Promise<void> | null = null;

@@ -35,6 +35,8 @@ const CONFUSABLE: Record<string, string[]> = {
   で: ['に'],
   か: ['ね'],
   ね: ['か'],
+  // «たかい が、…» (es caro, pero…) y «たかい ね、…» también serían frases correctas.
+  から: ['が', 'ね'],
 };
 
 const isParticle = (t: Token) => PARTICLES[t.jp] === t.ro;
