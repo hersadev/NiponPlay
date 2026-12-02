@@ -42,6 +42,9 @@ function useAutoSpeak(line: Line | null, voice: Voice = 'f') {
   }, [line]);
 }
 
+/** Opción marcada: para aria-pressed, que dice al lector de pantalla cuál está elegida. */
+const isPicked = (i: number | string, value: unknown) => value === i;
+
 function optionClass(i: number | string, value: unknown, answer: unknown, locked: boolean) {
   const selected = value === i;
   if (!locked) return selected ? 'opt selected' : 'opt';
@@ -95,7 +98,7 @@ export function PickMeaningEx({ ex, locked, value, onChange }: ExerciseProps<'pi
       </div>
       <div className="opts">
         {ex.options.map((o) => (
-          <button key={o} type="button" className={optionClass(o, value, ex.answer, locked)} disabled={locked} onClick={() => { sfx.tap(); onChange(o); }}>
+          <button key={o} type="button" className={optionClass(o, value, ex.answer, locked)} aria-pressed={isPicked(o, value)} disabled={locked} onClick={() => { sfx.tap(); onChange(o); }}>
             {o}
           </button>
         ))}
@@ -112,6 +115,7 @@ function JpOptions({ options, answer, value, locked, onChange, speakOnTap = true
           key={jpText(o)}
           type="button"
           className={optionClass(i, value, answer, locked) + ' opt-jp'}
+          aria-pressed={isPicked(i, value)}
           disabled={locked}
           onClick={() => {
             sfx.tap();
@@ -218,18 +222,18 @@ export function BuildEx({ ex, locked, value, onChange, onSkipAudio }: ExercisePr
           <p className="prompt-es">«{ex.es}»</p>
         </>
       )}
-      <div className={`answer-area ${locked ? 'locked' : ''}`}>
+      <div className={`answer-area ${locked ? 'locked' : ''}`} role="group" aria-label="Tu respuesta (toca una ficha para quitarla)">
         {chosenIdx.current.map((i, pos) => (
           <button key={`${i}-${pos}`} type="button" className="tile" onClick={() => remove(pos)}>
             <TileView t={tiles[i]} />
           </button>
         ))}
       </div>
-      <div className="bank">
+      <div className="bank" role="group" aria-label="Fichas">
         {tiles.map((t, i) => {
           const used = chosenIdx.current.includes(i);
           return (
-            <button key={i} type="button" className={`tile ${used ? 'tile-used' : ''}`} disabled={used || locked} onClick={() => add(i)}>
+            <button key={i} type="button" className={`tile ${used ? 'tile-used' : ''}`} aria-pressed={used} disabled={used || locked} onClick={() => add(i)}>
               <TileView t={t} />
             </button>
           );
@@ -263,7 +267,7 @@ export function TrueFalseEx({ ex, locked, value, onChange }: ExerciseProps<'true
       </div>
       <div className="opts">
         {choices.map(([v, label]) => (
-          <button key={label} type="button" className={optionClass(String(v), value === null || value === undefined ? value : String(value), String(ex.answer), locked)} disabled={locked} onClick={() => { sfx.tap(); onChange(v); }}>
+          <button key={label} type="button" className={optionClass(String(v), value === null || value === undefined ? value : String(value), String(ex.answer), locked)} aria-pressed={value === v} disabled={locked} onClick={() => { sfx.tap(); onChange(v); }}>
             {label}
           </button>
         ))}
@@ -288,6 +292,7 @@ export function WordEx({ ex, locked, value, onChange }: ExerciseProps<'word'>) {
             key={o.jp}
             type="button"
             className={optionClass(o.jp, value, answer, locked) + ' opt-word'}
+            aria-pressed={isPicked(o.jp, value)}
             disabled={locked}
             onClick={() => {
               sfx.tap();
@@ -320,6 +325,7 @@ export function FillEx({ ex, locked, value, onChange }: ExerciseProps<'fill'>) {
             key={o}
             type="button"
             className={optionClass(o, value, answer, locked) + ' opt-particle'}
+            aria-pressed={isPicked(o, value)}
             disabled={locked}
             onClick={() => {
               sfx.tap();
@@ -344,6 +350,8 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
   const [selR, setSelR] = useState<number | null>(null);
   const [done, setDone] = useState<Set<number>>(new Set());
   const [bad, setBad] = useState<[number, number] | null>(null);
+  // Lo que oye el lector de pantalla tras cada intento (las parejas no pasan por el veredicto de abajo).
+  const [said, setSaid] = useState('');
   const badTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(badTimer.current), []);
 
@@ -353,12 +361,14 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
       sfx.correct();
       const next = new Set(done).add(selL);
       setDone(next);
+      setSaid(next.size === ex.pairs.length ? 'Pareja correcta. Todas unidas.' : `Pareja correcta. Quedan ${ex.pairs.length - next.size}.`);
       if (next.size === ex.pairs.length) onChange('done');
     } else {
       sfx.wrong();
       // Se confundieron dos frases: cuenta como fallo de las dos.
       onMistake([ex.pairs[selL].phraseId, ex.pairs[selR].phraseId]);
       setBad([selL, selR]);
+      setSaid('No son pareja. Prueba otra vez.');
       // Un fallo nuevo reinicia la marca roja; al salir del ejercicio no queda pendiente.
       clearTimeout(badTimer.current);
       badTimer.current = setTimeout(() => setBad(null), 500);
@@ -385,6 +395,7 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
               key={i}
               type="button"
               className={cls('l', i) + (kana ? ' match-kana' : '')}
+              aria-pressed={selL === i}
               disabled={done.has(i)}
               onClick={() => {
                 // En kana, oírlo daría la respuesta.
@@ -399,12 +410,13 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
         </div>
         <div className="match-col">
           {right.map((i) => (
-            <button key={i} type="button" className={cls('r', i)} disabled={done.has(i)} onClick={() => { sfx.tap(); setSelR(i); }}>
+            <button key={i} type="button" className={cls('r', i)} aria-pressed={selR === i} disabled={done.has(i)} onClick={() => { sfx.tap(); setSelR(i); }}>
               {ex.pairs[i].es}
             </button>
           ))}
         </div>
       </div>
+      <p className="sr-only" aria-live="polite">{said}</p>
     </div>
   );
 }
@@ -541,7 +553,9 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
       {turn && 'me' in turn && (
         <div className="conv-choices">
           <p className="conv-ask">Tu turno: ¿qué dices?</p>
-          {hint && <p className="conv-hint">💡 {hint}</p>}
+          {hint && <p className="conv-hint" aria-hidden="true">💡 {hint}</p>}
+          {/* Siempre montada (posición absoluta: no ocupa hueco) para que el lector anuncie la pista. */}
+          <p className="sr-only" aria-live="polite">{hint ?? ''}</p>
           {turn.me.options.map((o, i) => (
             <button key={jpText(o) + step} type="button" className={`opt opt-jp ${wrong.has(i) ? 'wrong shake' : ''}`} disabled={wrong.has(i)} onClick={() => choose(i)}>
               <JpLine line={o} />
@@ -754,6 +768,7 @@ export function KanaEx({ ex, locked, value, onChange, onSkipAudio }: ExercisePro
             key={o}
             type="button"
             className={optionClass(o, value, ex.answer, locked) + (pickKana ? ' opt-kana' : '')}
+            aria-pressed={isPicked(o, value)}
             disabled={locked}
             onClick={() => {
               sfx.tap();
@@ -840,6 +855,7 @@ export function KanjiEx({ ex, locked, value, onChange }: ExerciseProps<'kanji'>)
             key={o}
             type="button"
             className={optionClass(o, value, ex.answer, locked) + (pickKanji ? ' opt-kana' : '')}
+            aria-pressed={isPicked(o, value)}
             disabled={locked}
             onClick={() => {
               sfx.tap();
