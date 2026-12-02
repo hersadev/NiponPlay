@@ -367,7 +367,9 @@ Cada línea está en dos ficheros de [src/data/units/](src/data/units/):
 - `uN.text.ts`: el **texto**: las frases, las situaciones de diálogo de cada lección y los turnos de
   la conversación.
 
-Su guía de gramática está en [src/data/guides/](src/data/guides/). Una frase se escribe en notación
+Su guía de gramática está en [src/data/guides/](src/data/guides/). Cada palabra nueva necesita su significado en
+[src/data/glossary.ts](src/data/glossary.ts) (lo que se ve en Repaso → Vocabulario) y, si se suele
+escribir con kanji, su escritura en [src/data/kanjiDict.ts](src/data/kanjiDict.ts). Una frase se escribe en notación
 compacta, con fichas separadas por espacios en formato `kana|romaji` y la puntuación suelta:
 
 ```ts

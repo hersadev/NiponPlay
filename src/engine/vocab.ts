@@ -2,6 +2,7 @@
 import { PHRASES } from '../data';
 import { kanjiOf } from '../data/kanji';
 import { jpText, roText, wordTokens } from '../data/line';
+import { GLOSSARY } from '../data/glossary';
 import { FULL_STORIES } from '../data/stories/all';
 import type { Line, Token } from '../types';
 import { normalizeJa } from './answer';
@@ -10,7 +11,7 @@ import { isContentWord } from './lessonBuilder';
 export interface VocabWord {
   jp: string;
   ro: string;
-  /** Significado, si se conoce (glosario de las historias o frase de una sola palabra). */
+  /** Significado: frase de una sola palabra, glosario de las historias o el de las lecciones. */
   es?: string;
   /** Frases aprendidas en las que aparece. */
   phrases: string[];
@@ -48,7 +49,7 @@ export function learnedWords(phraseIds: string[]): VocabWord[] {
       words.set(t.jp, w);
     }
   }
-  for (const w of words.values()) w.es ??= gloss().get(w.jp);
+  for (const w of words.values()) w.es ??= gloss().get(w.jp) ?? GLOSSARY[w.jp];
   return [...words.values()];
 }
 
