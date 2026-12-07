@@ -112,6 +112,11 @@ export function Complete({
                   : `Desde la ${FULL_XP_TIMES + 1}.ª vez, repetir ${kind === 'story' ? 'una historia' : kind === 'curiosity' ? 'una curiosidad' : 'una lección'} da la mitad de puntos.`}
               </p>
             )}
+            {summary.hintXp > 0 && (
+              <p className="note-line">
+                Las pistas te han costado {summary.hintXp === 1 ? '1 punto' : `${summary.hintXp} puntos`}.
+              </p>
+            )}
             {summary.goalReachedNow &&<p className="note-line">{personalize('Objetivo del día cumplido{n}.', name)}</p>}
             {summary.levelAfter > summary.levelBefore && (
               <p className="note-line">

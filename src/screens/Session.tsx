@@ -73,6 +73,9 @@ export function Session({
   const stats = useRef({ graded: 0, mistakes: 0, phrases: {} as Record<string, PhraseStat> });
   /** Frases falladas en el ejercicio actual de parejas o conversación (se apuntan al terminarlo). */
   const missed = useRef(new Set<string>());
+  /** Pistas pedidas al escribir. En el repaso solo se puede una por ejercicio y no resta puntos. */
+  const hints = useRef(0);
+  const review = kind === 'practice';
   const startedAt = useRef(Date.now());
   const praise = useMemo(() => PRAISE[Math.floor(Math.random() * PRAISE.length)], [pos]);
   const challenge = !!onChallengeEnd;
@@ -142,6 +145,7 @@ export function Session({
         lessonId,
         graded: Math.max(1, s.graded),
         mistakes: s.mistakes,
+        hints: review ? 0 : hints.current,
         phrases: s.phrases,
         skipLessons: exam?.lessons,
         finishedAt: new Date(),
@@ -345,6 +349,8 @@ export function Session({
           onProgress={setPartial}
           onSkipAudio={skipAudio}
           onSkipMic={skipMic}
+          hintLimit={review ? 1 : undefined}
+          onHint={() => hints.current++}
         />
       </main>
 

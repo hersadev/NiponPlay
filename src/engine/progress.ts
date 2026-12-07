@@ -7,7 +7,7 @@ import { STORIES } from '../data/stories';
 import { addDays, dayKey, diffDays } from './dates';
 import { INTERVALS, isDue, overdue, reschedule, type Schedule } from './srs';
 import { addFreeze, emptyStreak, reconcile, registerActivity, type StreakState } from './streak';
-import { FULL_XP_TIMES, levelOf, sessionXp } from './xp';
+import { FULL_XP_TIMES, hintXpLoss, levelOf, sessionXp } from './xp';
 import type { Unit, Voice } from '../types';
 
 export interface Settings {
@@ -253,6 +253,8 @@ export interface SessionResult {
   /** Preguntas corregidas (incluye cada turno de una conversación). */
   graded: number;
   mistakes: number;
+  /** Pistas pedidas al escribir: cada una resta un tercio de lo que vale ese ejercicio. */
+  hints?: number;
   /** Aciertos y fallos por frase durante la sesión. */
   phrases: Record<string, PhraseStat>;
   finishedAt: Date;
@@ -260,6 +262,8 @@ export interface SessionResult {
 
 export interface SessionSummary {
   xp: number;
+  /** Puntos que se han perdido por pedir pistas (ya descontados de `xp`). */
+  hintXp: number;
   /** Ha dado menos puntos: lección repetida muchas veces o repaso sin frases pendientes. */
   reduced: boolean;
   perfect: boolean;
@@ -309,7 +313,9 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
     r.kind === 'practice'
       ? !Object.keys(r.phrases).some((id) => isDue(p.stats[id], today))
       : !!r.lessonId && (p.completed[r.lessonId]?.times ?? 0) >= FULL_XP_TIMES;
-  const xp = sessionXp(r.kind, perfect, reduced);
+  const full = sessionXp(r.kind, perfect, reduced);
+  const hintXp = hintXpLoss(full, r.graded, r.hints ?? 0);
+  const xp = full - hintXp;
 
   const prevToday = p.dayXp[today] ?? 0;
   const todayXp = prevToday + xp;
@@ -362,6 +368,7 @@ export function applySession(p: Progress, r: SessionResult): { progress: Progres
     progress: unlocked.progress,
     summary: {
       xp,
+      hintXp,
       reduced,
       perfect,
       accuracy,

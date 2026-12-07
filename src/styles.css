@@ -1094,6 +1094,16 @@ rt { font-family: var(--sans); font-size: 0.45em; font-weight: 500; color: var(-
 .write-input:focus { border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
 .write-input:disabled { opacity: 0.85; }
 .write-input::placeholder { color: var(--line-strong); }
+.write-hints { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; }
+.write-hints-label { font-size: 0.85rem; color: var(--muted); }
+.write-hints-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.write-hints-buttons .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.write-hints-buttons .chip:disabled { opacity: 0.45; }
+.write-skeleton { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 12px 0 0; }
+.write-skeleton-word { display: inline-flex; flex-direction: column; align-items: center; }
+.write-skeleton-word .jp { font-family: var(--serif); font-size: 1.4rem; letter-spacing: 0.08em; }
+.write-skeleton-word .ro { font-size: 0.75rem; color: var(--muted); }
+.write-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 
 /* ---------- Hablar ---------- */
 .mic-btn { border-color: var(--shu); background: var(--shu-bg); color: var(--shu); }

@@ -50,3 +50,14 @@ export function sessionXp(kind: keyof Omit<typeof XP, 'perfectBonus'>, perfect: 
   if (reduced) return Math.ceil(XP[kind] / 2);
   return XP[kind] + (perfect ? XP.perfectBonus : 0);
 }
+
+/**
+ * Puntos que se pierden por las pistas pedidas al escribir. Cada ejercicio vale su parte de
+ * los puntos de la sesión (xp / preguntas) y cada pista quita un tercio de esa parte; el total
+ * se redondea a favor de la sesión, de modo que pedir pistas siempre cuesta al menos un punto.
+ */
+export function hintXpLoss(xp: number, graded: number, hints: number): number {
+  if (!hints || !xp) return 0;
+  const left = Math.max(0, Math.floor(xp - (hints * xp) / (3 * Math.max(1, graded))));
+  return xp - left;
+}

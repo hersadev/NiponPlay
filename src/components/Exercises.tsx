@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KANA_LINES } from '../data/kana';
-import { jpText, roText } from '../data/line';
+import { jpText, roText, wordTokens } from '../data/line';
 import { spokenMatches } from '../engine/answer';
 import { PARTICLES } from '../engine/lessonBuilder';
 import { shuffle } from '../engine/random';
@@ -30,6 +30,10 @@ export interface ExerciseProps<T extends Exercise['type'] = Exercise['type']> {
   onSkipAudio?: () => void;
   /** «No puedo hablar ahora»: pausa el micrófono y cambia el ejercicio de hablar. */
   onSkipMic?: () => void;
+  /** Pistas que se pueden pedir en un ejercicio de escribir (por defecto, todas). */
+  hintLimit?: number;
+  /** Se ha pedido una pista (cada una cuenta una sola vez por ejercicio). */
+  onHint?: () => void;
 }
 
 function useAutoSpeak(line: Line | null, voice: Voice = 'f') {
@@ -580,17 +584,50 @@ export function ConversationEx({ ex, onChange, onMistake, onProgress }: Exercise
   );
 }
 
-export function WriteEx({ ex, locked, onChange }: ExerciseProps<'write'>) {
+/** Kana pequeños que van pegados al anterior (きょ, しゃ…): forman una sola sílaba. */
+const SMALL_KANA = /^[ゃゅょぁぃぅぇぉャュョァィゥェォ]$/;
+
+/** Primera sílaba de una palabra en kana y en romaji, para la pista de «primeras letras». */
+function firstSyllable(t: Token): { jp: string; rest: number; ro: string } {
+  const chars = [...t.jp];
+  const n = chars.length > 1 && SMALL_KANA.test(chars[1]) ? 2 : 1;
+  return { jp: chars.slice(0, n).join(''), rest: chars.length - n, ro: /^[^aiueo]*[aiueo]?/.exec(t.ro)?.[0] ?? '' };
+}
+
+type WriteHint = 'start' | 'listen' | 'words';
+
+export function WriteEx({ ex, locked, onChange, hintLimit = Infinity, onHint }: ExerciseProps<'write'>) {
+  const { audioOn, progress } = useStore();
   const [text, setText] = useState('');
+  const [hints, setHints] = useState<Set<WriteHint>>(new Set());
   const composing = useRef(false);
+  /** El texto al momento, para añadir fichas seguidas sin esperar a que se pinte. */
+  const latest = useRef('');
   const input = useRef<HTMLInputElement>(null);
+  const words = useMemo(() => wordTokens(ex.line), [ex.line]);
+  // Desordenadas una sola vez: si cambiaran al reabrirlas, sería un ejercicio distinto.
+  const shuffled = useMemo(() => {
+    if (words.length < 2) return words;
+    const order = shuffle(words);
+    return order.every((t, i) => t === words[i]) ? [...words].reverse() : order;
+  }, [words]);
   useEffect(() => {
     input.current?.focus({ preventScroll: true });
   }, []);
 
+  /** Una pista se puede pedir si ya se pidió (volver a escuchar no cuesta) o si quedan. */
+  const can = (h: WriteHint) => hints.has(h) || hints.size < hintLimit;
+  const show = (h: WriteHint) => {
+    if (!can(h)) return;
+    if (h !== 'listen') sfx.tap();
+    if (!hints.has(h)) onHint?.();
+    setHints((s) => new Set(s).add(h));
+  };
+
   // El romaji se convierte en kana al escribirlo; lo que llega del teclado japonés se deja tal cual.
   const set = (raw: string) => {
     const v = composing.current ? raw : toKana(raw, { final: false });
+    latest.current = v;
     setText(v);
     onChange(v.trim() ? toKana(v) : null);
   };
@@ -629,6 +666,75 @@ export function WriteEx({ ex, locked, onChange }: ExerciseProps<'write'>) {
       <p className="tap-hint">
         Con el teclado japonés, o en romaji: <i>konnichiha</i> se convierte en こんにちは. Puedes usar kana, kanji o las dos cosas.
       </p>
+
+      {!locked && (
+        <div className="write-hints">
+          <span className="write-hints-label">
+            {hintLimit === 1
+              ? hints.size
+                ? 'En el repaso solo hay una pista por ejercicio.'
+                : '¿No te sale? En el repaso puedes pedir una pista:'
+              : '¿No te sale? Pide una pista (cada una resta un poco de puntos):'}
+          </span>
+          <div className="write-hints-buttons">
+            <button type="button" className="chip" disabled={hints.has('start') || !can('start')} onClick={() => show('start')}>
+              <span lang="ja">あ…</span> Primeras letras
+            </button>
+            {audioOn && (
+              <button
+                type="button"
+                className="chip"
+                disabled={!can('listen')}
+                onClick={() => {
+                  show('listen');
+                  speakLine(ex.line);
+                }}
+              >
+                <SpeakerIcon /> Escuchar
+              </button>
+            )}
+            {words.length > 1 && (
+              <button type="button" className="chip" disabled={hints.has('words') || !can('words')} onClick={() => show('words')}>
+                🧩 Ver las palabras
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Siempre montada: así el lector de pantalla anuncia cada pista al aparecer. */}
+      <div aria-live="polite">
+        {hints.has('start') && (
+          <p className="write-skeleton" aria-label={`${words.length} ${words.length === 1 ? 'palabra' : 'palabras'}, empiezan por: ${words.map((t) => firstSyllable(t).jp).join(', ')}`}>
+            {words.map((t, i) => {
+              const s = firstSyllable(t);
+              return (
+                <span key={i} className="write-skeleton-word">
+                  <span className="jp" lang="ja">{s.jp}{'＿'.repeat(s.rest)}</span>
+                  {progress.settings.romaji && <span className="ro">{s.ro}{s.rest ? '…' : ''}</span>}
+                </span>
+              );
+            })}
+          </p>
+        )}
+        {hints.has('words') && !locked && (
+          <div className="write-words" role="group" aria-label="Palabras de la frase, desordenadas (toca una para añadirla)">
+            {shuffled.map((t, i) => (
+              <button
+                key={i}
+                type="button"
+                className="tile"
+                onClick={() => {
+                  speakToken(t);
+                  set(latest.current + t.jp);
+                }}
+              >
+                <span className="jp" lang="ja">{t.jp}</span>
+                {progress.settings.romaji && <span className="ro">{t.ro}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

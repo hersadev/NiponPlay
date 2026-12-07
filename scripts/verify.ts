@@ -22,6 +22,7 @@ import { applyChallengeWin, CHALLENGE_COOLDOWN_DAYS, challengeStatus, type Miles
 import { cleanName, greeting, personalize, sessionCheer, streakCheer, type CheerEvent } from '../src/engine/cheer';
 import { FREEZE_EVERY, MAX_FREEZES } from '../src/engine/streak';
 import { SELF_GRADED } from '../src/types';
+import { hintXpLoss } from '../src/engine/xp';
 import { applySession, duePhrases, examLine, initialProgress, migrate, nextReview, type Progress } from '../src/engine/progress';
 import { seeded } from '../src/engine/random';
 import { registerActivity, reconcile, emptyStreak, type StreakState } from '../src/engine/streak';
@@ -800,6 +801,13 @@ check(!applySession(p, { kind: LESSONS[0].kind, lessonId: LESSONS[0].id, graded:
   const notDue = { ...q, stats: { [id]: { seen: 3, wrong: 0, box: 1, due: addDays(dayKey(today), 3) } } };
   const practice = (from: Progress) => applySession(from, { kind: 'practice', graded: 5, mistakes: 0, phrases: { [id]: { seen: 1, wrong: 0 } }, finishedAt: today }).summary;
   check(!practice(due).reduced && practice(notDue).reduced && practice(notDue).xp < practice(due).xp, 'el repaso sin frases pendientes debe dar menos puntos');
+  // Pistas al escribir: cada una resta un tercio de lo que vale ese ejercicio.
+  const withHints = (hints: number) => applySession(q, { kind: 'learn', lessonId: lesson.id, graded: 3, mistakes: 0, hints, phrases: {}, finishedAt: today }).summary;
+  const base = withHints(0);
+  check(base.hintXp === 0, 'sin pistas no se pierden puntos');
+  check(withHints(1).xp === base.xp - Math.ceil(base.xp / 9) && withHints(1).hintXp > 0, `una pista de tres preguntas debe restar un noveno: ${withHints(1).xp} de ${base.xp}`);
+  check(withHints(9).xp === 0 && withHints(9).hintXp === base.xp, 'todas las pistas en todas las preguntas dejan la sesión sin puntos');
+  check(hintXpLoss(15, 25, 1) === 1 && hintXpLoss(15, 25, 0) === 0 && hintXpLoss(0, 25, 3) === 0, 'una sola pista cuesta al menos un punto');
 }
 // Las parejas y las conversaciones llevan la frase de cada pareja o respuesta, para el repaso.
 for (const l of LESSONS) {
