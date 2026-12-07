@@ -411,7 +411,7 @@ export function MatchEx({ ex, onChange, onMistake }: ExerciseProps<'match'>) {
                 setSelL(i);
               }}
             >
-              <JpLine line={ex.pairs[i].jp} size={kana ? 'lg' : 'sm'} romaji={kana ? false : undefined} />
+              <JpLine line={ex.pairs[i].jp} size={kana ? 'lg' : 'sm'} romaji={kana ? false : undefined} kanji={!kana} />
             </button>
           ))}
         </div>

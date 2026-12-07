@@ -13,6 +13,7 @@ export function JpLine({
   blank,
   blankValue,
   romaji,
+  kanji = true,
 }: {
   line: Line;
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -20,6 +21,8 @@ export function JpLine({
   blank?: number;
   blankValue?: string | null;
   romaji?: boolean;
+  /** false: siempre en kana, aunque esté activado «Mostrar kanji» (ejercicios de kana). */
+  kanji?: boolean;
 }) {
   const { progress } = useStore();
   const showRo = romaji ?? progress.settings.romaji;
@@ -32,7 +35,7 @@ export function JpLine({
             {showRo && <span className="ro">{blankValue ? '' : '?'}</span>}
           </span>
         ) : (
-          <TokenView key={i} t={t} tail={tail} showRo={showRo} />
+          <TokenView key={i} t={t} tail={tail} showRo={showRo} kanji={kanji} />
         ),
       )}
     </span>
@@ -57,9 +60,9 @@ export function groupPunct(tokens: Token[], blank?: number) {
  * Una palabra en japonés: en kana o, con el ajuste «Mostrar kanji», con kanji
  * y su lectura encima (furigana). `tail` es la puntuación pegada detrás.
  */
-export function JpWord({ t, tail }: { t: Pick<Token, 'jp' | 'es'>; tail?: string }) {
+export function JpWord({ t, tail, kanji = true }: { t: Pick<Token, 'jp' | 'es'>; tail?: string; kanji?: boolean }) {
   const { progress } = useStore();
-  const k = progress.settings.kanji ? kanjiOf(t) : null;
+  const k = kanji && progress.settings.kanji ? kanjiOf(t) : null;
   if (!k) return <>{t.jp}{tail}</>;
   return (
     <>
@@ -78,11 +81,11 @@ export function JpWord({ t, tail }: { t: Pick<Token, 'jp' | 'es'>; tail?: string
   );
 }
 
-function TokenView({ t, tail, showRo }: { t: Token; tail: string; showRo: boolean }) {
+function TokenView({ t, tail, showRo, kanji }: { t: Token; tail: string; showRo: boolean; kanji: boolean }) {
   return (
     <span className={`tok ${t.punct ? 'tok-punct' : ''}`}>
       <span className="jp">
-        <JpWord t={t} tail={tail} />
+        <JpWord t={t} tail={tail} kanji={kanji} />
       </span>
       {showRo && <span className="ro">{t.punct ? '\u00a0' : t.ro}</span>}
     </span>
